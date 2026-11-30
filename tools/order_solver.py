@@ -5,18 +5,22 @@ ranges, selected symbol providers and relocation-table size must be checked.
 """
 
 import bisect
+import copy
+import os
 from elf_reader import Image, GOT_OFFSETS
 import time
 import object_order
-from layout_model import read_model, rom_sites, overflowing
+from layout_model import read_model, rom_sites, overflowing, got_storage_delta
 
 
-def evaluate(model, state, order, margin=128, rom_addresses=True, projection=False):
+def _evaluate(model, state, order, margin=128, rom_addresses=True, projection=False):
     groups = [g for g in state["groups"] if g["size"]]
     by_id = {g["id"]: g for g in groups}
     bulk = [g["id"] for g in groups if g["bulk"]]
-    order = [k for k in order if k in by_id and k not in bulk]
-    order += [g["id"] for g in groups if g["id"] not in order and not g["bulk"]]
+    bulk_ids = set(bulk)
+    order = [k for k in order if k in by_id and k not in bulk_ids]
+    present = set(order)
+    order += [g["id"] for g in groups if g["id"] not in present and not g["bulk"]]
     order += bulk
     intervals = sorted((g["start"], g["end"], g["id"]) for g in groups)
     starts = [g[0] for g in intervals]
@@ -78,8 +82,9 @@ def evaluate(model, state, order, margin=128, rom_addresses=True, projection=Fal
     # a smaller count if the discovery ELF does not support our slot model.
     residual = max(0, oldgot // 4 - 3 - len(model["slots"])) if oldgot else 0
     got = 4 * (3 + slots + residual) if slots + residual else 0
-    ram = model["values"]["__os3k_ram_size"] - oldgot + got
-    rom_size = model["values"]["__os3k_rom_size"] - oldgot + got + cursor - hi
+    storage_delta = got_storage_delta(model["values"], got)
+    ram = model["values"]["__os3k_ram_size"] + storage_delta
+    rom_size = model["values"]["__os3k_rom_size"] + storage_delta + cursor - hi
     result = dict(
         order=order,
         disabled=set(model["sites"]) - enabled,
@@ -102,7 +107,66 @@ def evaluate(model, state, order, margin=128, rom_addresses=True, projection=Fal
     return result
 
 
-def choose(elf, records, state, seed=None, margin=128, rom_addresses=True):
+class LayoutResults:
+    """One frozen discovery snapshot; returned containers are never shared.
+
+    Construct a new instance for a new discovery ELF/model or group geometry.
+    No filename cache or filesystem checks are involved in candidate lookup.
+    """
+    def __init__(self, model, state, enabled=None):
+        self.model = copy.deepcopy(model)
+        self._state = copy.deepcopy(state)
+        self.enabled = os.environ.get("OS3K_LAYOUT_CACHE", "1") != "0" if enabled is None else enabled
+        self._groups = [g for g in self._state["groups"] if g["size"]]
+        self._ids = {g["id"] for g in self._groups}
+        self._bulk = [g["id"] for g in self._groups if g["bulk"]]
+        self._bulk_ids = set(self._bulk)
+        self._flat_metadata = all(
+            type(value) in (str, int, float, bool, type(None))
+            for group in self._groups for value in group.values()
+        )
+        self._results = {}
+        self.stats = dict(requests=0, hits=0, computations=0, entries=0)
+
+    def evaluate(self, order, margin=128, rom_addresses=True, projection=False):
+        self.stats["requests"] += 1
+        normalized = [key for key in order if key in self._ids and key not in self._bulk_ids]
+        present = set(normalized)
+        normalized += [g["id"] for g in self._groups if g["id"] not in present and not g["bulk"]]
+        normalized += self._bulk
+        key = tuple(normalized), margin, bool(rom_addresses)
+        if self.enabled and key in self._results:
+            self.stats["hits"] += 1
+            result = self._results[key]
+        else:
+            self.stats["computations"] += 1
+            result = _evaluate(self.model, self._state, normalized, margin, rom_addresses,
+                               projection=True if self.enabled else projection)
+            if not self.enabled:
+                if projection and not self._flat_metadata:
+                    result["groups"] = copy.deepcopy(result["groups"])
+                return result
+            self._results[key] = result
+            self.stats["entries"] = len(self._results)
+        output = {k: v for k, v in result.items() if k not in {"groups", "moved"}}
+        for name in ["order", "disabled", "rom_labels", "sizes"]:
+            output[name] = result[name].copy()
+        if projection:
+            output["groups"] = (
+                [dict(group) for group in result["groups"]]
+                if self._flat_metadata else copy.deepcopy(result["groups"])
+            )
+            output["moved"] = result["moved"]
+        return output
+
+
+def evaluate(model, state, order, margin=128, rom_addresses=True, projection=False, cache=None):
+    if cache is not None:
+        return cache.evaluate(order, margin, rom_addresses, projection)
+    return _evaluate(model, state, order, margin, rom_addresses, projection)
+
+
+def choose(elf, records, state, seed=None, margin=128, rom_addresses=True, cache=None):
     start = time.perf_counter()
     if not any(group["size"] for group in state["groups"]):
         import fast_layout
@@ -110,7 +174,9 @@ def choose(elf, records, state, seed=None, margin=128, rom_addresses=True):
         disabled, rom, report = fast_layout.predict(elf, records, margin, rom_addresses)
         report.update(selected_order="fixed-entry", internal_order_candidates=[])
         return disabled, rom, state["order"], report
-    model = read_model(elf, records)
+    if cache is None:
+        cache = LayoutResults(read_model(elf, records), state)
+    model = cache.model
     candidates = [("discovery", state["order"]), ("input", [])]
     if seed is not None:
         candidates.append(("saved-seed", seed))
@@ -118,7 +184,7 @@ def choose(elf, records, state, seed=None, margin=128, rom_addresses=True):
     evaluated = []
     seen = set()
     for name, order in candidates:
-        r = evaluate(model, state, order, margin, rom_addresses)
+        r = evaluate(model, state, order, margin, rom_addresses, cache=cache)
         signature = tuple(r["order"])
         if signature in seen:
             continue
@@ -130,6 +196,7 @@ def choose(elf, records, state, seed=None, margin=128, rom_addresses=True):
         key=lambda p: (p[1]["sizes"]["ram"], p[1]["sizes"]["rom"], p[0]),
     )[1]
     report = {
+        "layout_cache": cache.stats,
         "internal_order_candidates": [
             {
                 "name": r["name"],
@@ -150,7 +217,7 @@ def choose(elf, records, state, seed=None, margin=128, rom_addresses=True):
     return winner["disabled"], winner["rom_labels"], winner["order"], report
 
 
-def project(elf, records, state, order, margin=128, rom_addresses=True):
+def project(elf, records, state, order, margin=128, rom_addresses=True, model=None, cache=None):
     """Predict remaining GOT references/boundaries without another linker call.
 
     The global ROM shift from GOT/table sizing cancels from branch distances.
@@ -162,8 +229,11 @@ def project(elf, records, state, order, margin=128, rom_addresses=True):
     image = Image(elf)
     if not any(g["size"] for g in state["groups"]):
         return image, state
-    model = read_model(image, records)
-    placement = evaluate(model, state, order, margin, rom_addresses, projection=True)
+    if cache is not None:
+        model = cache.model
+    elif model is None:
+        model = read_model(image, records)
+    placement = evaluate(model, state, order, margin, rom_addresses, projection=True, cache=cache)
     moved = placement["moved"]
     values = dict(image.values)
     values.update({name: moved(value) for name, value in model["addresses"].items()})

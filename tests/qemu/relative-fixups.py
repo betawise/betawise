@@ -16,7 +16,7 @@ import relative_calls as adapter
 
 PREFIX = os.environ.get('CROSS_COMPILE', 'm68k-linux-gnu-')
 QEMU = os.environ.get('QEMU_M68K', 'qemu-m68k')
-ENV = dict(os.environ, OS3K_INTERNAL_ORDERS='1', OS3K_LAYOUT_SOLVER='1')
+ENV = dict(os.environ, OS3K_OPTIMIZE='objects', OS3K_INTERNAL_ORDERS='1', OS3K_LAYOUT_SOLVER='1')
 for key in ('OBJECT_ORDER', 'OS3K_ORDER_SEED', 'OS3K_SINGLE_STAGE'):
     ENV.pop(key, None)
 RESULTS = []
@@ -283,7 +283,7 @@ void Os3kEntry(Message_e, uint32_t, uint32_t *) __attribute__((alias("BwProcessM
                 'MAKEFLAGS','MFLAGS','MAKEOVERRIDES','OS3K_CLEANUP',
                 'OS3K_TST_CLEANUP','OS3K_A5_CLEANUP','OS3K_ASM_LIVENESS','OS3K_ASM_CFG'):
         env.pop(key,None)
-    make = ['make','OS3K_LIB=']
+    make = ['make','OS3K_LIB=','OS3K_OPTIMIZE=objects']
     run(make,directory/'default.log',directory,env)
     original = (directory/'mode.OS3KApp').read_bytes()
     assert json.loads((directory/'mode.elf.package.json').read_text())['total_link_calls'] == 2

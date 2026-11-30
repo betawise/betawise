@@ -1,6 +1,8 @@
 # Shared defaults and dependency stamps for compiler metadata and packaging.
 # Legacy RELATIVE_CALLS remains an alias for existing experiment commands.
 OS3K_FIXUPS ?= $(if $(filter undefined,$(origin RELATIVE_CALLS)),1,$(RELATIVE_CALLS))
+OS3K_OPTIMIZE ?= full
+HOSTCC ?= cc
 OS3K_INTERNAL_ORDERS ?= $(OS3K_FIXUPS)
 OS3K_PACKAGE_SOLVER ?= $(if $(filter 1,$(OS3K_INTERNAL_ORDERS)),1,0)
 OS3K_RTL_HINTS ?= 1
@@ -24,6 +26,7 @@ override OS3K_A5_CLEANUP := 0
 override OS3K_ASM_LIVENESS := 0
 endif
 
+export OS3K_OPTIMIZE HOSTCC
 export CROSS_COMPILE OS3K_FIXUPS OS3K_INTERNAL_ORDERS OS3K_RTL_HINTS
 export OS3K_FOLD OS3K_CLEANUP OS3K_TST_CLEANUP OS3K_A5_CLEANUP
 export OS3K_ASM_LIVENESS OS3K_ASM_CFG OS3K_POST_CLEANUP OS3K_PC_ISLANDS

@@ -1,0 +1,7 @@
+Building objects
+objects {'ram': 80404, 'rom': 214056, 'got': 760} 12.227 12.193
+Building full
+full {'ram': 80360, 'rom': 213828, 'got': 716} 27.361 27.3
+Building repeat
+repeat {'ram': 80360, 'rom': 213828, 'got': 716} 28.113 27.799
+PASS baseline identity, exact 228/44 savings, no NumPy/layout hints, deterministic repeat

@@ -1,0 +1,12 @@
+call True {'ram': 16, 'rom': 16, 'got': 16}
+tail True {'ram': 16, 'rom': 16, 'got': 16}
+tail-restore True {'ram': 16, 'rom': 16, 'got': 16}
+local True {'ram': 16, 'rom': 16, 'got': 16}
+far False {'ram': 0, 'rom': 0, 'got': 0}
+pointer False {'ram': 0, 'rom': 0, 'got': 0}
+return-address True {'ram': 16, 'rom': 16, 'got': 16}
+backward True {'ram': 16, 'rom': 18, 'got': 16}
+bad-placement False {'ram': 0, 'rom': 0, 'got': 0}
+chain-two True {'ram': 16, 'rom': 16, 'got': 16}
+chain-four False {'ram': 0, 'rom': 0, 'got': 0}
+PASS 352 68000 CCR/value/stack states, normal/tail/local calls, return address and GOT fallbacks

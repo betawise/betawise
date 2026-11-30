@@ -14,8 +14,8 @@ necessary to check archive symbol providers.
 
 ## Build controls
 
-- `make`: automatic fixups, internal order evaluation, and single-stage packaging.
-- `make OS3K_INTERNAL_ORDERS=0`: previous fixed-layout iterative GOT fixups and
+- `make`: automatic fixups, full section-order search, and single-stage packaging.
+- `make OS3K_OPTIMIZE=objects OS3K_INTERNAL_ORDERS=0`: fixed-layout iterative GOT fixups and
   two relocation-table sizing stages, useful for debugging.
 - `make OS3K_FIXUPS=0`: ordinary compiler/linker output without the adapters.
   `RELATIVE_CALLS=0` remains a compatibility alias.
@@ -32,9 +32,43 @@ Unchanged builds do not relink. `ORDER_ASM_CACHE=directory` optionally caches
 reassembly using the compiler identity, working directory, original object
 hash, and rendered assembly.
 
+Layout evaluations and cleaned assembly text are also cached in memory during
+one link/package invocation. Layout results belong to one frozen discovery
+snapshot; rendering keys include the complete compiler record, local placement
+decisions and optimizer environment. Cleanup reports are restored on cache hits.
+No candidate layout is assembled to score it. `OS3K_LAYOUT_CACHE=0` and
+`OS3K_RENDER_CACHE=0` independently disable these caches for profiling; they do
+not change placement policy. The calls report records cache requests and hits.
+
 Automatic ordering applies only to the supplied OS3K linker templates. Custom
 linker scripts retain their layout. Explicit `OBJECT_ORDER` remains available
 for existing experiment commands.
+
+## Full placement search
+
+`make` defaults to `OS3K_OPTIMIZE=full` and runs the original three-restart
+search. Use `make OS3K_OPTIMIZE=objects` for faster ordinary object placement.
+Full mode first builds
+its own checked object-level baseline, runs the original 3 x 22,000 proposals,
+and relinks the chosen section order with the original island-boundary policy.
+No saved layout, previous output, or external ordering hint is consumed.
+
+The original fixed PCG64 stream, pinned entry, neighbor order, scoring, cooling
+and acceptance rules are preserved. A tiny C99 host scorer replaces NumPy array
+work; `HOSTCC` selects its compiler (default `cc`). CI already installs a host C
+compiler. The scorer builds in a temporary directory only in full mode. No new
+Python dependency or downloaded component is required. The original historical
+GOT ranking credit is retained, while reported savings always use actual linked
+ROM/RAM sizes. This is heuristic search, not exhaustive optimization.
+
+Layout-result reuse, rendering caches, precomputed integer data, and equivalent
+bitset island planning reduce overhead. Ordinary GNU ld range, provider,
+alignment, relocation-size and RAM checks remain authoritative. Fixed bulk or
+pre-entry resource layouts retain their checked baseline when unsupported by the
+original model. Full mode does not add RAM declaration reordering or saved-layout
+features. Existing object-mode options retain their previous behavior.
+
+See [original-search verification](../research/function-placement-extra/ORIGINAL-SEARCH.md).
 
 ## Dead-code cleanup
 
@@ -251,3 +285,32 @@ accounting and conservative range checks through `layout_model.py`.
 
 Python tools use Black formatting with the settings in `tools/pyproject.toml`.
 Black is a development-only formatter, not a compiler or build dependency.
+
+
+## Island planner hooks and research
+
+Later deterministic/adaptive and saved-layout experiments are retained under
+`research/function-placement-extra/`; they are not the production full mode.
+
+`pc_islands.plan` accepts an optional `boundary_filter` callback returning an
+ordered subset of its boundary dictionaries. Filtering before adjacency
+construction avoids rebuilding/filtering the same large graph per call target.
+The final checked link, provider comparison and hop validation still apply.
+The adapter also reuses one final ELF metadata snapshot within a checked link
+attempt, discarding it before any subsequent linker or objcopy write.
+
+## Canonical linker layout
+
+`os3k/os3k.lds` is the single full layout, with flat code-then-constants placement
+by default. `RODATA_LAYOUT=grouped` generates a derived script in the build/mode
+directory using `linker_layout.py`; it remains available when fixups/optimization
+are disabled. Ordered and island scripts replace only the canonical placement
+block. Common RAM, fixup boundaries, startup assertions and footer must
+be edited only in the canonical source.
+
+The old source `os3k/os3k-grouped.lds` is removed. The adapter accepts its pathname
+as a legacy alias; raw GNU ld callers should use the generated script or invoke
+`python3 tools/linker_layout.py grouped --output <path>`. Generated policies are
+recognized by exact canonical content; custom layout changes are not silently
+replaced. See `research/function-placement-extra/LAYOUT-CONSOLIDATION.md` for
+byte-identical Extra comparisons and m68000 zero-GOT rebasing coverage.

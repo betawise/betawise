@@ -36,8 +36,10 @@ SECTIONS
         /* Large font packages need tables on both sides of their handler. */
         *FontApplet.o(.rodata.GLYPHS .rodata.GLYPH_DATA .rodata.GLYPH_OFFSETS .rodata.GLYPH_WIDTHS)
         KEEP(*(.text.Os3kEntry))
+        /* OS3K_PLACEMENT_BEGIN */
         *(.text .text.*)
         *(.rodata .rodata.*)
+        /* OS3K_PLACEMENT_END */
         . = ALIGN(2);
         KEEP(*(os3k_footer))
     } > rom

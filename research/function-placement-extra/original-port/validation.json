@@ -1,0 +1,25 @@
+{
+  "model_sections": 1418,
+  "reference_seconds": 57.236484094988555,
+  "native_seconds": 6.059518975904211,
+  "trace_sha256": "f5c81fb36be1e2ea2672a52d0662d3b76e9e64c7877fd1957060cff42d07df0e",
+  "runs": [
+    {
+      "run": 0,
+      "score": 2557,
+      "best_score": 2557
+    },
+    {
+      "run": 1,
+      "score": 2803809,
+      "best_score": 2557
+    },
+    {
+      "run": 2,
+      "score": 2067,
+      "best_score": 2067
+    }
+  ],
+  "all_66000_proposals_scores_decisions_equal": true,
+  "historical_winner_equal": true
+}

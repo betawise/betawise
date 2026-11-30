@@ -28,6 +28,8 @@ class BuildTools(unittest.TestCase):
             <= set(build_modes.COMPILE_FILES)
         )
         self.assertIn("object_order.py", build_modes.LINK_FILES)
+        self.assertIn("linker_layout.py", build_modes.LINK_FILES)
+        self.assertIn("render_cache.py", build_modes.COMPILE_FILES)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             tools = root / "tools"
@@ -67,6 +69,7 @@ include tools/compiler-mode.mk
 all: $(TARGET)
 $(OBJ): $(OS3K_COMPILER_STAMP)
 \t@test "$$OS3K_PACKAGE_SOLVER" = "1"
+\t@test "$$OS3K_OPTIMIZE" = "full"
 \t@echo compile >> counts
 \t@touch $@
 $(TARGET): $(OBJ)

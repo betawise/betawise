@@ -24,6 +24,7 @@ import image_package
 import toolchain
 import post_cleanup
 import pc_islands
+import render_cache
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / ".relative-calls"
@@ -41,7 +42,7 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def render(record, disabled, rom_labels=()):
+def _render_uncached(record, disabled, rom_labels=()):
     text = record["assembly"]
     for site in record["sites"]:
         if site["label"] in record.get("pc_island_calls", {}):
@@ -147,6 +148,19 @@ def render(record, disabled, rom_labels=()):
     )
 
 
+def render(record, disabled, rom_labels=()):
+    cache = render_cache.current()
+    if cache is None:
+        return _render_uncached(record, disabled, rom_labels)
+    return cache.render(record, disabled, rom_labels, _render_uncached,
+                        (a5_cleanup.REPORTS, asm_liveness.REPORTS, post_cleanup.REPORTS))
+
+
+def _render_stats():
+    cache = render_cache.current()
+    return dict(cache.stats) if cache is not None else {}
+
+
 def compile_record(record, output, disabled, rom_labels=()):
     asm = Path(str(output) + ".s")
     text = render(record, disabled, rom_labels)
@@ -236,23 +250,40 @@ def overflow_sites(elf, labels, eligible_data=None, eligible_rom=None):
     return bad
 
 
-def linker(args):
+def _linker(args):
     if "-o" not in args or not any(a.endswith(".o") or a.endswith(".a") for a in args):
         return run([LD, *args]).returncode
+    import linker_layout
+
     records = []
     groups = []
-    internal_requested = os.environ.get("OS3K_INTERNAL_ORDERS") == "1"
+    optimize = os.environ.get("OS3K_OPTIMIZE", "full")
+    if optimize not in {"objects", "full"}:
+        raise ValueError("OS3K_OPTIMIZE must be objects or full")
+    import full_search
+    context = full_search.current()
+    full_search_requested = optimize == "full" and context is not None and context['phase'] == 'selected'
+    internal_requested = os.environ.get("OS3K_INTERNAL_ORDERS") == "1" or optimize == "full"
     script_path = Path(args[args.index("-T") + 1]).resolve() if "-T" in args else None
-    supported_scripts = {
-        (ROOT / "os3k/os3k.lds").resolve(),
-        (ROOT / "os3k/os3k-grouped.lds").resolve(),
-    }
-    # Automatic placement must not replace an application's custom script.
-    internal_orders = internal_requested and script_path in supported_scripts
+    # Generated policy scripts are supported only when they exactly match the
+    # canonical renderer; arbitrary custom layouts keep their existing path.
+    internal_orders = internal_requested and linker_layout.is_builtin(
+        script_path, ROOT
+    )
     ordering = os.environ.get("OBJECT_ORDER") or ("input" if internal_orders else None)
     with tempfile.TemporaryDirectory(prefix="bw-relative-") as temporary:
         work = Path(temporary)
-        command = args.copy()
+        native_command = args.copy()
+        legacy = (ROOT / "os3k/os3k-grouped.lds").resolve()
+        if script_path == legacy:
+            policy_script = work / "grouped.lds"
+            policy_script.write_text(
+                linker_layout.render(
+                    (ROOT / "os3k/os3k.lds").read_text(), "grouped"
+                )
+            )
+            native_command[native_command.index("-T") + 1] = str(policy_script)
+        command = native_command.copy()
         for index, name in enumerate(args):
             if not name.endswith((".o", ".a")) or not Path(name).is_file():
                 continue
@@ -310,23 +341,31 @@ def linker(args):
                     [AR, "rcs", archive, *[archive_dir / m for m in members]],
                     check=True,
                 )
+        preferred = None
+        boundary_filter = None
+        if full_search_requested and internal_orders:
+            import section_layout
+            groups,preferred,edges = section_layout.selected(
+                groups,context['model'],context['order'],context['parent_order'])
+            boundary_filter = section_layout.boundaries(edges)
+        template = (ROOT / "os3k/os3k.lds").read_text() if ordering else None
         order = []
+        full_plan = None
         if ordering:
             import object_order
 
-            specification = (
-                {} if ordering == "input" else json.loads(Path(ordering).read_text())
-            )
+            specification = ({} if preferred is not None else
+                ({} if ordering == "input" else json.loads(Path(ordering).read_text())))
             script = work / "ordered.lds"
             order = object_order.generate_script(
                 groups,
                 specification,
-                (ROOT / "os3k/os3k-grouped.lds").read_text(),
+                template,
                 script,
             )
             command[command.index("-T") + 1] = str(script)
         if not records:
-            return run([LD, *args]).returncode
+            return run([LD, *native_command]).returncode
         if a5_cleanup.enabled():
             # Discovery and final link must see identical frame changes and
             # zero-byte provenance labels; original input objects stay usable.
@@ -380,27 +419,31 @@ def linker(args):
                     discovery_state = object_order.describe(
                         discovery_metadata, discovery_map, groups, records, order
                     )
-                    seed_file = os.environ.get("OS3K_ORDER_SEED")
-                    seed = (
-                        json.loads(Path(seed_file).read_text())["order"]
-                        if seed_file
-                        else None
+                    layout_cache = order_solver.LayoutResults(
+                        order_solver.read_model(discovery_metadata, records), discovery_state
                     )
-                    predicted_disabled, predicted_rom, order, prediction = (
-                        order_solver.choose(
-                            discovery_metadata,
-                            records,
-                            discovery_state,
-                            seed,
+                    if full_search_requested:
+                        result = layout_cache.evaluate(preferred,
                             int(os.environ.get("OS3K_LAYOUT_MARGIN") or "128"),
-                            os.environ.get("ROM_REFERENCES", "1") == "1",
-                        )
-                    )
+                            os.environ.get("ROM_REFERENCES", "1") == "1")
+                        predicted_disabled,predicted_rom,order = result['disabled'],result['rom_labels'],result['order']
+                        prediction = dict(selected_order='original-sections',
+                            predicted_sizes=result['sizes'],predicted_direct=result['direct'],
+                            internal_order_candidates=[],layout_cache=layout_cache.stats)
+                    else:
+                        # Existing object-mode seed support is unchanged. Full
+                        # mode derives its own baseline and never consumes it.
+                        seed_file = os.environ.get("OS3K_ORDER_SEED") if optimize != 'full' else None
+                        saved = json.loads(Path(seed_file).read_text()) if seed_file else None
+                        predicted_disabled,predicted_rom,order,prediction = order_solver.choose(
+                            discovery_metadata,records,discovery_state,saved['order'] if saved else None,
+                            int(os.environ.get("OS3K_LAYOUT_MARGIN") or "128"),
+                            os.environ.get("ROM_REFERENCES", "1") == "1",cache=layout_cache)
                     script = work / "selected-order.lds"
                     order = object_order.generate_script(
                         groups,
                         {"order": order},
-                        (ROOT / "os3k/os3k-grouped.lds").read_text(),
+                        template,
                         script,
                     )
                     command[command.index("-T") + 1] = str(script)
@@ -449,14 +492,16 @@ def linker(args):
                         order,
                         int(os.environ.get("OS3K_LAYOUT_MARGIN") or "128"),
                         os.environ.get("ROM_REFERENCES", "1") == "1",
+                        cache=layout_cache,
                     )
-                    island_plans, island_report = pc_islands.plan(
-                        projected,
-                        records,
-                        projected_state,
-                        base_disabled,
-                        int(os.environ.get("OS3K_ISLAND_MARGIN") or "512"),
-                    )
+                    if full_plan is not None:
+                        island_plans, island_report = full_plan
+                    else:
+                        island_plans, island_report = pc_islands.plan(
+                            projected, records, projected_state, base_disabled,
+                            int(os.environ.get("OS3K_ISLAND_MARGIN") or "512"),
+                            boundary_filter=boundary_filter,
+                        )
                     island_report.update(
                         enabled=True,
                         planning="discovery",
@@ -521,13 +566,15 @@ def linker(args):
                         text=True,
                     )
                     fast_attempt["link_calls"] += 1
+                    # Reuse this immutable snapshot until the next ld/objcopy write.
+                    final_metadata = Image(output) if final.returncode == 0 else None
                     final_bad = (
-                        overflow_sites(output, labels)
+                        overflow_sites(final_metadata, labels)
                         if final.returncode == 0
                         else set()
                     )
                     bad_islands = (
-                        pc_islands.validate(output, active_islands)
+                        pc_islands.validate(final_metadata, active_islands)
                         if final.returncode == 0
                         else []
                     )
@@ -546,7 +593,7 @@ def linker(args):
                     relocations_match = True
                     if final.returncode == 0 and relocation_count is not None:
                         try:
-                            actual_count = len(fixup_module().fixups(output))
+                            actual_count = len(fixup_module().fixups(final_metadata))
                             relocations_match = actual_count == relocation_count
                             fast_attempt["final_relocation_count"] = actual_count
                         except (ValueError, KeyError) as error:
@@ -559,7 +606,7 @@ def linker(args):
                         and prediction.get("predicted_sizes")
                     ):
                         ram_guard = (
-                            Image(output).values["__os3k_ram_size"]
+                            final_metadata.values["__os3k_ram_size"]
                             <= prediction["predicted_sizes"]["ram"]
                         )
                     if island_report is not None:
@@ -587,13 +634,13 @@ def linker(args):
                                 remaining_islands=len(active_islands),
                                 converted_calls=len(chosen),
                                 both_hops_checked=True,
-                                actual_sizes=pc_islands.sizes(Image(output)),
+                                actual_sizes=pc_islands.sizes(final_metadata),
                                 PIC_retry=bool(island_plans and not active_islands),
                             )
                         import object_order
 
                         state = object_order.describe(
-                            output, map_file, groups, records, order
+                            final_metadata, map_file, groups, records, order
                         )
                         # Resolution is preserved by retaining command/archive order.
                         # The final checked link and displacement check are mandatory.
@@ -627,8 +674,9 @@ def linker(args):
                             report["pass_history"].append(
                                 {"pass": 3, "phase": "PIC-fallback"}
                             )
+                        report["render_cache"] = _render_stats()
                         report["tst_cleanup"] = cleanup_stats(
-                            records, predicted_disabled, output
+                            records, predicted_disabled, final_metadata
                         )
                         Path(str(output) + ".order.json").write_text(
                             json.dumps(state) + "\n"
@@ -754,6 +802,7 @@ def linker(args):
             if fast_attempt:
                 report["fast_layout"] = fast_attempt
                 report["total_link_passes"] += fast_attempt["link_calls"]
+            report["render_cache"] = _render_stats()
             report["tst_cleanup"] = cleanup_stats(records, disabled, output)
             report["object_order"] = ordering or "incumbent"
             Path(str(output) + ".calls.json").write_text(
@@ -762,6 +811,21 @@ def linker(args):
             with Path(str(output) + ".passes.jsonl").open("a") as log:
                 log.write(json.dumps(report) + "\n")
         return result.returncode
+
+
+def _dispatch_full(args, callback):
+    if os.environ.get('OS3K_OPTIMIZE','full') == 'full':
+        import full_search
+        import linker_layout
+        script = Path(args[args.index('-T')+1]).resolve() if '-T' in args else None
+        if full_search.current() is None and linker_layout.is_builtin(script,ROOT):
+            return full_search.optimize(args,callback)
+    return callback(args)
+
+
+def linker(args):
+    with render_cache.scope():
+        return _dispatch_full(args,_linker)
 
 
 def cleanup_stats(records, disabled, output):
@@ -807,10 +871,14 @@ def fixup_module():
     return module
 
 
-def package(args):
+def _package_once(args):
     return image_package.package_image(
-        args, linker=linker, run=run, prefix=PREFIX, fixup_module=fixup_module
-    )
+        args,linker=linker,run=run,prefix=PREFIX,fixup_module=fixup_module)
+
+
+def package(args):
+    with render_cache.scope():
+        return _dispatch_full(args,_package_once)
 
 
 if __name__ == "__main__":

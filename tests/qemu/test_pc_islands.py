@@ -96,4 +96,18 @@ class Projection(unittest.TestCase):
         import os
         with patch.dict(os.environ,{'OS3K_PC_ISLANDS':'0'}):self.assertFalse(pc_islands.enabled())
 
+class BoundaryFilter(unittest.TestCase):
+    def test_filtered_graph_is_used_for_planning(self):
+        image=NS(values={'call':48000},sections={1:'.rom'},relocations=[
+            Relocation(48002,R_68K_GOT16O,Symbol((1,2),'target',0,1,'STT_FUNC'),0)])
+        record=dict(object='main',sites=[dict(label='call',target='target')])
+        groups=[dict(id=name,start=start,end=end,size=end-start,bulk=False)
+                for name,start,end in [('a',0,24000),('b',24000,48000),('c',48000,49000)]]
+        plans,report=pc_islands.plan(image,[(record,None,None)],dict(groups=groups),{'call'},
+            boundary_filter=lambda boundaries:[b for b in boundaries if b['address']==24000])
+        self.assertEqual(report['boundary_count'],1)
+        self.assertEqual(report['planned_calls'],1)
+        self.assertEqual(len(plans),1)
+        self.assertEqual(plans[0]['boundary']['address'],24000)
+
 if __name__=='__main__':unittest.main()

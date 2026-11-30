@@ -16,7 +16,7 @@ CFLAGS += -fno-store-merging
 CFLAGS += -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0
 CFLAGS += -Os -I"$(TOP)/os3k/build" -I"$(TOP)/os3k" -ffunction-sections -fdata-sections
 OS3K_LIB = $(TOP)/os3k/build/libos3k.a
-OS3K_LDS = $(TOP)/os3k/$(if $(filter grouped,$(RODATA_LAYOUT)),os3k-grouped.lds,os3k.lds)
+OS3K_LDS = $(if $(filter grouped,$(RODATA_LAYOUT)),$(OS3K_MODE_DIR)/os3k-grouped.lds,$(TOP)/os3k/os3k.lds)
 LDFLAGS = -static -T "$(OS3K_LDS)" $(OS3K_LIB)
 LDFLAGS += --gc-sections --emit-relocs
 ARFLAGS = rcs
@@ -25,6 +25,11 @@ export OS3K_LAYOUT_SOLVER OS3K_LAYOUT_MARGIN OS3K_ORDER_SEED
 
 # Fixups are automatic; OS3K_FIXUPS=0 keeps ordinary compiler/linker output.
 include $(TOP)/tools/compiler-mode.mk
+
+# Only the placement block is generated; all shared layout lives in os3k.lds.
+$(OS3K_MODE_DIR)/os3k-grouped.lds: $(TOP)/os3k/os3k.lds $(TOP)/tools/linker_layout.py
+	python3 $(TOP)/tools/linker_layout.py grouped --output "$@"
+
 ifeq ($(OS3K_FIXUPS),1)
 CC = python3 $(TOP)/tools/relative_calls.py cc
 LD = python3 $(TOP)/tools/relative_calls.py ld

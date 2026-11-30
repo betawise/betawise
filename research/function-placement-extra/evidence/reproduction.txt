@@ -1,0 +1,15 @@
+Reproduction entry points rechecked during artifact cleanup:
+
+- compare_original.py accepted explicit source, SDK and fresh output paths.
+- Objects/full/full ran in fresh processes with matching input/tool hashes.
+- Full runs forbade NumPy imports and external layout hints.
+- Full images and search run reports matched across the independent repeat.
+- validate_original_port.py accepted the regenerated ordinary ELF and fresh output.
+- Model extraction and 20,000 mixed RNG operations matched.
+- All 66,000 proposals, scores and acceptance decisions matched the reference.
+- The historical winner and trace hash matched the committed validation record.
+
+The CLI run used the working optimizer after the subsequent RTL commit.
+Its size/timing results are not substituted for the original measurement.
+Generated inputs, binaries, profiles and raw sessions are disposable; see
+README.md for commands to regenerate them.

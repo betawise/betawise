@@ -45,3 +45,6 @@ evidence, private input dependencies and disposable output locations.
 - [Dictionary and Thesaurus services](dictionaries/README.md): packed message
   contracts, native API probes, synonyms/antonyms, CW blob replies, SpellCheck
   selector correction and rhyming-dictionary feasibility.
+- [Function placement and full search](function-placement-extra/ORIGINAL-SEARCH.md):
+  deterministic original search, native scoring, measured Extra savings,
+  layout/rendering reuse and canonical linker policies.

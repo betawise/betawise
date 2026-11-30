@@ -78,3 +78,8 @@ def overflowing(model, enabled, rom, moved, margin):
         <= moved(model["targets"][label]) - moved(model["addresses"][label]) - 2
         <= 32767 - margin
     }
+
+
+def got_storage_delta(values, got):
+    """Account for the change in initialized GOT storage."""
+    return got - values["__os3k_got_size"]

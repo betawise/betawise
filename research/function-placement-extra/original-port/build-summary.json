@@ -1,0 +1,123 @@
+[
+  {
+    "case": "objects",
+    "sizes": {
+      "ram": 80404,
+      "rom": 214056,
+      "got": 760
+    },
+    "wall_seconds": 12.226781164994463,
+    "image_sha256": "ccae14a03954afc92e5b9027dbb2ba3c3b348261f2bf66f90f86bcab339cf6c7",
+    "original_search": null
+  },
+  {
+    "case": "full",
+    "sizes": {
+      "ram": 80360,
+      "rom": 213828,
+      "got": 716
+    },
+    "wall_seconds": 27.360705334926024,
+    "image_sha256": "d907ce25d701270ff4e10ac59def357d019fee54479f1acba5d205915fd40b38",
+    "original_search": {
+      "algorithm": "original-three-restart",
+      "proposals": 66000,
+      "runs": [
+        {
+          "run": 0,
+          "score": 2557,
+          "best_score": 2557
+        },
+        {
+          "run": 1,
+          "score": 2803809,
+          "best_score": 2557
+        },
+        {
+          "run": 2,
+          "score": 2067,
+          "best_score": 2067
+        }
+      ],
+      "best_score": 2067,
+      "search_seconds": 3.766311287879944,
+      "baseline_sizes": {
+        "rom": 214056,
+        "ram": 80404,
+        "got": 760
+      },
+      "actual_sizes": {
+        "rom": 213828,
+        "ram": 80360,
+        "got": 716
+      },
+      "host_compile_seconds": 0.05902457516640425,
+      "savings": {
+        "rom": 228,
+        "ram": 44,
+        "got": 44
+      },
+      "baseline_seconds": 12.984305870952085,
+      "relink_seconds": 9.962847312912345,
+      "total_seconds": 27.34061015606858,
+      "sections": 1418,
+      "calls": 3133,
+      "order_sha256": "96cda3ecbb86408f0ce2ff3a9c6528636fc7b5a5c9210193a4a2b0c640f485de"
+    }
+  },
+  {
+    "case": "repeat",
+    "sizes": {
+      "ram": 80360,
+      "rom": 213828,
+      "got": 716
+    },
+    "wall_seconds": 28.112771205138415,
+    "image_sha256": "d907ce25d701270ff4e10ac59def357d019fee54479f1acba5d205915fd40b38",
+    "original_search": {
+      "algorithm": "original-three-restart",
+      "proposals": 66000,
+      "runs": [
+        {
+          "run": 0,
+          "score": 2557,
+          "best_score": 2557
+        },
+        {
+          "run": 1,
+          "score": 2803809,
+          "best_score": 2557
+        },
+        {
+          "run": 2,
+          "score": 2067,
+          "best_score": 2067
+        }
+      ],
+      "best_score": 2067,
+      "search_seconds": 3.909418022027239,
+      "baseline_sizes": {
+        "rom": 214056,
+        "ram": 80404,
+        "got": 760
+      },
+      "actual_sizes": {
+        "rom": 213828,
+        "ram": 80360,
+        "got": 716
+      },
+      "host_compile_seconds": 0.053297365084290504,
+      "savings": {
+        "rom": 228,
+        "ram": 44,
+        "got": 44
+      },
+      "baseline_seconds": 12.932665547123179,
+      "relink_seconds": 10.665376979857683,
+      "total_seconds": 28.09017140697688,
+      "sections": 1418,
+      "calls": 3133,
+      "order_sha256": "96cda3ecbb86408f0ce2ff3a9c6528636fc7b5a5c9210193a4a2b0c640f485de"
+    }
+  }
+]

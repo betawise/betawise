@@ -9,6 +9,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
 from elf_reader import Image
+import linker_layout
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "os3k"))
 from fixups import fixups
 
@@ -23,7 +24,7 @@ class ReaderTests(unittest.TestCase):
                 with self.subTest(policy=policy, got=got), tempfile.TemporaryDirectory() as directory:
                     root = Path(directory)
                     script = root/'layout.lds'
-                    script.write_text((repo/'os3k'/('os3k.lds' if policy == 'flat' else 'os3k-grouped.lds')).read_text())
+                    script.write_text(linker_layout.render((repo/'os3k/os3k.lds').read_text(), policy))
                     def run(*args):
                         return subprocess.run([str(a) for a in args], check=True,
                                               capture_output=True, timeout=30)
@@ -126,7 +127,7 @@ status: .space 4
             with self.subTest(policy=policy), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 script = root/'layout.lds'
-                script.write_text((repo/'os3k'/('os3k.lds' if policy == 'flat' else 'os3k-grouped.lds')).read_text())
+                script.write_text(linker_layout.render((repo/'os3k/os3k.lds').read_text(), policy))
                 source = root/'direct.s'
                 source.write_text('.section os3k_header,"a"\n.space 148\n'
                                   '.text\n.globl Os3kEntry\nOs3kEntry: rts\n')

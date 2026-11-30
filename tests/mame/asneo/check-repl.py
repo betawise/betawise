@@ -166,18 +166,18 @@ def scenario(name, variant):
         s.text('print("RUNNING",1);exec("while True:pass")\r', busy=True)
         s.check('execution started', lines=['RUNNING 1'], busy=True)
         s.ctrl('C', hold=30)
-        s.check('Ctrl+C interrupts execution', lines=['KeyboardInterrupt:'], suffix='>>>')
+        s.check('Ctrl+C interrupts execution', lines=['  File "<stdin>", line 1, in <module>', '  File "<string>", line 1, in <module>', 'KeyboardInterrupt:'], suffix='>>>')
         s.enter('assert completionvalue==37; print("INTERRUPT",1)', 'INTERRUPT 1')
         if variant == 'extra':
             s.enter('import micropython; f=getattr(micropython,"kbd"+chr(95)+"intr"); print("HOOK",1)', 'HOOK 1')
             s.text('f(24);print("RUNNING",2);exec("while True:pass")\r', busy=True)
             s.check('Ctrl+X hook running', lines=['RUNNING 2'], busy=True)
             s.ctrl('X', hold=30)
-            s.check('assigned Ctrl+X interrupt', lines=['KeyboardInterrupt:'], suffix='>>>')
+            s.check('assigned Ctrl+X interrupt', lines=['  File "<stdin>", line 1, in <module>', '  File "<string>", line 1, in <module>', 'KeyboardInterrupt:'], suffix='>>>')
             s.text('f(120);print("RUNNING",3);exec("while True:pass")\r', busy=True)
             s.check('plain x hook running', lines=['RUNNING 3'], busy=True)
             s.key('X', hold=30)
-            s.check('assigned plain x interrupt', lines=['KeyboardInterrupt:'], suffix='>>>')
+            s.check('assigned plain x interrupt', lines=['  File "<stdin>", line 1, in <module>', '  File "<string>", line 1, in <module>', 'KeyboardInterrupt:'], suffix='>>>')
     elif name == 'modes':
         s.enter('completionvalue=37'); s.ctrl('D')
         s.check('soft reboot banner', contains=['MicroPython'])
@@ -340,6 +340,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--verify-rendering', action='store_true', help='cross-check RAM reconstruction against rendered pixels')
     p.add_argument('--no-build', action='store_true', help='explicitly use existing applet binaries')
+    p.add_argument('--images',type=Path,nargs='+',help='explicit packaged fixture images; requires --no-build')
     p.add_argument('--case', choices=['all', 'editing', 'terminal', 'history', 'completion', 'interrupts', 'modes', 'logo', 'logo-graphics', 'logo-workspace', 'backspace'], nargs='+', default=['all'])
     p.add_argument('--variant', choices=['minimal', 'core', 'basic', 'extra'], default='extra')
     p.add_argument('--mame', type=Path, default=ROOT/'mame/neodiag')
@@ -347,6 +348,7 @@ def main():
     p.add_argument('--output', type=Path)
     p.add_argument('--verify-only', type=Path)
     args = p.parse_args()
+    if args.images and not args.no_build:p.error('--images requires --no-build')
     if args.verify_only:
         try:
             count = verify(args.verify_only, json.loads((args.verify_only/'checks.json').read_text()))
@@ -364,7 +366,8 @@ def main():
         for name in cases:
             session = (out/name).resolve()
             subprocess.run([sys.executable, str(HERE/'check.py'), '--prepare-only', '--no-build', '--variant', args.variant,
-                            '--mame', str(args.mame), '--firmware', str(args.firmware), '--output', str(session)], check=True)
+                            '--mame', str(args.mame), '--firmware', str(args.firmware), '--output', str(session),
+                            *(['--images',*map(str,args.images)] if args.images else [])], check=True)
             s = scenario(name, args.variant)
             script = bootstrap(s.checks, session, args.verify_rendering)+(HERE/'NeoHarness.lua').read_text()+'\n'+'\n'.join(s.lua)+'\n'
             (session/'scenario.lua').write_text(script)

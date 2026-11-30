@@ -27,7 +27,7 @@ def build_images(variant, log_path):
             subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
 
 
-def prepare_session(out, firmware, variant, mame):
+def prepare_session(out, firmware, variant, mame, images=None):
     for sub in ['roms/asneo', 'nvram/asneo', 'cfg', 'snap']:
         (out/sub).mkdir(parents=True, exist_ok=True)
     flash = bytearray(b'\xff' * 0x400000)
@@ -47,7 +47,7 @@ def prepare_session(out, firmware, variant, mame):
             raise ValueError('invalid firmware segment')
         flash[dest:dest+size] = system[source:source+size]
         source += size
-    images = [firmware/'alphawordplus.os3kapp', ROOT/'betawise/applets/UCBLogo/build/UCBLogo.OS3KApp',
+    images = images if images is not None else [firmware/'alphawordplus.os3kapp', ROOT/'betawise/applets/UCBLogo/build/UCBLogo.OS3KApp',
               ROOT/f'betawise/applets/MicroPython/build/MicroPython-{variant}.OS3KApp',
               ROOT/'betawise/fonts/build/BetaWiseTerminal-Medium/BetaWiseTerminal-Medium.OS3KApp']
     offset = 0x70000
@@ -76,12 +76,14 @@ def main():
     p.add_argument('--firmware', type=Path, default=ROOT/'Ghidra/Alphasmart Neo/SmartApplets')
     p.add_argument('--output', type=Path)
     p.add_argument('--no-build', action='store_true')
+    p.add_argument('--images',type=Path,nargs='+',help='explicit packaged images for isolated build acceptance; requires --no-build')
     p.add_argument('--baseline-only', action='store_true', help='run the 12-check Backspace regression')
     p.add_argument('--prepare-only', action='store_true', help='stage fresh flash without running tests')
     p.add_argument('--variant', choices=['minimal', 'core', 'basic', 'extra'], default='extra')
     p.add_argument('--verify-only', type=Path, help='recheck a case containing checks.json and LCD records')
     p.add_argument('--verify-rendering', action='store_true', help='cross-check RAM against rendered pixels')
     args = p.parse_args()
+    if args.images and not args.no_build:p.error('--images requires --no-build')
     try:
         if args.verify_only:
             return subprocess.call([sys.executable, str(HERE/'check-repl.py'), '--verify-only', str(args.verify_only)])
@@ -91,13 +93,15 @@ def main():
                 out.mkdir(parents=True, exist_ok=False)
             if not args.no_build:
                 build_images(args.variant, out/'build.log')
-            prepare_session(out, args.firmware, args.variant, args.mame)
+            prepare_session(out, args.firmware, args.variant, args.mame, args.images)
             print(f'Prepared Neo session: {out}')
             return 0
         command = [sys.executable, str(HERE/'check-repl.py'), '--variant', args.variant,
                    '--mame', str(args.mame), '--firmware', str(args.firmware), '--output', str(out)]
         if args.no_build:
             command.append('--no-build')
+        if args.images:
+            command += ['--images',*map(str,args.images)]
         if args.baseline_only:
             command += ['--case', 'backspace']
         if args.verify_rendering:

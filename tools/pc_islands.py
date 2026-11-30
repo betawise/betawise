@@ -5,6 +5,8 @@ then check every hop in the final link. Each resolved target gets a bounded
 shared BRA.W network. Unsupported or rejected sites retain their GOT sequence.
 """
 
+import bisect
+import copy
 import hashlib
 import os
 from elf_reader import Image, GOT_OFFSETS, R_68K_PC16
@@ -18,6 +20,58 @@ def sizes(image):
     return {k: image.values["__os3k_" + k + "_size"] for k in ("ram", "rom", "got")}
 
 
+class PlanCache:
+    """Invocation-local immutable geometry and translated-network reuse."""
+    def __init__(self):
+        self.networks = {}
+        self.geometries = {}
+        self.stats = dict(network_requests=0, network_hits=0, geometry_hits=0)
+
+    def adjacency(self, boundaries, margin):
+        positions = tuple(b['address'] for b in boundaries)
+        origin = positions[0] if positions else 0
+        key = tuple(at - origin for at in positions), margin
+        if key in self.geometries:
+            self.stats['geometry_hits'] += 1
+            return self.geometries[key]
+        result = _adjacency(boundaries, margin)
+        self.geometries[key] = result
+        return result
+
+    def network(self, group, others, boundaries, adjacency, margin, weight, cap):
+        self.stats['network_requests'] += 1
+        if not isinstance(adjacency, _Adjacency):
+            return _network_candidates(group, others, boundaries, adjacency, margin, weight, cap)
+        target = group[0]['target']
+        key = (tuple(c['pc'] - target for c in group),
+               tuple((b['address'] - target, b.get('padding', 0)) for b in boundaries),
+               others, margin, weight, cap, adjacency.token)
+        if key in self.networks:
+            self.stats['network_hits'] += 1
+            return copy.deepcopy(self.networks[key])
+        result = _network_candidates(group, others, boundaries, adjacency, margin, weight, cap)
+        self.networks[key] = copy.deepcopy(result)
+        return result
+
+
+class _Adjacency(list):
+    def __init__(self, rows):
+        super().__init__(rows)
+        self.token = object()
+        self.bits = [sum(1 << child for child in row) for row in self]
+
+
+def _adjacency(boundaries, margin):
+    positions = [b['address'] for b in boundaries]
+    lower, upper = -32768 + margin, 32767 - margin
+    if positions != sorted(positions):
+        return _Adjacency([[j for j,b in enumerate(positions) if j != i and lower <= at-b-2 <= upper]
+                for i,at in enumerate(positions)])
+    return _Adjacency([[j for j in range(bisect.bisect_left(positions, at - upper - 2),
+                              bisect.bisect_right(positions, at - lower - 2)) if j != i]
+            for i, at in enumerate(positions)])
+
+
 def _network_candidates(group, other_users, boundaries, adjacency, margin, weight, cap):
     """Bounded greedy trees; retain profitable prefixes and all shallower caps."""
     target = group[0]["target"]
@@ -28,11 +82,22 @@ def _network_candidates(group, other_users, boundaries, adjacency, margin, weigh
     def reaches(target, pc):
         return -32768 + margin <= target - pc <= 32767 - margin
 
-    masks = [
-        sum(1 << j for j, c in enumerate(group) if reaches(at, c["pc"]))
-        for at in positions
-    ]
-    root_neighbors = [i for i, at in enumerate(positions) if reaches(target, at + 2)]
+    # Prefix bitsets answer caller-coverage intervals without scanning every
+    # caller for every boundary. Preserve original caller indices for tie breaks.
+    callers = sorted((c['pc'], j) for j, c in enumerate(group))
+    pcs = [pc for pc, _ in callers]
+    prefix = [0]
+    for _, j in callers:
+        prefix.append(prefix[-1] | (1 << j))
+    lower, upper = -32768 + margin, 32767 - margin
+    masks = [prefix[bisect.bisect_right(pcs, at - lower)] ^
+             prefix[bisect.bisect_left(pcs, at - upper)] for at in positions]
+    root_neighbors = (list(range(bisect.bisect_left(positions, target - upper - 2),
+                                 bisect.bisect_right(positions, target - lower - 2)))
+                      if positions == sorted(positions) else
+                      [i for i, at in enumerate(positions) if reaches(target, at+2)])
+    adjacency_bits = getattr(adjacency, "bits", None)
+    root_bits = sum(1 << child for child in root_neighbors)
     best = None
     best_rank = (0, 0, 0)
     for depth_cap in range(1, cap + 1):
@@ -47,23 +112,34 @@ def _network_candidates(group, other_users, boundaries, adjacency, margin, weigh
                 parent_depth = depths[parent] if parent is not None else 0
                 if parent_depth >= depth_cap:
                     continue
-                neighbors = root_neighbors if parent is None else adjacency[parent]
                 visited = set(parents)
-                queue = []
-                for child in neighbors:
-                    if child not in visited:
-                        visited.add(child)
-                        queue.append(((child,), masks[child]))
+                visited_bits = sum(1 << child for child in parents)
+                def children(node):
+                    nonlocal visited_bits
+                    if adjacency_bits is None:
+                        result = []
+                        for child in root_neighbors if node is None else adjacency[node]:
+                            if child not in visited:
+                                visited.add(child)
+                                result.append(child)
+                        return result
+                    remaining = (root_bits if node is None else adjacency_bits[node]) & ~visited_bits
+                    visited_bits |= remaining
+                    result = []
+                    while remaining:
+                        bit = remaining & -remaining
+                        result.append(bit.bit_length()-1)
+                        remaining ^= bit
+                    return result
+                queue = [((child,), masks[child]) for child in children(parent)]
                 for trail, mask in queue:
                     hits = mask & ~covered
                     if hits:
                         choices.append((trail, parent, parent_depth, hits))
                     if parent_depth + len(trail) >= depth_cap:
                         continue
-                    for child in adjacency[trail[-1]]:
-                        if child not in visited:
-                            visited.add(child)
-                            queue.append((trail + (child,), mask | masks[child]))
+                    for child in children(trail[-1]):
+                        queue.append((trail + (child,), mask | masks[child]))
             if not choices:
                 break
             primary = min(
@@ -251,7 +327,17 @@ def _prune_ranges(image, state, plans, margin):
     return plans, removed
 
 
-def plan(image, records, state, disabled, margin=512, ram_weight=None, max_depth=None):
+def plan(
+    image,
+    records,
+    state,
+    disabled,
+    margin=512,
+    ram_weight=None,
+    max_depth=None,
+    boundary_filter=None,
+    context=None,
+):
     ram_weight = (
         int(os.environ.get("OS3K_ISLAND_RAM_WEIGHT", "4"))
         if ram_weight is None
@@ -312,18 +398,14 @@ def plan(image, records, state, disabled, margin=512, ram_weight=None, max_depth
             ):
                 unique[at] = boundary
     boundaries = [unique[at] for at in sorted(unique)]
+    if boundary_filter is not None:
+        boundaries = boundary_filter(boundaries)
 
     def reaches(target, pc):
         return -32768 + margin <= target - pc <= 32767 - margin
 
-    adjacency = [
-        [
-            j
-            for j, b in enumerate(boundaries)
-            if j != i and reaches(a["address"], b["address"] + 2)
-        ]
-        for i, a in enumerate(boundaries)
-    ]
+    adjacency = (context.adjacency(boundaries, margin) if context is not None
+                 else _adjacency(boundaries, margin))
     result = []
     summaries = {}
     for key, group in sorted(
@@ -331,9 +413,8 @@ def plan(image, records, state, disabled, margin=512, ram_weight=None, max_depth
     ):
         labels = {c["label"] for c in group}
         others = any(label not in labels for label in users[key])
-        best = _network_candidates(
-            group, others, boundaries, adjacency, margin, ram_weight, max_depth
-        )
+        compute = context.network if context is not None else _network_candidates
+        best = compute(group, others, boundaries, adjacency, margin, ram_weight, max_depth)
         if best is None:
             continue
         network = hashlib.sha256(str(key).encode()).hexdigest()[:20]

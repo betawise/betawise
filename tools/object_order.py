@@ -1,6 +1,7 @@
 """Section-placement helpers. Linker input and archive order stay unchanged."""
 
 from pathlib import Path
+import linker_layout
 from elf_reader import Image, R_68K_PC16, R_68K_GOT16O
 
 
@@ -28,13 +29,11 @@ def generate_script(groups, specification, template, output):
         lines.extend(
             [
                 "        HIDDEN(__bw_group_" + key + "_start = .);",
-                "        " + selector + "(.text .text.* .rodata .rodata.*)",
+                "        " + selector + "(" + group.get("input_section", ".text .text.* .rodata .rodata.*") + ")",
                 "        HIDDEN(__bw_group_" + key + "_end = .);",
             ]
         )
-    start = template.index("        /* Keep C code")
-    end = template.index("        . = ALIGN(2);", start)
-    output.write_text(template[:start] + "\n".join(lines) + "\n" + template[end:])
+    output.write_text(linker_layout.replace_placement(template, "\n".join(lines)))
     return order
 
 
