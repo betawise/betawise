@@ -17,3 +17,6 @@ build/
 .relative-calls/
 .experiment-results
 .baseline-sizes.json
+
+# Disposable acceptance and experiment artifacts
+/tests/.evidence/
