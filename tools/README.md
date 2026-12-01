@@ -23,6 +23,8 @@ necessary to check archive symbol providers.
 - `OS3K_ORDER_SEED=path.json`: optionally include a saved object-order candidate.
   No seed is required by the default build.
 - `CROSS_COMPILE=...`: select another compatible m68k tool prefix.
+- `OS3K_CLUSTER=0`: skip clustering/refinement and saved section orders;
+  retain the original search as the checked candidate.
 - `OS3K_FOLD=0`: disable memory-operand folding for comparison;
   ordinary address formation and checked GOT fallback remain enabled.
 
@@ -334,3 +336,35 @@ as a legacy alias; raw GNU ld callers should use the generated script or invoke
 recognized by exact canonical content; custom layout changes are not silently
 replaced. See `research/function-placement-extra/LAYOUT-CONSOLIDATION.md` for
 byte-identical Extra comparisons and m68000 zero-GOT rebasing coverage.
+
+## Deterministic section clustering
+
+Full optimization retains the original three-restart search, adds size-bounded
+call chains and deterministic local refinement, and compares checked final
+images by RAM first, then ROM. Fixed PC-relative constraints get first merge
+priority. A GOT-slot reward requires closing every modeled use of the target;
+unknown non-call GOT users protect the slot. Entry stays fixed.
+
+The initial checked image and original-search winner remain candidates. A
+compatible previous winner's section order is also relinked with current
+objects and proofs; no stale image or layout prediction is accepted directly.
+Failed candidates cannot replace a successful image. This adds checked links
+and build time. `.elf.calls.json` records `layout_selection`, including all
+candidate sizes, timings, deduplications and the selected order. Existing range,
+provider, archive-order, fixup and GOT checks remain authoritative.
+
+On a controlled GCC 12.2.0 corpus of 33 images and 857 canonical objects,
+clustering saved 1,154 ROM bytes and 376 RAM/GOT bytes versus the original
+search, with other fixups held constant. No image grew in ROM or RAM.
+
+A refinement-only alternative reduced layout/package time from 368 to 223
+seconds and saved another 374 ROM bytes, but cost 36 RAM/GOT bytes in
+MicroPython extra. The RAM-first portfolio therefore remains the default.
+Static-reference HFSort/CDSort proposals were screened out; RCM helped
+MicroPython minimal, while local MILP candidates did not beat the selected
+alternatives. These findings do not claim superiority with execution profiles.
+
+Validation included 93 tool tests, independent tiny-graph ranking checks,
+136 native Neo assertions, 19 fonts at both QEMU placements, HelloWorld,
+and 69 additional native assertions for changed comparison images. Generated
+benchmark outputs, replay snapshots and downloaded LLVM sources are disposable.

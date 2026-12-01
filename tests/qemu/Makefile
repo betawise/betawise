@@ -8,6 +8,7 @@ check:
 	python3 test_build_tools.py
 	python3 test_memory_caches.py
 	python3 test_full_search.py
+	python3 test_chain_layout.py
 	python3 test_linker_layout.py
 	python3 test_pc_islands.py
 	python3 pc-islands.py

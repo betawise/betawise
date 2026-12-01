@@ -237,7 +237,7 @@ class Model:
 
 class Scorer:
     """A small host-C loop; no compiler/runtime package is installed or fetched."""
-    def __init__(self, model):
+    def __init__(self, model, ram_first=False):
         self.work = tempfile.TemporaryDirectory(prefix='os3k-search-')
         output = Path(self.work.name)/'score.so'
         source = Path(__file__).with_name('search_score.c')
@@ -249,7 +249,7 @@ class Scorer:
             self.work.cleanup()
             detail = getattr(error,'stderr',None) or str(error)
             raise RuntimeError('full search needs a working host C compiler (HOSTCC): '+detail) from error
-        function = self.library.os3k_search_score
+        function = self.library.os3k_ram_score if ram_first else self.library.os3k_search_score
         I32,I64 = ctypes.c_int32,ctypes.c_int64
         function.argtypes = [ctypes.POINTER(I32),I32,ctypes.POINTER(I64),I64,ctypes.POINTER(I64),
                              ctypes.POINTER(I64),I32,ctypes.POINTER(I32),ctypes.POINTER(ctypes.c_uint8),I32,
@@ -319,13 +319,42 @@ def search(model, scorer=None, trace=None):
 
 
 def _publish_baseline(baseline, output, args, reason):
-    for path in baseline.parent.glob(baseline.stem+'*'):
+    paths = list(baseline.parent.glob(baseline.name+'*'))
+    package = baseline.with_suffix('.OS3KApp')
+    if package.exists():paths.append(package)
+    for path in paths:
         destination = output.parent/(output.stem+path.name[len(baseline.stem):])
         shutil.copy2(path,destination)
     report_path = Path(str(output)+'.calls.json')
     report = json.loads(report_path.read_text()) if report_path.exists() else {}
     report.update(invocation=list(args),original_search=dict(skipped=reason))
     report_path.write_text(json.dumps(report)+'\n')
+
+
+def section_key(section):
+    return [section['provider'].split('/')[-1], section['name']]
+
+
+def previous_order(output, model):
+    """Reevaluate an existing winner's order with the current objects/proofs."""
+    report = Path(str(output)+'.calls.json')
+    if not report.exists():
+        return None
+    saved = json.loads(report.read_text()).get('layout_selection', {}).get('selected_sections')
+    if saved is None:
+        state_path = Path(str(output)+'.order.json')
+        if not state_path.exists():return None
+        state = json.loads(state_path.read_text())
+        groups = {g['id']:g for g in state['groups']}
+        saved = [section_key(dict(provider=groups[i]['provider'],name=groups[i]['input_section']))
+                 for i in state['order'] if 'input_section' in groups[i]]
+    lookup = {tuple(section_key(s)):i for i,s in enumerate(model.sections)}
+    order = [lookup[tuple(key)] for key in saved if tuple(key) in lookup]
+    # Entry is fixed by the linker rather than appearing in section selectors.
+    order = [0]+[i for i in order if i != 0]
+    if len(order) != len(model.sections) or len(set(order)) != len(order):
+        return None
+    return order
 
 
 def optimize(args, callback):
@@ -368,22 +397,70 @@ def optimize(args, callback):
             scorer.close()
         values = Image(baseline).values
         baseline_sizes = {key:values['__os3k_'+key+'_size'] for key in ('rom','ram','got')}
-        context = dict(phase='selected',model=model,order=order,parent_order=state['order'],report=report)
+        if os.environ.get('OS3K_CLUSTER', '1') != '1':
+            orders = [('current-search', order)]
+            clustering = None
+        else:
+            import chain_layout
+            ram_scorer = Scorer(model, ram_first=True)
+            try:
+                extra, clustering = chain_layout.candidates(model, order, ram_scorer)
+            finally:
+                ram_scorer.close()
+            orders = [('current-search', order), *extra]
+            previous = previous_order(output, model)
+            if previous is not None:
+                orders.append(('previous-winner', previous))
+        seen = set()
+        trials = []
+        winner = baseline
+        winner_sizes = baseline_sizes
+        winner_name = 'baseline'
+        winning_order = None
         before = time.perf_counter()
-        with phase(context):
-            status = callback(args)
-        if status:
-            return status
-        values = Image(output).values
-        actual = {key:values['__os3k_'+key+'_size'] for key in ('rom','ram','got')}
-        report.update(baseline_sizes=baseline_sizes,actual_sizes=actual,host_compile_seconds=compiler_seconds,
-                      savings={key:baseline_sizes[key]-actual[key] for key in actual},
-                      baseline_seconds=baseline_seconds,relink_seconds=time.perf_counter()-before,
+        for name, candidate_order in orders:
+            identity = tuple(candidate_order)
+            if identity in seen:
+                trials.append(dict(name=name, skipped='duplicate order'))
+                continue
+            seen.add(identity)
+            target = Path(temporary)/(name+'.elf')
+            candidate_args = list(args)
+            candidate_args[candidate_args.index('-o')+1] = str(target)
+            context = dict(phase='selected', model=model, order=candidate_order,
+                           parent_order=state['order'], report=report)
+            tick = time.perf_counter()
+            with phase(context):
+                status = callback(candidate_args)
+            trial = dict(name=name, status=status, seconds=time.perf_counter()-tick,
+                         order_sha256=hashlib.sha256(json.dumps(candidate_order,separators=(',',':')).encode()).hexdigest())
+            if status == 0:
+                values = Image(target).values
+                actual = {key:values['__os3k_'+key+'_size'] for key in ('rom','ram','got')}
+                trial['sizes'] = actual
+                package = target.with_suffix('.OS3KApp')
+                if package.exists():
+                    trial['package_sha256'] = hashlib.sha256(package.read_bytes()).hexdigest()
+                # Preserve a checked incumbent on ties. Never select predictions.
+                if ((actual['ram'], actual['rom']) < (winner_sizes['ram'], winner_sizes['rom'])
+                    or (name == 'current-search' and actual == winner_sizes)):
+                    winner, winner_sizes, winner_name = target, actual, name
+                    winning_order = candidate_order
+            trials.append(trial)
+        # Include the initial successful image and every successful candidate.
+        _publish_baseline(winner, output, args, 'selected checked layout')
+        report.update(baseline_sizes=baseline_sizes, actual_sizes=winner_sizes,
+                      host_compile_seconds=compiler_seconds,
+                      savings={key:baseline_sizes[key]-winner_sizes[key] for key in winner_sizes},
+                      baseline_seconds=baseline_seconds, relink_seconds=time.perf_counter()-before,
                       total_seconds=time.perf_counter()-started,
-                      sections=len(model.sections),calls=len(model.calls),
-                      order_sha256=hashlib.sha256(json.dumps(order,separators=(',',':')).encode()).hexdigest())
+                      sections=len(model.sections), calls=len(model.calls),
+                      order_sha256=hashlib.sha256(json.dumps(winning_order or list(range(len(model.sections))),separators=(',',':')).encode()).hexdigest())
         report_path = Path(str(output)+'.calls.json')
         linked = json.loads(report_path.read_text())
         linked['original_search'] = report
+        linked['layout_selection'] = dict(objective=['ram','rom'], selected=winner_name,
+            clustering=clustering, candidates=trials,
+            selected_sections=[section_key(model.sections[i]) for i in (winning_order or range(len(model.sections)))])
         report_path.write_text(json.dumps(linked)+'\n')
         return 0
