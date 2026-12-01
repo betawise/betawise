@@ -1,0 +1,554 @@
+{
+  "status": "passed",
+  "policy": "off section order pinned identically for both modes; normal checked rewrites/ranges/islands retained",
+  "images": [
+    {
+      "mode": "off",
+      "image": "applets/BetaWriter/build/a000/BetaWriter.elf",
+      "rom": 9984,
+      "ram": 3180,
+      "got": 0,
+      "sha256": "ef6ee3f1bce33f457f5634acaa631ebf4464f5a8dffac27dbf1c815066d14a61",
+      "same_as_normal_off": true,
+      "order_identical": true
+    },
+    {
+      "mode": "off",
+      "image": "applets/BetaWriter/build/private/BetaWriter.elf",
+      "rom": 9984,
+      "ram": 3180,
+      "got": 0,
+      "sha256": "8cfae8332907634507058895a60e2abfded6e6c1eb06f7827f9778de4e102264",
+      "same_as_normal_off": true,
+      "order_identical": true
+    },
+    {
+      "mode": "off",
+      "image": "applets/BibleWise/build/KJV/BibleWise.elf",
+      "rom": 1307092,
+      "ram": 376,
+      "got": 16,
+      "sha256": "161991415c9b28ba81b68bbaf37df8d9c7dcd6ac28457c36250ef73d2963c042",
+      "same_as_normal_off": true,
+      "order_identical": true
+    },
+    {
+      "mode": "off",
+      "image": "applets/BibleWise/build/NASB/BibleWise-NASB.elf",
+      "rom": 1449496,
+      "ram": 376,
+      "got": 16,
+      "sha256": "69fd2e551cbc4003e1cb4b8d9522bfab1b354259a226bec1cdb519086280c6bc",
+      "same_as_normal_off": true,
+      "order_identical": true
+    },
+    {
+      "mode": "off",
+      "image": "applets/BibleWise/build/NKJV/BibleWise-NKJV.elf",
+      "rom": 1437620,
+      "ram": 376,
+      "got": 16,
+      "sha256": "18b2cebaaf2bc0a3873eb73e69f1f376c5b309997402bfc27f7eec42f26604a6",
+      "same_as_normal_off": true,
+      "order_identical": true
+    },
+    {
+      "mode": "off",
+      "image": "applets/CoWriterBetaWise/build/journal/CoWriterBetaWise.elf",
+      "rom": 25904,
+      "ram": 732,
+      "got": 0,
+      "sha256": "0ed4f0dbb6da7b2cc4babfc3227d07ca613d0e0ce2701848f704b1c9b729da0a",
+      "same_as_normal_off": true,
+      "order_identical": true
+    },
+    {
+      "mode": "off",
+      "image": "applets/DebugTool/build/DebugTool.elf",
+      "rom": 7554,
+      "ram": 484,
+      "got": 16,
+      "sha256": "d96cb581aaebda5ea7c7d8624e84443369c0de70c0c8188797047d338004f547",
+      "same_as_normal_off": true,
+      "order_identical": true
+    },
+    {
+      "mode": "off",
+      "image": "applets/FileManager/build/FileManager.elf",
+      "rom": 4734,
+      "ram": 632,
+      "got": 0,
+      "sha256": "d6516092b0ef07f95e2852e45e29720b097bbf053ca31a01214c270c8ddbcda2",
+      "same_as_normal_off": true,
+      "order_identical": true
+    },
+    {
+      "mode": "off",
+      "image": "applets/HelloWorld/build/HelloWorld.elf",
+      "rom": 1444,
+      "ram": 72,
+      "got": 0,
+      "sha256": "49f7daa1b5ce8b6fbfb2291c132c98658f43f350fb988e8b34a8c585a4e4a39b",
+      "same_as_normal_off": true,
+      "order_identical": true
+    },
+    {
+      "mode": "off",
+      "image": "applets/MicroPython/build/basic/MicroPython.elf",
+      "rom": 160544,
+      "ram": 26376,
+      "got": 352,
+      "sha256": "defa672ca07d405857daf3e3a178903e56c0e1da101fe839d9a3bcd2143b1cc2",
+      "same_as_normal_off": true,
+      "order_identical": true
+    },
+    {
+      "mode": "off",
+      "image": "applets/MicroPython/build/core/MicroPython.elf",
+      "rom": 157992,
+      "ram": 26340,
+      "got": 384,
+      "sha256": "ea0695dbbc66ce242872e081f017e5f295201cf4f11440250f42a75374fda1ae",
+      "same_as_normal_off": true,
+      "order_identical": true
+    },
+    {
+      "mode": "off",
+      "image": "applets/MicroPython/build/extra/MicroPython.elf",
+      "rom": 214208,
+      "ram": 80668,
+      "got": 1024,
+      "sha256": "4b88e0d9951a397014674faae28630945d2c2baf4ccfddf626831521e106c390",
+      "same_as_normal_off": true,
+      "order_identical": true
+    },
+    {
+      "mode": "off",
+      "image": "applets/MicroPython/build/minimal/MicroPython.elf",
+      "rom": 114212,
+      "ram": 23052,
+      "got": 216,
+      "sha256": "557b9ca37a94c197bee7516ba4c8834575106c189588ea67bb2513388775b60b",
+      "same_as_normal_off": true,
+      "order_identical": true
+    },
+    {
+      "mode": "off",
+      "image": "applets/UCBLogo/build/UCBLogo.elf",
+      "rom": 71072,
+      "ram": 79008,
+      "got": 0,
+      "sha256": "c49eddf2f62b4d3c67c848641b4eb7d92d9022badff58b1cdac5609c389db794",
+      "same_as_normal_off": true,
+      "order_identical": true
+    },
+    {
+      "mode": "on",
+      "image": "applets/BetaWriter/build/a000/BetaWriter.elf",
+      "rom": 9944,
+      "ram": 3180,
+      "got": 0,
+      "sha256": "ae24c611a25f86163a4e91dc8aa66a39f9b8aa81c789bb3b2ad592291e74de8e",
+      "same_as_normal_off": false,
+      "order_identical": true
+    },
+    {
+      "mode": "on",
+      "image": "applets/BetaWriter/build/private/BetaWriter.elf",
+      "rom": 9944,
+      "ram": 3180,
+      "got": 0,
+      "sha256": "d29d2563653aaf6af60658375ee73491856475c4824a4156557739ef7acd9d87",
+      "same_as_normal_off": false,
+      "order_identical": true
+    },
+    {
+      "mode": "on",
+      "image": "applets/BibleWise/build/KJV/BibleWise.elf",
+      "rom": 1306978,
+      "ram": 376,
+      "got": 16,
+      "sha256": "3cd1de15a9da1b6d52562dcf238b673d2b3a5a712369d06bd4f1ec8de86e4297",
+      "same_as_normal_off": false,
+      "order_identical": true
+    },
+    {
+      "mode": "on",
+      "image": "applets/BibleWise/build/NASB/BibleWise-NASB.elf",
+      "rom": 1449382,
+      "ram": 376,
+      "got": 16,
+      "sha256": "39161489bdd525791c4107781c671d79c2ae9b62ca7e315fd5bfb523608dc79b",
+      "same_as_normal_off": false,
+      "order_identical": true
+    },
+    {
+      "mode": "on",
+      "image": "applets/BibleWise/build/NKJV/BibleWise-NKJV.elf",
+      "rom": 1437506,
+      "ram": 376,
+      "got": 16,
+      "sha256": "cb4f366312eb773e14d6064700adb2b232d1a61db97f49b797f8a3e3a5228c72",
+      "same_as_normal_off": false,
+      "order_identical": true
+    },
+    {
+      "mode": "on",
+      "image": "applets/CoWriterBetaWise/build/journal/CoWriterBetaWise.elf",
+      "rom": 25888,
+      "ram": 732,
+      "got": 0,
+      "sha256": "d583ac9b6d847058687c1a996407db0787ef02c1a1d0298fb91ea84054275a7e",
+      "same_as_normal_off": false,
+      "order_identical": true
+    },
+    {
+      "mode": "on",
+      "image": "applets/DebugTool/build/DebugTool.elf",
+      "rom": 7524,
+      "ram": 484,
+      "got": 16,
+      "sha256": "bc50f8cfb6d44e28dd6849bc0671262223b7e0e7322e66156caf1d51909892a8",
+      "same_as_normal_off": false,
+      "order_identical": true
+    },
+    {
+      "mode": "on",
+      "image": "applets/FileManager/build/FileManager.elf",
+      "rom": 4734,
+      "ram": 632,
+      "got": 0,
+      "sha256": "f0207b07e0d1f88e70bc7c11db0e0faf05ce4c003742ff7db0b9be0170a2c171",
+      "same_as_normal_off": false,
+      "order_identical": true
+    },
+    {
+      "mode": "on",
+      "image": "applets/HelloWorld/build/HelloWorld.elf",
+      "rom": 1444,
+      "ram": 72,
+      "got": 0,
+      "sha256": "eac5ee23652b958e0087515e520cfdcb094e5fdc742e67a0882b9236e0fac182",
+      "same_as_normal_off": false,
+      "order_identical": true
+    },
+    {
+      "mode": "on",
+      "image": "applets/MicroPython/build/basic/MicroPython.elf",
+      "rom": 160800,
+      "ram": 26672,
+      "got": 648,
+      "sha256": "ce7862bd1dbda020bda1a2d508ea2d1829c6104ebbd0b694ecd392aaf7533b88",
+      "same_as_normal_off": false,
+      "order_identical": true
+    },
+    {
+      "mode": "on",
+      "image": "applets/MicroPython/build/core/MicroPython.elf",
+      "rom": 157928,
+      "ram": 26328,
+      "got": 372,
+      "sha256": "876ebfd924e06a904c3896729667fe5fafc605ea4aee07ebe61f166b1f7df2c4",
+      "same_as_normal_off": false,
+      "order_identical": true
+    },
+    {
+      "mode": "on",
+      "image": "applets/MicroPython/build/extra/MicroPython.elf",
+      "rom": 214168,
+      "ram": 80668,
+      "got": 1024,
+      "sha256": "87866b441e54305f24b9bddc93621b45592161229280aaa6fe0702015a75485c",
+      "same_as_normal_off": false,
+      "order_identical": true
+    },
+    {
+      "mode": "on",
+      "image": "applets/MicroPython/build/minimal/MicroPython.elf",
+      "rom": 114184,
+      "ram": 23044,
+      "got": 208,
+      "sha256": "6668183ab90f7713e2463c8677a4bcf047db614694045381832cdc972ff1e09f",
+      "same_as_normal_off": false,
+      "order_identical": true
+    },
+    {
+      "mode": "on",
+      "image": "applets/UCBLogo/build/UCBLogo.elf",
+      "rom": 70754,
+      "ram": 79008,
+      "got": 0,
+      "sha256": "30df50f68f818417b20287567f38fba92b3212f1a517b4bb2ad489fa69867786",
+      "same_as_normal_off": false,
+      "order_identical": true
+    }
+  ],
+  "deltas": [
+    {
+      "image": "applets/BetaWriter/build/a000/BetaWriter.elf",
+      "off": {
+        "rom": 9984,
+        "ram": 3180,
+        "got": 0
+      },
+      "on": {
+        "rom": 9944,
+        "ram": 3180,
+        "got": 0
+      },
+      "delta": {
+        "rom": -40,
+        "ram": 0,
+        "got": 0
+      },
+      "off_matches_normal": true
+    },
+    {
+      "image": "applets/BetaWriter/build/private/BetaWriter.elf",
+      "off": {
+        "rom": 9984,
+        "ram": 3180,
+        "got": 0
+      },
+      "on": {
+        "rom": 9944,
+        "ram": 3180,
+        "got": 0
+      },
+      "delta": {
+        "rom": -40,
+        "ram": 0,
+        "got": 0
+      },
+      "off_matches_normal": true
+    },
+    {
+      "image": "applets/BibleWise/build/KJV/BibleWise.elf",
+      "off": {
+        "rom": 1307092,
+        "ram": 376,
+        "got": 16
+      },
+      "on": {
+        "rom": 1306978,
+        "ram": 376,
+        "got": 16
+      },
+      "delta": {
+        "rom": -114,
+        "ram": 0,
+        "got": 0
+      },
+      "off_matches_normal": true
+    },
+    {
+      "image": "applets/BibleWise/build/NASB/BibleWise-NASB.elf",
+      "off": {
+        "rom": 1449496,
+        "ram": 376,
+        "got": 16
+      },
+      "on": {
+        "rom": 1449382,
+        "ram": 376,
+        "got": 16
+      },
+      "delta": {
+        "rom": -114,
+        "ram": 0,
+        "got": 0
+      },
+      "off_matches_normal": true
+    },
+    {
+      "image": "applets/BibleWise/build/NKJV/BibleWise-NKJV.elf",
+      "off": {
+        "rom": 1437620,
+        "ram": 376,
+        "got": 16
+      },
+      "on": {
+        "rom": 1437506,
+        "ram": 376,
+        "got": 16
+      },
+      "delta": {
+        "rom": -114,
+        "ram": 0,
+        "got": 0
+      },
+      "off_matches_normal": true
+    },
+    {
+      "image": "applets/CoWriterBetaWise/build/journal/CoWriterBetaWise.elf",
+      "off": {
+        "rom": 25904,
+        "ram": 732,
+        "got": 0
+      },
+      "on": {
+        "rom": 25888,
+        "ram": 732,
+        "got": 0
+      },
+      "delta": {
+        "rom": -16,
+        "ram": 0,
+        "got": 0
+      },
+      "off_matches_normal": true
+    },
+    {
+      "image": "applets/DebugTool/build/DebugTool.elf",
+      "off": {
+        "rom": 7554,
+        "ram": 484,
+        "got": 16
+      },
+      "on": {
+        "rom": 7524,
+        "ram": 484,
+        "got": 16
+      },
+      "delta": {
+        "rom": -30,
+        "ram": 0,
+        "got": 0
+      },
+      "off_matches_normal": true
+    },
+    {
+      "image": "applets/FileManager/build/FileManager.elf",
+      "off": {
+        "rom": 4734,
+        "ram": 632,
+        "got": 0
+      },
+      "on": {
+        "rom": 4734,
+        "ram": 632,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "off_matches_normal": true
+    },
+    {
+      "image": "applets/HelloWorld/build/HelloWorld.elf",
+      "off": {
+        "rom": 1444,
+        "ram": 72,
+        "got": 0
+      },
+      "on": {
+        "rom": 1444,
+        "ram": 72,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "off_matches_normal": true
+    },
+    {
+      "image": "applets/MicroPython/build/basic/MicroPython.elf",
+      "off": {
+        "rom": 160544,
+        "ram": 26376,
+        "got": 352
+      },
+      "on": {
+        "rom": 160800,
+        "ram": 26672,
+        "got": 648
+      },
+      "delta": {
+        "rom": 256,
+        "ram": 296,
+        "got": 296
+      },
+      "off_matches_normal": true
+    },
+    {
+      "image": "applets/MicroPython/build/core/MicroPython.elf",
+      "off": {
+        "rom": 157992,
+        "ram": 26340,
+        "got": 384
+      },
+      "on": {
+        "rom": 157928,
+        "ram": 26328,
+        "got": 372
+      },
+      "delta": {
+        "rom": -64,
+        "ram": -12,
+        "got": -12
+      },
+      "off_matches_normal": true
+    },
+    {
+      "image": "applets/MicroPython/build/extra/MicroPython.elf",
+      "off": {
+        "rom": 214208,
+        "ram": 80668,
+        "got": 1024
+      },
+      "on": {
+        "rom": 214168,
+        "ram": 80668,
+        "got": 1024
+      },
+      "delta": {
+        "rom": -40,
+        "ram": 0,
+        "got": 0
+      },
+      "off_matches_normal": true
+    },
+    {
+      "image": "applets/MicroPython/build/minimal/MicroPython.elf",
+      "off": {
+        "rom": 114212,
+        "ram": 23052,
+        "got": 216
+      },
+      "on": {
+        "rom": 114184,
+        "ram": 23044,
+        "got": 208
+      },
+      "delta": {
+        "rom": -28,
+        "ram": -8,
+        "got": -8
+      },
+      "off_matches_normal": true
+    },
+    {
+      "image": "applets/UCBLogo/build/UCBLogo.elf",
+      "off": {
+        "rom": 71072,
+        "ram": 79008,
+        "got": 0
+      },
+      "on": {
+        "rom": 70754,
+        "ram": 79008,
+        "got": 0
+      },
+      "delta": {
+        "rom": -318,
+        "ram": 0,
+        "got": 0
+      },
+      "off_matches_normal": true
+    }
+  ]
+}

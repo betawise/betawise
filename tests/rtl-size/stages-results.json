@@ -1,0 +1,1646 @@
+{
+  "baseline": "fixed-order-results.json",
+  "source_sha256": "336748778ea594570248c3a9815a4be3b26e9a3bfa5edd6e99d6f8a7ede9b988",
+  "canonical_objects": 851,
+  "stages": [
+    {
+      "stage": "stage1-calls",
+      "title": "Direct-call/tail-call flow",
+      "delta": {
+        "rom": -704,
+        "ram": 32,
+        "got": 32
+      },
+      "cumulative": {
+        "rom": -704,
+        "ram": 32,
+        "got": 32
+      },
+      "default_delta": {
+        "rom": -608,
+        "ram": 32,
+        "got": 32
+      },
+      "native_assertions": 54,
+      "canonical_instruction_records_unchanged": 529,
+      "extended_call_candidates": 262,
+      "instruction_groups": 0,
+      "symbolic_candidates": 0,
+      "artifacts": "/tmp/alphasmart-rtl-stages/stage1-calls",
+      "durable_archive": "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/stages-evidence/stage1-calls.tar.gz"
+    },
+    {
+      "stage": "stage2-switches",
+      "title": "Verified switch/jump-table CFGs",
+      "delta": {
+        "rom": -150,
+        "ram": 0,
+        "got": 0
+      },
+      "cumulative": {
+        "rom": -854,
+        "ram": 32,
+        "got": 32
+      },
+      "default_delta": {
+        "rom": -90,
+        "ram": 0,
+        "got": 0
+      },
+      "native_assertions": 54,
+      "canonical_instruction_records_unchanged": 529,
+      "extended_call_candidates": 264,
+      "instruction_groups": 0,
+      "symbolic_candidates": 0,
+      "artifacts": "/tmp/alphasmart-rtl-stages/stage2-switches",
+      "durable_archive": "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/stages-evidence/stage2-switches.tar.gz"
+    },
+    {
+      "stage": "stage3-groups",
+      "title": "Verified multi-instruction groups",
+      "delta": {
+        "rom": -556,
+        "ram": 16,
+        "got": 16
+      },
+      "cumulative": {
+        "rom": -1410,
+        "ram": 48,
+        "got": 48
+      },
+      "default_delta": {
+        "rom": -390,
+        "ram": 16,
+        "got": 16
+      },
+      "native_assertions": 54,
+      "canonical_instruction_records_unchanged": 529,
+      "extended_call_candidates": 264,
+      "instruction_groups": 19058,
+      "symbolic_candidates": 0,
+      "artifacts": "/tmp/alphasmart-rtl-stages/stage3-groups",
+      "durable_archive": "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/stages-evidence/stage3-groups.tar.gz"
+    },
+    {
+      "stage": "stage4-addresses",
+      "title": "Bounded symbolic addresses",
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "cumulative": {
+        "rom": -1410,
+        "ram": 48,
+        "got": 48
+      },
+      "default_delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "native_assertions": 54,
+      "canonical_instruction_records_unchanged": 529,
+      "extended_call_candidates": 264,
+      "instruction_groups": 19058,
+      "symbolic_candidates": 0,
+      "artifacts": "/tmp/alphasmart-rtl-stages/stage4-addresses",
+      "durable_archive": "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/stages-evidence/stage4-addresses.tar.gz"
+    }
+  ],
+  "images": [
+    {
+      "image": "applets/BetaWriter/build/a000/BetaWriter.elf",
+      "baseline": {
+        "rom": 9944,
+        "ram": 3180,
+        "got": 0
+      },
+      "final": {
+        "rom": 9902,
+        "ram": 3180,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": -18,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": -24,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": -42,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": -82,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "applets/BetaWriter/build/private/BetaWriter.elf",
+      "baseline": {
+        "rom": 9944,
+        "ram": 3180,
+        "got": 0
+      },
+      "final": {
+        "rom": 9902,
+        "ram": 3180,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": -18,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": -24,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": -42,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": -82,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "applets/BibleWise/build/KJV/BibleWise.elf",
+      "baseline": {
+        "rom": 1306978,
+        "ram": 376,
+        "got": 16
+      },
+      "final": {
+        "rom": 1306868,
+        "ram": 376,
+        "got": 16
+      },
+      "increments": [
+        {
+          "rom": -22,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": -30,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": -58,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": -110,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": -224,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "applets/BibleWise/build/NASB/BibleWise-NASB.elf",
+      "baseline": {
+        "rom": 1449382,
+        "ram": 376,
+        "got": 16
+      },
+      "final": {
+        "rom": 1449272,
+        "ram": 376,
+        "got": 16
+      },
+      "increments": [
+        {
+          "rom": -22,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": -30,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": -58,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": -110,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": -224,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "applets/BibleWise/build/NKJV/BibleWise-NKJV.elf",
+      "baseline": {
+        "rom": 1437506,
+        "ram": 376,
+        "got": 16
+      },
+      "final": {
+        "rom": 1437396,
+        "ram": 376,
+        "got": 16
+      },
+      "increments": [
+        {
+          "rom": -22,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": -30,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": -58,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": -110,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": -224,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "applets/CoWriterBetaWise/build/journal/CoWriterBetaWise.elf",
+      "baseline": {
+        "rom": 25888,
+        "ram": 732,
+        "got": 0
+      },
+      "final": {
+        "rom": 25820,
+        "ram": 732,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": -16,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": -6,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": -46,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": -68,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": -84,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "applets/DebugTool/build/DebugTool.elf",
+      "baseline": {
+        "rom": 7524,
+        "ram": 484,
+        "got": 16
+      },
+      "final": {
+        "rom": 7506,
+        "ram": 484,
+        "got": 16
+      },
+      "increments": [
+        {
+          "rom": -16,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": -2,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": -18,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": -48,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "applets/FileManager/build/FileManager.elf",
+      "baseline": {
+        "rom": 4734,
+        "ram": 632,
+        "got": 0
+      },
+      "final": {
+        "rom": 4716,
+        "ram": 632,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": -16,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": -2,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": -18,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": -18,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "applets/HelloWorld/build/HelloWorld.elf",
+      "baseline": {
+        "rom": 1444,
+        "ram": 72,
+        "got": 0
+      },
+      "final": {
+        "rom": 1434,
+        "ram": 72,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": -8,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": -2,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": -10,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": -10,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "applets/MicroPython/build/basic/MicroPython.elf",
+      "baseline": {
+        "rom": 160628,
+        "ram": 26428,
+        "got": 404
+      },
+      "final": {
+        "rom": 160396,
+        "ram": 26368,
+        "got": 344
+      },
+      "increments": [
+        {
+          "rom": -144,
+          "ram": -12,
+          "got": -12
+        },
+        {
+          "rom": -36,
+          "ram": -36,
+          "got": -36
+        },
+        {
+          "rom": -52,
+          "ram": -12,
+          "got": -12
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": -232,
+        "ram": -60,
+        "got": -60
+      },
+      "versus_previous_rtl_off": {
+        "rom": -220,
+        "ram": -52,
+        "got": -52
+      }
+    },
+    {
+      "image": "applets/MicroPython/build/core/MicroPython.elf",
+      "baseline": {
+        "rom": 157900,
+        "ram": 26296,
+        "got": 340
+      },
+      "final": {
+        "rom": 157892,
+        "ram": 26416,
+        "got": 460
+      },
+      "increments": [
+        {
+          "rom": -72,
+          "ram": 68,
+          "got": 68
+        },
+        {
+          "rom": -140,
+          "ram": -12,
+          "got": -12
+        },
+        {
+          "rom": 204,
+          "ram": 64,
+          "got": 64
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": -8,
+        "ram": 120,
+        "got": 120
+      },
+      "versus_previous_rtl_off": {
+        "rom": -100,
+        "ram": 76,
+        "got": 76
+      }
+    },
+    {
+      "image": "applets/MicroPython/build/extra/MicroPython.elf",
+      "baseline": {
+        "rom": 213832,
+        "ram": 80356,
+        "got": 712
+      },
+      "final": {
+        "rom": 213624,
+        "ram": 80332,
+        "got": 688
+      },
+      "increments": [
+        {
+          "rom": -96,
+          "ram": 4,
+          "got": 4
+        },
+        {
+          "rom": -12,
+          "ram": -36,
+          "got": -36
+        },
+        {
+          "rom": -100,
+          "ram": 8,
+          "got": 8
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": -208,
+        "ram": -24,
+        "got": -24
+      },
+      "versus_previous_rtl_off": {
+        "rom": -268,
+        "ram": -56,
+        "got": -56
+      }
+    },
+    {
+      "image": "applets/MicroPython/build/minimal/MicroPython.elf",
+      "baseline": {
+        "rom": 114088,
+        "ram": 22960,
+        "got": 124
+      },
+      "final": {
+        "rom": 113904,
+        "ram": 22972,
+        "got": 136
+      },
+      "increments": [
+        {
+          "rom": -192,
+          "ram": -28,
+          "got": -28
+        },
+        {
+          "rom": 112,
+          "ram": 64,
+          "got": 64
+        },
+        {
+          "rom": -104,
+          "ram": -24,
+          "got": -24
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": -184,
+        "ram": 12,
+        "got": 12
+      },
+      "versus_previous_rtl_off": {
+        "rom": -308,
+        "ram": -80,
+        "got": -80
+      }
+    },
+    {
+      "image": "applets/UCBLogo/build/UCBLogo.elf",
+      "baseline": {
+        "rom": 70746,
+        "ram": 79008,
+        "got": 0
+      },
+      "final": {
+        "rom": 70496,
+        "ram": 79008,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": -42,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 22,
+          "ram": 20,
+          "got": 20
+        },
+        {
+          "rom": -230,
+          "ram": -20,
+          "got": -20
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": -250,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": -576,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Large/BetaWiseBook-Large.elf",
+      "baseline": {
+        "rom": 38734,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 38734,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Medium/BetaWiseBook-Medium.elf",
+      "baseline": {
+        "rom": 21786,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 21786,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Small/BetaWiseBook-Small.elf",
+      "baseline": {
+        "rom": 19876,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 19876,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Tiny/BetaWiseBook-Tiny.elf",
+      "baseline": {
+        "rom": 17784,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 17784,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Large/BetaWiseMono-Large.elf",
+      "baseline": {
+        "rom": 43690,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 43690,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Medium/BetaWiseMono-Medium.elf",
+      "baseline": {
+        "rom": 24780,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 24780,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Small/BetaWiseMono-Small.elf",
+      "baseline": {
+        "rom": 17744,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 17744,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Tiny/BetaWiseMono-Tiny.elf",
+      "baseline": {
+        "rom": 16032,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 16032,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Large/BetaWiseSans-Large.elf",
+      "baseline": {
+        "rom": 38432,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 38432,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Medium/BetaWiseSans-Medium.elf",
+      "baseline": {
+        "rom": 22584,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 22584,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Small/BetaWiseSans-Small.elf",
+      "baseline": {
+        "rom": 19292,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 19292,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Tiny/BetaWiseSans-Tiny.elf",
+      "baseline": {
+        "rom": 17130,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 17130,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Large/BetaWiseSerif-Large.elf",
+      "baseline": {
+        "rom": 36188,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 36188,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Medium/BetaWiseSerif-Medium.elf",
+      "baseline": {
+        "rom": 21296,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 21296,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Small/BetaWiseSerif-Small.elf",
+      "baseline": {
+        "rom": 18556,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 18556,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Tiny/BetaWiseSerif-Tiny.elf",
+      "baseline": {
+        "rom": 16552,
+        "ram": 80,
+        "got": 0
+      },
+      "final": {
+        "rom": 16552,
+        "ram": 80,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Medium/BetaWiseTerminal-Medium.elf",
+      "baseline": {
+        "rom": 1826,
+        "ram": 16,
+        "got": 0
+      },
+      "final": {
+        "rom": 1826,
+        "ram": 16,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Small/BetaWiseTerminal-Small.elf",
+      "baseline": {
+        "rom": 1568,
+        "ram": 16,
+        "got": 0
+      },
+      "final": {
+        "rom": 1568,
+        "ram": 16,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Tiny/BetaWiseTerminal-Tiny.elf",
+      "baseline": {
+        "rom": 1312,
+        "ram": 16,
+        "got": 0
+      },
+      "final": {
+        "rom": 1312,
+        "ram": 16,
+        "got": 0
+      },
+      "increments": [
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        },
+        {
+          "rom": 0,
+          "ram": 0,
+          "got": 0
+        }
+      ],
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "versus_previous_rtl_off": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      }
+    }
+  ],
+  "production_compiler_gate_changed": false,
+  "totals": {
+    "rom": -1410,
+    "ram": 48,
+    "got": 48
+  },
+  "default_totals": {
+    "rom": -1088,
+    "ram": 48,
+    "got": 48
+  },
+  "versus_previous_rtl_off": {
+    "rom": -2468,
+    "ram": -112,
+    "got": -112
+  },
+  "default_versus_previous_rtl_off": {
+    "rom": -1838,
+    "ram": -112,
+    "got": -112
+  },
+  "qemu": {
+    "images": 208,
+    "differential_rows": 648960,
+    "states_per_image": 4160,
+    "profiles": [
+      "o2",
+      "production"
+    ],
+    "versions": [
+      "13.1",
+      "13.2",
+      "13.3",
+      "13.4",
+      "14.1",
+      "14.2",
+      "14.3",
+      "14.4",
+      "15.1",
+      "15.2",
+      "15.3",
+      "16.1",
+      "16.2"
+    ],
+    "artifacts": "/tmp/alphasmart-rtl-stages/final-safety-audit/qemu-corpus"
+  },
+  "native_assertions": 216,
+  "stage1_exact_reproduction": true
+}

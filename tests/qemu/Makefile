@@ -16,6 +16,11 @@ check:
 	python3 post-cleanup.py
 	python3 test_assembly_analysis.py
 	python3 test_rtl_hints.py
+	python3 test_rtl_extensions.py
+	python3 ../rtl-corpus/test_semantics.py
+	python3 ../rtl-corpus/test_executable.py
+	python3 ../rtl-corpus/run.py
+	python3 ../rtl-corpus/run.py --profile o2
 	python3 operand-folding.py
 	python3 ../check-applet-ids.py
 	+CROSS_COMPILE="$(CROSS_COMPILE)" ./build.sh
@@ -27,3 +32,11 @@ check:
 	+CROSS_COMPILE="$(CROSS_COMPILE)" python3 setjmp.py
 
 	+CROSS_COMPILE="$(CROSS_COMPILE)" python3 relative-fixups.py
+
+.PHONY: check-rtl-executable
+check-rtl-executable:
+	python3 ../rtl-corpus/test_semantics.py
+	python3 ../rtl-corpus/test_executable.py
+	python3 ../rtl-corpus/run.py
+	python3 ../rtl-corpus/run.py --profile o2
+	python3 ../rtl-corpus/executable.py

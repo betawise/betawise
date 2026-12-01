@@ -237,6 +237,7 @@ def project(elf, records, state, order, margin=128, rom_addresses=True, model=No
     moved = placement["moved"]
     values = dict(image.values)
     values.update({name: moved(value) for name, value in model["addresses"].items()})
+    values.update({name: moved(value) for name, value in image.values.items() if name.startswith('__bw_targetpc_')})
     places = {value + 2: name for name, value in model["addresses"].items()}
     relocations = []
     for rel in image.relocations:
@@ -262,7 +263,7 @@ def project(elf, records, state, order, margin=128, rom_addresses=True, model=No
     direct_ranges = [
         dict(
             label=label,
-            source=moved(model["addresses"][label]) + 2,
+            source=moved(model["addresses"][label]) + model.get('pc_offsets',{}).get(label,2),
             target=moved(model["targets"][label]),
         )
         for label in placement["rom_labels"]

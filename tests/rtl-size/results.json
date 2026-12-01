@@ -1,0 +1,1069 @@
+{
+  "status": "measured",
+  "source_sha256": "336748778ea594570248c3a9815a4be3b26e9a3bfa5edd6e99d6f8a7ede9b988",
+  "compiler": "Using built-in specs.\nCOLLECT_GCC=/usr/bin/m68k-linux-gnu-gcc\nCOLLECT_LTO_WRAPPER=/usr/lib/gcc-cross/m68k-linux-gnu/12/lto-wrapper\nTarget: m68k-linux-gnu\nConfigured with: ../src/configure -v --with-pkgversion='Debian 12.2.0-13' --with-bugurl=file:///usr/share/doc/gcc-12/README.Bugs --enable-languages=c,ada,c++,fortran,objc,obj-c++,m2 --prefix=/usr --with-gcc-major-version-only --program-suffix=-12 --enable-shared --enable-linker-build-id --libexecdir=/usr/lib --without-included-gettext --enable-threads=posix --libdir=/usr/lib --enable-nls --with-sysroot=/ --enable-clocale=gnu --enable-libstdcxx-debug --enable-libstdcxx-time=yes --with-default-libstdcxx-abi=new --enable-gnu-unique-object --disable-libssp --disable-libitm --disable-libsanitizer --disable-libquadmath --disable-libquadmath-support --enable-plugin --with-system-zlib --enable-multiarch --disable-werror --disable-werror --disable-multilib --enable-checking=release --build=x86_64-linux-gnu --host=x86_64-linux-gnu --target=m68k-linux-gnu --program-prefix=m68k-linux-gnu- --includedir=/usr/m68k-linux-gnu/include\nThread model: posix\nSupported LTO compression algorithms: zlib zstd\ngcc version 12.2.0 (Debian 12.2.0-13) \n",
+  "optimization_eligibility_changed": false,
+  "settings_identical_except": "OS3K_RTL_HINTS",
+  "canonical_objects": 851,
+  "changed_canonical_objects": [],
+  "generated_headers_identical": true,
+  "build_failures": {
+    "off": [
+      {
+        "name": "BibleWise-ESV",
+        "code": 2,
+        "seconds": 9.389474001945928,
+        "command": [
+          "make",
+          "--no-print-directory",
+          "-j2",
+          "-C",
+          "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/source/applets/BibleWise",
+          "VERSION=ESV"
+        ],
+        "log": "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/artifacts/off/BibleWise-ESV.log"
+      },
+      {
+        "name": "BibleWise-NIV",
+        "code": 2,
+        "seconds": 8.884560447884724,
+        "command": [
+          "make",
+          "--no-print-directory",
+          "-j2",
+          "-C",
+          "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/source/applets/BibleWise",
+          "VERSION=NIV"
+        ],
+        "log": "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/artifacts/off/BibleWise-NIV.log"
+      },
+      {
+        "name": "BibleWise-CSB",
+        "code": 2,
+        "seconds": 8.736582490848377,
+        "command": [
+          "make",
+          "--no-print-directory",
+          "-j2",
+          "-C",
+          "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/source/applets/BibleWise",
+          "VERSION=CSB"
+        ],
+        "log": "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/artifacts/off/BibleWise-CSB.log"
+      },
+      {
+        "name": "EhBASIC",
+        "code": 2,
+        "seconds": 2.2252490809187293,
+        "command": [
+          "make",
+          "--no-print-directory",
+          "-j2",
+          "-C",
+          "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/source/applets/EhBASIC"
+        ],
+        "log": "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/artifacts/off/EhBASIC.log"
+      }
+    ],
+    "on": [
+      {
+        "name": "BibleWise-ESV",
+        "code": 2,
+        "seconds": 16.378908009035513,
+        "command": [
+          "make",
+          "--no-print-directory",
+          "-j2",
+          "-C",
+          "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/source/applets/BibleWise",
+          "VERSION=ESV"
+        ],
+        "log": "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/artifacts/on/BibleWise-ESV.log"
+      },
+      {
+        "name": "BibleWise-NIV",
+        "code": 2,
+        "seconds": 11.067963503999636,
+        "command": [
+          "make",
+          "--no-print-directory",
+          "-j2",
+          "-C",
+          "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/source/applets/BibleWise",
+          "VERSION=NIV"
+        ],
+        "log": "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/artifacts/on/BibleWise-NIV.log"
+      },
+      {
+        "name": "BibleWise-CSB",
+        "code": 2,
+        "seconds": 13.082526449114084,
+        "command": [
+          "make",
+          "--no-print-directory",
+          "-j2",
+          "-C",
+          "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/source/applets/BibleWise",
+          "VERSION=CSB"
+        ],
+        "log": "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/artifacts/on/BibleWise-CSB.log"
+      },
+      {
+        "name": "EhBASIC",
+        "code": 2,
+        "seconds": 2.330580868991092,
+        "command": [
+          "make",
+          "--no-print-directory",
+          "-j2",
+          "-C",
+          "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/source/applets/EhBASIC"
+        ],
+        "log": "/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/artifacts/on/EhBASIC.log"
+      }
+    ]
+  },
+  "images": [
+    {
+      "image": "applets/BetaWriter/build/a000/BetaWriter.elf",
+      "off": {
+        "rom": 9984,
+        "ram": 3180,
+        "got": 0
+      },
+      "on": {
+        "rom": 9944,
+        "ram": 3180,
+        "got": 0
+      },
+      "delta": {
+        "rom": -40,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": false,
+      "additional": {
+        "folded": 19,
+        "fold_bytes_removed": 38,
+        "stack_pairs": 8,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 19,
+      "rtl_stack_pairs": 10
+    },
+    {
+      "image": "applets/BetaWriter/build/private/BetaWriter.elf",
+      "off": {
+        "rom": 9984,
+        "ram": 3180,
+        "got": 0
+      },
+      "on": {
+        "rom": 9944,
+        "ram": 3180,
+        "got": 0
+      },
+      "delta": {
+        "rom": -40,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": false,
+      "additional": {
+        "folded": 19,
+        "fold_bytes_removed": 38,
+        "stack_pairs": 8,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 19,
+      "rtl_stack_pairs": 10
+    },
+    {
+      "image": "applets/BibleWise/build/KJV/BibleWise.elf",
+      "off": {
+        "rom": 1307092,
+        "ram": 376,
+        "got": 16
+      },
+      "on": {
+        "rom": 1306978,
+        "ram": 376,
+        "got": 16
+      },
+      "delta": {
+        "rom": -114,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": false,
+      "additional": {
+        "folded": 56,
+        "fold_bytes_removed": 118,
+        "stack_pairs": 6,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 56,
+      "rtl_stack_pairs": 18
+    },
+    {
+      "image": "applets/BibleWise/build/NASB/BibleWise-NASB.elf",
+      "off": {
+        "rom": 1449496,
+        "ram": 376,
+        "got": 16
+      },
+      "on": {
+        "rom": 1449382,
+        "ram": 376,
+        "got": 16
+      },
+      "delta": {
+        "rom": -114,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": false,
+      "additional": {
+        "folded": 56,
+        "fold_bytes_removed": 118,
+        "stack_pairs": 6,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 56,
+      "rtl_stack_pairs": 18
+    },
+    {
+      "image": "applets/BibleWise/build/NKJV/BibleWise-NKJV.elf",
+      "off": {
+        "rom": 1437620,
+        "ram": 376,
+        "got": 16
+      },
+      "on": {
+        "rom": 1437506,
+        "ram": 376,
+        "got": 16
+      },
+      "delta": {
+        "rom": -114,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": false,
+      "additional": {
+        "folded": 56,
+        "fold_bytes_removed": 118,
+        "stack_pairs": 6,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 56,
+      "rtl_stack_pairs": 18
+    },
+    {
+      "image": "applets/CoWriterBetaWise/build/journal/CoWriterBetaWise.elf",
+      "off": {
+        "rom": 25904,
+        "ram": 732,
+        "got": 0
+      },
+      "on": {
+        "rom": 25888,
+        "ram": 732,
+        "got": 0
+      },
+      "delta": {
+        "rom": -16,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": false,
+      "additional": {
+        "folded": 11,
+        "fold_bytes_removed": 24,
+        "stack_pairs": 1,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 11,
+      "rtl_stack_pairs": 5
+    },
+    {
+      "image": "applets/DebugTool/build/DebugTool.elf",
+      "off": {
+        "rom": 7554,
+        "ram": 484,
+        "got": 16
+      },
+      "on": {
+        "rom": 7524,
+        "ram": 484,
+        "got": 16
+      },
+      "delta": {
+        "rom": -30,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": false,
+      "additional": {
+        "folded": 14,
+        "fold_bytes_removed": 28,
+        "stack_pairs": 8,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 14,
+      "rtl_stack_pairs": 15
+    },
+    {
+      "image": "applets/FileManager/build/FileManager.elf",
+      "off": {
+        "rom": 4734,
+        "ram": 632,
+        "got": 0
+      },
+      "on": {
+        "rom": 4734,
+        "ram": 632,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": false,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 7,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 7
+    },
+    {
+      "image": "applets/HelloWorld/build/HelloWorld.elf",
+      "off": {
+        "rom": 1444,
+        "ram": 72,
+        "got": 0
+      },
+      "on": {
+        "rom": 1444,
+        "ram": 72,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": false,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 1,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 1
+    },
+    {
+      "image": "applets/MicroPython/build/basic/MicroPython.elf",
+      "off": {
+        "rom": 160544,
+        "ram": 26376,
+        "got": 352
+      },
+      "on": {
+        "rom": 160540,
+        "ram": 26376,
+        "got": 352
+      },
+      "delta": {
+        "rom": -4,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": false,
+      "additional": {
+        "folded": 15,
+        "fold_bytes_removed": 56,
+        "stack_pairs": 104,
+        "tst_removed": 1,
+        "direct": 22
+      },
+      "rtl_fold_proofs": 15,
+      "rtl_stack_pairs": 137
+    },
+    {
+      "image": "applets/MicroPython/build/core/MicroPython.elf",
+      "off": {
+        "rom": 157992,
+        "ram": 26340,
+        "got": 384
+      },
+      "on": {
+        "rom": 158196,
+        "ram": 26608,
+        "got": 652
+      },
+      "delta": {
+        "rom": 204,
+        "ram": 268,
+        "got": 268
+      },
+      "same_image": false,
+      "additional": {
+        "folded": 15,
+        "fold_bytes_removed": 56,
+        "stack_pairs": 103,
+        "tst_removed": 2,
+        "direct": -228
+      },
+      "rtl_fold_proofs": 15,
+      "rtl_stack_pairs": 129
+    },
+    {
+      "image": "applets/MicroPython/build/extra/MicroPython.elf",
+      "off": {
+        "rom": 214208,
+        "ram": 80668,
+        "got": 1024
+      },
+      "on": {
+        "rom": 214228,
+        "ram": 80696,
+        "got": 1052
+      },
+      "delta": {
+        "rom": 20,
+        "ram": 28,
+        "got": 28
+      },
+      "same_image": false,
+      "additional": {
+        "folded": 17,
+        "fold_bytes_removed": 62,
+        "stack_pairs": 123,
+        "tst_removed": -11,
+        "direct": -7
+      },
+      "rtl_fold_proofs": 17,
+      "rtl_stack_pairs": 154
+    },
+    {
+      "image": "applets/MicroPython/build/minimal/MicroPython.elf",
+      "off": {
+        "rom": 114212,
+        "ram": 23052,
+        "got": 216
+      },
+      "on": {
+        "rom": 114088,
+        "ram": 22960,
+        "got": 124
+      },
+      "delta": {
+        "rom": -124,
+        "ram": -92,
+        "got": -92
+      },
+      "same_image": false,
+      "additional": {
+        "folded": 13,
+        "fold_bytes_removed": 48,
+        "stack_pairs": 70,
+        "tst_removed": 1,
+        "direct": 40
+      },
+      "rtl_fold_proofs": 13,
+      "rtl_stack_pairs": 88
+    },
+    {
+      "image": "applets/UCBLogo/build/UCBLogo.elf",
+      "off": {
+        "rom": 71072,
+        "ram": 79008,
+        "got": 0
+      },
+      "on": {
+        "rom": 70746,
+        "ram": 79008,
+        "got": 0
+      },
+      "delta": {
+        "rom": -326,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": false,
+      "additional": {
+        "folded": 158,
+        "fold_bytes_removed": 330,
+        "stack_pairs": 35,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 158,
+      "rtl_stack_pairs": 58
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Large/BetaWiseBook-Large.elf",
+      "off": {
+        "rom": 38734,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 38734,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Medium/BetaWiseBook-Medium.elf",
+      "off": {
+        "rom": 21786,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 21786,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Small/BetaWiseBook-Small.elf",
+      "off": {
+        "rom": 19876,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 19876,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Tiny/BetaWiseBook-Tiny.elf",
+      "off": {
+        "rom": 17784,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 17784,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Large/BetaWiseMono-Large.elf",
+      "off": {
+        "rom": 43690,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 43690,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Medium/BetaWiseMono-Medium.elf",
+      "off": {
+        "rom": 24780,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 24780,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Small/BetaWiseMono-Small.elf",
+      "off": {
+        "rom": 17744,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 17744,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Tiny/BetaWiseMono-Tiny.elf",
+      "off": {
+        "rom": 16032,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 16032,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Large/BetaWiseSans-Large.elf",
+      "off": {
+        "rom": 38432,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 38432,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Medium/BetaWiseSans-Medium.elf",
+      "off": {
+        "rom": 22584,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 22584,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Small/BetaWiseSans-Small.elf",
+      "off": {
+        "rom": 19292,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 19292,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Tiny/BetaWiseSans-Tiny.elf",
+      "off": {
+        "rom": 17130,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 17130,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Large/BetaWiseSerif-Large.elf",
+      "off": {
+        "rom": 36188,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 36188,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Medium/BetaWiseSerif-Medium.elf",
+      "off": {
+        "rom": 21296,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 21296,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Small/BetaWiseSerif-Small.elf",
+      "off": {
+        "rom": 18556,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 18556,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Tiny/BetaWiseSerif-Tiny.elf",
+      "off": {
+        "rom": 16552,
+        "ram": 80,
+        "got": 0
+      },
+      "on": {
+        "rom": 16552,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Medium/BetaWiseTerminal-Medium.elf",
+      "off": {
+        "rom": 1826,
+        "ram": 16,
+        "got": 0
+      },
+      "on": {
+        "rom": 1826,
+        "ram": 16,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Small/BetaWiseTerminal-Small.elf",
+      "off": {
+        "rom": 1568,
+        "ram": 16,
+        "got": 0
+      },
+      "on": {
+        "rom": 1568,
+        "ram": 16,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Tiny/BetaWiseTerminal-Tiny.elf",
+      "off": {
+        "rom": 1312,
+        "ram": 16,
+        "got": 0
+      },
+      "on": {
+        "rom": 1312,
+        "ram": 16,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "same_image": true,
+      "additional": {
+        "folded": 0,
+        "fold_bytes_removed": 0,
+        "stack_pairs": 0,
+        "tst_removed": 0,
+        "direct": 0
+      },
+      "rtl_fold_proofs": 0,
+      "rtl_stack_pairs": 0
+    }
+  ],
+  "totals": {
+    "rom": {
+      "off": 5367002,
+      "on": 5366304,
+      "delta": -698
+    },
+    "ram": {
+      "off": 246180,
+      "on": 246384,
+      "delta": 204
+    },
+    "got": {
+      "off": 2040,
+      "on": 2244,
+      "delta": 204
+    }
+  }
+}

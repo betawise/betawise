@@ -59,6 +59,8 @@ def read_model(elf, records, got_kinds=GOT_OFFSETS):
         deltas=deltas,
         slots=slots,
         values=values,
+        pc_offsets={label: values[site['label'].replace('__bw_call_', '__bw_targetpc_')] - addresses[label] - site['call_saved']
+                    for label, site in sites.items() if site.get('call_proof') and label in addresses},
     )
 
 
@@ -75,7 +77,7 @@ def overflowing(model, enabled, rom, moved, margin):
         label
         for label in enabled & rom
         if not -32768 + margin
-        <= moved(model["targets"][label]) - moved(model["addresses"][label]) - 2
+        <= moved(model["targets"][label]) - moved(model["addresses"][label]) - model.get('pc_offsets', {}).get(label, 2)
         <= 32767 - margin
     }
 

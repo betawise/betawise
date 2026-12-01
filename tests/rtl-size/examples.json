@@ -1,0 +1,1126 @@
+[
+  {
+    "image": "applets/BetaWriter/build/a000/BetaWriter.elf",
+    "kind": "operand",
+    "site": {
+      "label": "__bw_call_bb57b38459386022_3",
+      "object": "applets/BetaWriter/build/a000/BetaWriter.o",
+      "target": "g_mode",
+      "register": "%a0",
+      "function": "Redraw",
+      "address": 900,
+      "original": "\tmove.l g_mode@GOT(%a5),%a0\n\tmove.w (%a0),%d0",
+      "bytes_at_site": "302d0908663041ed09204a5067000100",
+      "proof": "rtl-dead-after",
+      "fold": {
+        "instruction": "\tmove.w (%a0),%d0",
+        "op": "move.w",
+        "args": [
+          "(%a0)",
+          "%d0"
+        ],
+        "operand": 0,
+        "field": 0,
+        "field_extension": false,
+        "pc": true,
+        "proof": "rtl-dead-after",
+        "gap": []
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 900,
+        "hex": "41ed09083010663041ed09204a506700"
+      },
+      "on": {
+        "address": 900,
+        "hex": "302d0908663041ed09204a5067000100"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BetaWriter-build-a000-BetaWriter.elf-operand-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00000384 <.data>:\n 384:\t41ed 0908      \tlea %a5@(2312),%a0\n 388:\t3010           \tmovew %a0@,%d0\n 38a:\t6630           \tbnes 0x3bc\n 38c:\t41ed 0920      \tlea %a5@(2336),%a0\n 390:\t4a50           \ttstw %a0@\n 392:\t",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BetaWriter-build-a000-BetaWriter.elf-operand-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00000384 <.data>:\n 384:\t302d 0908      \tmovew %a5@(2312),%d0\n 388:\t6630           \tbnes 0x3ba\n 38a:\t41ed 0920      \tlea %a5@(2336),%a0\n 38e:\t4a50           \ttstw %a0@\n 390:\t6700 0100      \tbeqw 0x492\n"
+    }
+  },
+  {
+    "image": "applets/BetaWriter/build/a000/BetaWriter.elf",
+    "kind": "push",
+    "site": {
+      "label": "__bw_call_710e37cb61db2b2c_142",
+      "object": "applets/BetaWriter/build/a000/Documents.o",
+      "target": "g_workspaces",
+      "register": "%d0",
+      "function": "DocumentsEmpty",
+      "address": 4848,
+      "original": "\tadd.l g_workspaces@GOT(%a5),%d0\n\tmove.l %d0,-(%sp)",
+      "bytes_at_site": "486d0924d197610013c84fef000c4a80"
+    },
+    "bytes": {
+      "off": {
+        "address": 4880,
+        "hex": "486d0924d09f2f00610013ce4fef000c"
+      },
+      "on": {
+        "address": 4848,
+        "hex": "486d0924d197610013c84fef000c4a80"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BetaWriter-build-a000-BetaWriter.elf-push-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00001310 <.data>:\n    1310:\t486d 0924      \tpea %a5@(2340)\n    1314:\td09f           \taddl %sp@+,%d0\n    1316:\t2f00           \tmovel %d0,%sp@-\n    1318:\t6100 13ce      \tbsrw 0x26e8\n    131c:\t4fef 000c      \tlea %sp@(12),%sp\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BetaWriter-build-a000-BetaWriter.elf-push-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n000012f0 <.data>:\n    12f0:\t486d 0924      \tpea %a5@(2340)\n    12f4:\td197           \taddl %d0,%sp@\n    12f6:\t6100 13c8      \tbsrw 0x26c0\n    12fa:\t4fef 000c      \tlea %sp@(12),%sp\n    12fe:\t4a80           \ttstl %d0\n"
+    }
+  },
+  {
+    "image": "applets/BetaWriter/build/a000/BetaWriter.elf",
+    "kind": "scratch",
+    "site": {
+      "label": "__bw_call_bb57b38459386022_15",
+      "scratch": "%a0",
+      "proof": {
+        "%a0": "rtl-free"
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 1068,
+        "hex": "487afd38201f60e0320057410c410001"
+      },
+      "on": {
+        "address": 1064,
+        "hex": "41fafd3c200860e0320057410c410001"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BetaWriter-build-a000-BetaWriter.elf-scratch-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000042c <.data>:\n 42c:\t487a fd38      \tpea %pc@(0x166)\n 430:\t201f           \tmovel %sp@+,%d0\n 432:\t60e0           \tbras 0x414\n 434:\t3200           \tmovew %d0,%d1\n 436:\t5741           \tsubqw #3,%d1\n 438:\t0c41 0001      \tcmpiw #1,%d1\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BetaWriter-build-a000-BetaWriter.elf-scratch-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00000428 <.data>:\n 428:\t41fa fd3c      \tlea %pc@(0x166),%a0\n 42c:\t2008           \tmovel %a0,%d0\n 42e:\t60e0           \tbras 0x410\n 430:\t3200           \tmovew %d0,%d1\n 432:\t5741           \tsubqw #3,%d1\n 434:\t0c41 0001      \tcmpiw #1,%d1\n"
+    }
+  },
+  {
+    "image": "applets/BetaWriter/build/private/BetaWriter.elf",
+    "kind": "operand",
+    "site": {
+      "label": "__bw_call_f57ae6dc5b513887_3",
+      "object": "applets/BetaWriter/build/private/BetaWriter.o",
+      "target": "g_mode",
+      "register": "%a0",
+      "function": "Redraw",
+      "address": 900,
+      "original": "\tmove.l g_mode@GOT(%a5),%a0\n\tmove.w (%a0),%d0",
+      "bytes_at_site": "302d0908663041ed09204a5067000100",
+      "proof": "rtl-dead-after",
+      "fold": {
+        "instruction": "\tmove.w (%a0),%d0",
+        "op": "move.w",
+        "args": [
+          "(%a0)",
+          "%d0"
+        ],
+        "operand": 0,
+        "field": 0,
+        "field_extension": false,
+        "pc": true,
+        "proof": "rtl-dead-after",
+        "gap": []
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 900,
+        "hex": "41ed09083010663041ed09204a506700"
+      },
+      "on": {
+        "address": 900,
+        "hex": "302d0908663041ed09204a5067000100"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BetaWriter-build-private-BetaWriter.elf-operand-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00000384 <.data>:\n 384:\t41ed 0908      \tlea %a5@(2312),%a0\n 388:\t3010           \tmovew %a0@,%d0\n 38a:\t6630           \tbnes 0x3bc\n 38c:\t41ed 0920      \tlea %a5@(2336),%a0\n 390:\t4a50           \ttstw %a0@\n 392:\t",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BetaWriter-build-private-BetaWriter.elf-operand-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00000384 <.data>:\n 384:\t302d 0908      \tmovew %a5@(2312),%d0\n 388:\t6630           \tbnes 0x3ba\n 38a:\t41ed 0920      \tlea %a5@(2336),%a0\n 38e:\t4a50           \ttstw %a0@\n 390:\t6700 0100      \tbeqw 0x492\n"
+    }
+  },
+  {
+    "image": "applets/BetaWriter/build/private/BetaWriter.elf",
+    "kind": "push",
+    "site": {
+      "label": "__bw_call_bbf85ff3ced5d4fe_142",
+      "object": "applets/BetaWriter/build/private/Documents.o",
+      "target": "g_workspaces",
+      "register": "%d0",
+      "function": "DocumentsEmpty",
+      "address": 4848,
+      "original": "\tadd.l g_workspaces@GOT(%a5),%d0\n\tmove.l %d0,-(%sp)",
+      "bytes_at_site": "486d0924d197610013c84fef000c4a80"
+    },
+    "bytes": {
+      "off": {
+        "address": 4880,
+        "hex": "486d0924d09f2f00610013ce4fef000c"
+      },
+      "on": {
+        "address": 4848,
+        "hex": "486d0924d197610013c84fef000c4a80"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BetaWriter-build-private-BetaWriter.elf-push-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00001310 <.data>:\n    1310:\t486d 0924      \tpea %a5@(2340)\n    1314:\td09f           \taddl %sp@+,%d0\n    1316:\t2f00           \tmovel %d0,%sp@-\n    1318:\t6100 13ce      \tbsrw 0x26e8\n    131c:\t4fef 000c      \tlea %sp@(12),%sp\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BetaWriter-build-private-BetaWriter.elf-push-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n000012f0 <.data>:\n    12f0:\t486d 0924      \tpea %a5@(2340)\n    12f4:\td197           \taddl %d0,%sp@\n    12f6:\t6100 13c8      \tbsrw 0x26c0\n    12fa:\t4fef 000c      \tlea %sp@(12),%sp\n    12fe:\t4a80           \ttstl %d0\n"
+    }
+  },
+  {
+    "image": "applets/BetaWriter/build/private/BetaWriter.elf",
+    "kind": "scratch",
+    "site": {
+      "label": "__bw_call_f57ae6dc5b513887_15",
+      "scratch": "%a0",
+      "proof": {
+        "%a0": "rtl-free"
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 1068,
+        "hex": "487afd38201f60e0320057410c410001"
+      },
+      "on": {
+        "address": 1064,
+        "hex": "41fafd3c200860e0320057410c410001"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BetaWriter-build-private-BetaWriter.elf-scratch-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000042c <.data>:\n 42c:\t487a fd38      \tpea %pc@(0x166)\n 430:\t201f           \tmovel %sp@+,%d0\n 432:\t60e0           \tbras 0x414\n 434:\t3200           \tmovew %d0,%d1\n 436:\t5741           \tsubqw #3,%d1\n 438:\t0c41 0001      \tcmpiw #1,%d1\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BetaWriter-build-private-BetaWriter.elf-scratch-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00000428 <.data>:\n 428:\t41fa fd3c      \tlea %pc@(0x166),%a0\n 42c:\t2008           \tmovel %a0,%d0\n 42e:\t60e0           \tbras 0x410\n 430:\t3200           \tmovew %d0,%d1\n 432:\t5741           \tsubqw #3,%d1\n 434:\t0c41 0001      \tcmpiw #1,%d1\n"
+    }
+  },
+  {
+    "image": "applets/BibleWise/build/KJV/BibleWise.elf",
+    "kind": "operand",
+    "site": {
+      "label": "__bw_call_c19262f53d7c564a_5",
+      "object": "applets/BibleWise/build/KJV/BibleWise.o",
+      "target": "g_current_chapter",
+      "register": "%a0",
+      "function": "ChapterCapacity",
+      "address": 12816,
+      "original": "\tmove.l g_current_chapter@GOT(%a5),%a0\n\tmoveq #0,%d1\n\tmove.w (%a0),%d1",
+      "bytes_at_site": "7200322d007ee98949f4184c220cd283",
+      "proof": "rtl-dead-after",
+      "fold": {
+        "instruction": "\tmove.w (%a0),%d1",
+        "op": "move.w",
+        "args": [
+          "(%a0)",
+          "%d1"
+        ],
+        "operand": 0,
+        "field": 0,
+        "field_extension": false,
+        "pc": true,
+        "proof": "rtl-dead-after",
+        "gap": [
+          "\tmoveq #0,%d1"
+        ]
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 12826,
+        "hex": "41ed007e72003210e98949f4184c220c"
+      },
+      "on": {
+        "address": 12816,
+        "hex": "7200322d007ee98949f4184c220cd283"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-KJV-BibleWise.elf-operand-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000321a <.data>:\n    321a:\t41ed 007e      \tlea %a5@(126),%a0\n    321e:\t7200           \tmoveq #0,%d1\n    3220:\t3210           \tmovew %a0@,%d1\n    3222:\te989           \tlsll #4,%d1\n    3224:\t49f4 184c      \tlea %a4@(4c,%d1:l),%a4\n    3228:\t220c           \tmovel %a4,%d1\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-KJV-BibleWise.elf-operand-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00003210 <.data>:\n    3210:\t7200           \tmoveq #0,%d1\n    3212:\t322d 007e      \tmovew %a5@(126),%d1\n    3216:\te989           \tlsll #4,%d1\n    3218:\t49f4 184c      \tlea %a4@(4c,%d1:l),%a4\n    321c:\t220c           \tmovel %a4,%d1\n    321e:\td283           \taddl %d3,%d1\n"
+    }
+  },
+  {
+    "image": "applets/BibleWise/build/KJV/BibleWise.elf",
+    "kind": "push",
+    "site": {
+      "label": "__bw_call_c19262f53d7c564a_599",
+      "object": "applets/BibleWise/build/KJV/BibleWise.o",
+      "target": "g_book_abbreviations",
+      "register": "%d0",
+      "function": "DrawSidebar",
+      "address": 14366,
+      "original": "\tadd.l g_book_abbreviations@GOT(%a5),%d0\n\tmove.l %d0,-(%sp)",
+      "bytes_at_site": "487a3d3cd197487affb245ef00412f0a"
+    },
+    "bytes": {
+      "off": {
+        "address": 14388,
+        "hex": "487a3d98d09f2f00487affae45ef0041"
+      },
+      "on": {
+        "address": 14366,
+        "hex": "487a3d3cd197487affb245ef00412f0a"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-KJV-BibleWise.elf-push-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00003834 <.data>:\n    3834:\t487a 3d98      \tpea %pc@(0x75ce)\n    3838:\td09f           \taddl %sp@+,%d0\n    383a:\t2f00           \tmovel %d0,%sp@-\n    383c:\t487a ffae      \tpea %pc@(0x37ec)\n    3840:\t45ef 0041      \tlea %sp@(65),%a2\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-KJV-BibleWise.elf-push-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000381e <.data>:\n    381e:\t487a 3d3c      \tpea %pc@(0x755c)\n    3822:\td197           \taddl %d0,%sp@\n    3824:\t487a ffb2      \tpea %pc@(0x37d8)\n    3828:\t45ef 0041      \tlea %sp@(65),%a2\n    382c:\t2f0a           \tmovel %a2,%sp@-\n"
+    }
+  },
+  {
+    "image": "applets/BibleWise/build/KJV/BibleWise.elf",
+    "kind": "scratch",
+    "site": {
+      "label": "__bw_call_c19262f53d7c564a_10",
+      "scratch": "%a0",
+      "proof": {
+        "%a0": "rtl-free"
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 12968,
+        "hex": "487a4894255f0004487a468c255f0008"
+      },
+      "on": {
+        "address": 12954,
+        "hex": "41fa48302548000441fa462825480008"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-KJV-BibleWise.elf-scratch-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n000032a8 <.data>:\n    32a8:\t487a 4894      \tpea %pc@(0x7b3e)\n    32ac:\t255f 0004      \tmovel %sp@+,%a2@(4)\n    32b0:\t487a 468c      \tpea %pc@(0x793e)\n    32b4:\t255f 0008      \tmovel %sp@+,%a2@(8)\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-KJV-BibleWise.elf-scratch-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000329a <.data>:\n    329a:\t41fa 4830      \tlea %pc@(0x7acc),%a0\n    329e:\t2548 0004      \tmovel %a0,%a2@(4)\n    32a2:\t41fa 4628      \tlea %pc@(0x78cc),%a0\n    32a6:\t2548 0008      \tmovel %a0,%a2@(8)\n"
+    }
+  },
+  {
+    "image": "applets/BibleWise/build/NASB/BibleWise-NASB.elf",
+    "kind": "operand",
+    "site": {
+      "label": "__bw_call_3bdec7146676b237_5",
+      "object": "applets/BibleWise/build/NASB/BibleWise.o",
+      "target": "g_current_chapter",
+      "register": "%a0",
+      "function": "ChapterCapacity",
+      "address": 12816,
+      "original": "\tmove.l g_current_chapter@GOT(%a5),%a0\n\tmoveq #0,%d1\n\tmove.w (%a0),%d1",
+      "bytes_at_site": "7200322d007ee98949f4184c220cd283",
+      "proof": "rtl-dead-after",
+      "fold": {
+        "instruction": "\tmove.w (%a0),%d1",
+        "op": "move.w",
+        "args": [
+          "(%a0)",
+          "%d1"
+        ],
+        "operand": 0,
+        "field": 0,
+        "field_extension": false,
+        "pc": true,
+        "proof": "rtl-dead-after",
+        "gap": [
+          "\tmoveq #0,%d1"
+        ]
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 12826,
+        "hex": "41ed007e72003210e98949f4184c220c"
+      },
+      "on": {
+        "address": 12816,
+        "hex": "7200322d007ee98949f4184c220cd283"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-NASB-BibleWise-NASB.elf-operand-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000321a <.data>:\n    321a:\t41ed 007e      \tlea %a5@(126),%a0\n    321e:\t7200           \tmoveq #0,%d1\n    3220:\t3210           \tmovew %a0@,%d1\n    3222:\te989           \tlsll #4,%d1\n    3224:\t49f4 184c      \tlea %a4@(4c,%d1:l),%a4\n    3228:\t220c           \tmovel %a4,%d1\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-NASB-BibleWise-NASB.elf-operand-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00003210 <.data>:\n    3210:\t7200           \tmoveq #0,%d1\n    3212:\t322d 007e      \tmovew %a5@(126),%d1\n    3216:\te989           \tlsll #4,%d1\n    3218:\t49f4 184c      \tlea %a4@(4c,%d1:l),%a4\n    321c:\t220c           \tmovel %a4,%d1\n    321e:\td283           \taddl %d3,%d1\n"
+    }
+  },
+  {
+    "image": "applets/BibleWise/build/NASB/BibleWise-NASB.elf",
+    "kind": "push",
+    "site": {
+      "label": "__bw_call_3bdec7146676b237_599",
+      "object": "applets/BibleWise/build/NASB/BibleWise.o",
+      "target": "g_book_abbreviations",
+      "register": "%d0",
+      "function": "DrawSidebar",
+      "address": 14366,
+      "original": "\tadd.l g_book_abbreviations@GOT(%a5),%d0\n\tmove.l %d0,-(%sp)",
+      "bytes_at_site": "487a3d3ed197487affb245ef00412f0a"
+    },
+    "bytes": {
+      "off": {
+        "address": 14388,
+        "hex": "487a3d9ad09f2f00487affae45ef0041"
+      },
+      "on": {
+        "address": 14366,
+        "hex": "487a3d3ed197487affb245ef00412f0a"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-NASB-BibleWise-NASB.elf-push-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00003834 <.data>:\n    3834:\t487a 3d9a      \tpea %pc@(0x75d0)\n    3838:\td09f           \taddl %sp@+,%d0\n    383a:\t2f00           \tmovel %d0,%sp@-\n    383c:\t487a ffae      \tpea %pc@(0x37ec)\n    3840:\t45ef 0041      \tlea %sp@(65),%a2\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-NASB-BibleWise-NASB.elf-push-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000381e <.data>:\n    381e:\t487a 3d3e      \tpea %pc@(0x755e)\n    3822:\td197           \taddl %d0,%sp@\n    3824:\t487a ffb2      \tpea %pc@(0x37d8)\n    3828:\t45ef 0041      \tlea %sp@(65),%a2\n    382c:\t2f0a           \tmovel %a2,%sp@-\n"
+    }
+  },
+  {
+    "image": "applets/BibleWise/build/NASB/BibleWise-NASB.elf",
+    "kind": "scratch",
+    "site": {
+      "label": "__bw_call_3bdec7146676b237_10",
+      "scratch": "%a0",
+      "proof": {
+        "%a0": "rtl-free"
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 12968,
+        "hex": "487a4896255f0004487a468e255f0008"
+      },
+      "on": {
+        "address": 12954,
+        "hex": "41fa48322548000441fa462a25480008"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-NASB-BibleWise-NASB.elf-scratch-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n000032a8 <.data>:\n    32a8:\t487a 4896      \tpea %pc@(0x7b40)\n    32ac:\t255f 0004      \tmovel %sp@+,%a2@(4)\n    32b0:\t487a 468e      \tpea %pc@(0x7940)\n    32b4:\t255f 0008      \tmovel %sp@+,%a2@(8)\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-NASB-BibleWise-NASB.elf-scratch-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000329a <.data>:\n    329a:\t41fa 4832      \tlea %pc@(0x7ace),%a0\n    329e:\t2548 0004      \tmovel %a0,%a2@(4)\n    32a2:\t41fa 462a      \tlea %pc@(0x78ce),%a0\n    32a6:\t2548 0008      \tmovel %a0,%a2@(8)\n"
+    }
+  },
+  {
+    "image": "applets/BibleWise/build/NKJV/BibleWise-NKJV.elf",
+    "kind": "operand",
+    "site": {
+      "label": "__bw_call_a63c4c7c4c20b5ff_5",
+      "object": "applets/BibleWise/build/NKJV/BibleWise.o",
+      "target": "g_current_chapter",
+      "register": "%a0",
+      "function": "ChapterCapacity",
+      "address": 12816,
+      "original": "\tmove.l g_current_chapter@GOT(%a5),%a0\n\tmoveq #0,%d1\n\tmove.w (%a0),%d1",
+      "bytes_at_site": "7200322d007ee98949f4184c220cd283",
+      "proof": "rtl-dead-after",
+      "fold": {
+        "instruction": "\tmove.w (%a0),%d1",
+        "op": "move.w",
+        "args": [
+          "(%a0)",
+          "%d1"
+        ],
+        "operand": 0,
+        "field": 0,
+        "field_extension": false,
+        "pc": true,
+        "proof": "rtl-dead-after",
+        "gap": [
+          "\tmoveq #0,%d1"
+        ]
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 12826,
+        "hex": "41ed007e72003210e98949f4184c220c"
+      },
+      "on": {
+        "address": 12816,
+        "hex": "7200322d007ee98949f4184c220cd283"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-NKJV-BibleWise-NKJV.elf-operand-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000321a <.data>:\n    321a:\t41ed 007e      \tlea %a5@(126),%a0\n    321e:\t7200           \tmoveq #0,%d1\n    3220:\t3210           \tmovew %a0@,%d1\n    3222:\te989           \tlsll #4,%d1\n    3224:\t49f4 184c      \tlea %a4@(4c,%d1:l),%a4\n    3228:\t220c           \tmovel %a4,%d1\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-NKJV-BibleWise-NKJV.elf-operand-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00003210 <.data>:\n    3210:\t7200           \tmoveq #0,%d1\n    3212:\t322d 007e      \tmovew %a5@(126),%d1\n    3216:\te989           \tlsll #4,%d1\n    3218:\t49f4 184c      \tlea %a4@(4c,%d1:l),%a4\n    321c:\t220c           \tmovel %a4,%d1\n    321e:\td283           \taddl %d3,%d1\n"
+    }
+  },
+  {
+    "image": "applets/BibleWise/build/NKJV/BibleWise-NKJV.elf",
+    "kind": "push",
+    "site": {
+      "label": "__bw_call_a63c4c7c4c20b5ff_599",
+      "object": "applets/BibleWise/build/NKJV/BibleWise.o",
+      "target": "g_book_abbreviations",
+      "register": "%d0",
+      "function": "DrawSidebar",
+      "address": 14366,
+      "original": "\tadd.l g_book_abbreviations@GOT(%a5),%d0\n\tmove.l %d0,-(%sp)",
+      "bytes_at_site": "487a3d3ed197487affb245ef00412f0a"
+    },
+    "bytes": {
+      "off": {
+        "address": 14388,
+        "hex": "487a3d9ad09f2f00487affae45ef0041"
+      },
+      "on": {
+        "address": 14366,
+        "hex": "487a3d3ed197487affb245ef00412f0a"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-NKJV-BibleWise-NKJV.elf-push-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00003834 <.data>:\n    3834:\t487a 3d9a      \tpea %pc@(0x75d0)\n    3838:\td09f           \taddl %sp@+,%d0\n    383a:\t2f00           \tmovel %d0,%sp@-\n    383c:\t487a ffae      \tpea %pc@(0x37ec)\n    3840:\t45ef 0041      \tlea %sp@(65),%a2\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-NKJV-BibleWise-NKJV.elf-push-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000381e <.data>:\n    381e:\t487a 3d3e      \tpea %pc@(0x755e)\n    3822:\td197           \taddl %d0,%sp@\n    3824:\t487a ffb2      \tpea %pc@(0x37d8)\n    3828:\t45ef 0041      \tlea %sp@(65),%a2\n    382c:\t2f0a           \tmovel %a2,%sp@-\n"
+    }
+  },
+  {
+    "image": "applets/BibleWise/build/NKJV/BibleWise-NKJV.elf",
+    "kind": "scratch",
+    "site": {
+      "label": "__bw_call_a63c4c7c4c20b5ff_10",
+      "scratch": "%a0",
+      "proof": {
+        "%a0": "rtl-free"
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 12968,
+        "hex": "487a4896255f0004487a468e255f0008"
+      },
+      "on": {
+        "address": 12954,
+        "hex": "41fa48322548000441fa462a25480008"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-NKJV-BibleWise-NKJV.elf-scratch-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n000032a8 <.data>:\n    32a8:\t487a 4896      \tpea %pc@(0x7b40)\n    32ac:\t255f 0004      \tmovel %sp@+,%a2@(4)\n    32b0:\t487a 468e      \tpea %pc@(0x7940)\n    32b4:\t255f 0008      \tmovel %sp@+,%a2@(8)\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-BibleWise-build-NKJV-BibleWise-NKJV.elf-scratch-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000329a <.data>:\n    329a:\t41fa 4832      \tlea %pc@(0x7ace),%a0\n    329e:\t2548 0004      \tmovel %a0,%a2@(4)\n    32a2:\t41fa 462a      \tlea %pc@(0x78ce),%a0\n    32a6:\t2548 0008      \tmovel %a0,%a2@(8)\n"
+    }
+  },
+  {
+    "image": "applets/CoWriterBetaWise/build/journal/CoWriterBetaWise.elf",
+    "kind": "operand",
+    "site": {
+      "label": "__bw_call_2feb5bfc373b2880_75",
+      "object": "applets/CoWriterBetaWise/build/journal/CoWriterBetaWise.o",
+      "target": "live_changed",
+      "register": "%a0",
+      "function": "normalize",
+      "address": 6766,
+      "original": "\tmove.l live_changed@GOT(%a5),%a0\n\tmove.b #1,(%a0)",
+      "bytes_at_site": "1b7c0001005f70006000fef82f132f2e",
+      "proof": "rtl-dead-after",
+      "fold": {
+        "instruction": "\tmove.b #1,(%a0)",
+        "op": "move.b",
+        "args": [
+          "#1",
+          "(%a0)"
+        ],
+        "operand": 1,
+        "field": 0,
+        "field_extension": false,
+        "pc": false,
+        "proof": "rtl-dead-after",
+        "gap": []
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 6762,
+        "hex": "41ed005f10bc000170006000fef82f13"
+      },
+      "on": {
+        "address": 6766,
+        "hex": "1b7c0001005f70006000fef82f132f2e"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-CoWriterBetaWise-build-journal-CoWriterBetaWise.elf-operand-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00001a6a <.data>:\n    1a6a:\t41ed 005f      \tlea %a5@(95),%a0\n    1a6e:\t10bc 0001      \tmoveb #1,%a0@\n    1a72:\t7000           \tmoveq #0,%d0\n    1a74:\t6000 fef8      \tbraw 0x196e\n    1a78:\t2f13           \tmovel %a3@,%sp@-\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-CoWriterBetaWise-build-journal-CoWriterBetaWise.elf-operand-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00001a6e <.data>:\n    1a6e:\t1b7c 0001 005f \tmoveb #1,%a5@(95)\n    1a74:\t7000           \tmoveq #0,%d0\n    1a76:\t6000 fef8      \tbraw 0x1970\n    1a7a:\t2f13           \tmovel %a3@,%sp@-\n    1a7c:\t"
+    }
+  },
+  {
+    "image": "applets/CoWriterBetaWise/build/journal/CoWriterBetaWise.elf",
+    "kind": "scratch",
+    "site": {
+      "label": "__bw_call_2feb5bfc373b2880_46",
+      "scratch": "%a0",
+      "proof": {
+        "%a0": "rtl-free"
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 5610,
+        "hex": "43faec3e2d49ffe84e912c002eaa0038"
+      },
+      "on": {
+        "address": 5610,
+        "hex": "41faec3e2d48ffe822484e912c002eaa"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-CoWriterBetaWise-build-journal-CoWriterBetaWise.elf-scratch-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n000015ea <.data>:\n    15ea:\t43fa ec3e      \tlea %pc@(0x22a),%a1\n    15ee:\t2d49 ffe8      \tmovel %a1,%fp@(-24)\n    15f2:\t4e91           \tjsr %a1@\n    15f4:\t2c00           \tmovel %d0,%d6\n    15f6:\t2eaa 0038      \tmovel %a2@(56),%sp@\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-CoWriterBetaWise-build-journal-CoWriterBetaWise.elf-scratch-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n000015ea <.data>:\n    15ea:\t41fa ec3e      \tlea %pc@(0x22a),%a0\n    15ee:\t2d48 ffe8      \tmovel %a0,%fp@(-24)\n    15f2:\t2248           \tmoveal %a0,%a1\n    15f4:\t4e91           \tjsr %a1@\n    15f6:\t2c00           \tmovel %d0,%d6\n    15f8:\t"
+    }
+  },
+  {
+    "image": "applets/DebugTool/build/DebugTool.elf",
+    "kind": "operand",
+    "site": {
+      "label": "__bw_call_675ff8e9bd253ce1_2",
+      "object": "applets/DebugTool/build/DebugTool.o",
+      "target": "g_prevBusErrorHandler",
+      "register": "%a0",
+      "function": "UninstallBusErrorHandler",
+      "address": 360,
+      "original": "\tmove.l g_prevBusErrorHandler@GOT(%a5),%a0\n\tmove.l (%a0),8.w",
+      "bytes_at_site": "21ed001a00084e7548e73f24262f0028",
+      "proof": "rtl-dead-after",
+      "fold": {
+        "instruction": "\tmove.l (%a0),8.w",
+        "op": "move.l",
+        "args": [
+          "(%a0)",
+          "8.w"
+        ],
+        "operand": 0,
+        "field": 0,
+        "field_extension": false,
+        "pc": true,
+        "proof": "rtl-dead-after",
+        "gap": []
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 360,
+        "hex": "41ed001a21d000084e7548e73f24262f"
+      },
+      "on": {
+        "address": 360,
+        "hex": "21ed001a00084e7548e73f24262f0028"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-DebugTool-build-DebugTool.elf-operand-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00000168 <.data>:\n 168:\t41ed 001a      \tlea %a5@(26),%a0\n 16c:\t21d0 0008      \tmovel %a0@,0x8\n 170:\t4e75           \trts\n 172:\t48e7 3f24      \tmoveml %d2-%d7/%a2/%a5,%sp@-\n 176:\t",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-DebugTool-build-DebugTool.elf-operand-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00000168 <.data>:\n 168:\t21ed 001a 0008 \tmovel %a5@(26),0x8\n 16e:\t4e75           \trts\n 170:\t48e7 3f24      \tmoveml %d2-%d7/%a2/%a5,%sp@-\n 174:\t262f 0028      \tmovel %sp@(40),%d3\n"
+    }
+  },
+  {
+    "image": "applets/DebugTool/build/DebugTool.elf",
+    "kind": "scratch",
+    "site": {
+      "label": "__bw_call_675ff8e9bd253ce1_1",
+      "scratch": "%a1",
+      "proof": {
+        "%a0": "destination-use",
+        "%a1": "rtl-free"
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 352,
+        "hex": "487affe4209f4e7541ed001a21d00008"
+      },
+      "on": {
+        "address": 352,
+        "hex": "43faffe420894e7521ed001a00084e75"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-DebugTool-build-DebugTool.elf-scratch-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00000160 <.data>:\n 160:\t487a ffe4      \tpea %pc@(0x146)\n 164:\t209f           \tmovel %sp@+,%a0@\n 166:\t4e75           \trts\n 168:\t41ed 001a      \tlea %a5@(26),%a0\n 16c:\t21d0 0008      \tmovel %a0@,0x8\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-DebugTool-build-DebugTool.elf-scratch-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00000160 <.data>:\n 160:\t43fa ffe4      \tlea %pc@(0x146),%a1\n 164:\t2089           \tmovel %a1,%a0@\n 166:\t4e75           \trts\n 168:\t21ed 001a 0008 \tmovel %a5@(26),0x8\n 16e:\t4e75           \trts\n"
+    }
+  },
+  {
+    "image": "applets/FileManager/build/FileManager.elf",
+    "kind": "scratch",
+    "site": {
+      "label": "__bw_call_e1861a4792583a3f_33",
+      "scratch": "%a0",
+      "proof": {
+        "%a0": "rtl-free"
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 1200,
+        "hex": "487afdcc241f6000021c7e001e335800"
+      },
+      "on": {
+        "address": 1200,
+        "hex": "41fafdcc24086000021c7e001e335800"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-FileManager-build-FileManager.elf-scratch-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n000004b0 <.data>:\n 4b0:\t487a fdcc      \tpea %pc@(0x27e)\n 4b4:\t241f           \tmovel %sp@+,%d2\n 4b6:\t6000 021c      \tbraw 0x6d4\n 4ba:\t7e00           \tmoveq #0,%d7\n 4bc:\t1e33 5800      \tmoveb %a3@(0,%d5:l),%d7\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-FileManager-build-FileManager.elf-scratch-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n000004b0 <.data>:\n 4b0:\t41fa fdcc      \tlea %pc@(0x27e),%a0\n 4b4:\t2408           \tmovel %a0,%d2\n 4b6:\t6000 021c      \tbraw 0x6d4\n 4ba:\t7e00           \tmoveq #0,%d7\n 4bc:\t1e33 5800      \tmoveb %a3@(0,%d5:l),%d7\n"
+    }
+  },
+  {
+    "image": "applets/HelloWorld/build/HelloWorld.elf",
+    "kind": "scratch",
+    "site": {
+      "label": "__bw_call_b65eb59eaf2a8952_2",
+      "scratch": "%a0",
+      "proof": {
+        "%a0": "rtl-free"
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 352,
+        "hex": "487affd42f5f000870012f4000046000"
+      },
+      "on": {
+        "address": 352,
+        "hex": "41faffd42f48000870012f4000046000"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-HelloWorld-build-HelloWorld.elf-scratch-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00000160 <.data>:\n 160:\t487a ffd4      \tpea %pc@(0x136)\n 164:\t2f5f 0008      \tmovel %sp@+,%sp@(8)\n 168:\t7001           \tmoveq #1,%d0\n 16a:\t2f40 0004      \tmovel %d0,%sp@(4)\n 16e:\t",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-HelloWorld-build-HelloWorld.elf-scratch-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00000160 <.data>:\n 160:\t41fa ffd4      \tlea %pc@(0x136),%a0\n 164:\t2f48 0008      \tmovel %a0,%sp@(8)\n 168:\t7001           \tmoveq #1,%d0\n 16a:\t2f40 0004      \tmovel %d0,%sp@(4)\n 16e:\t"
+    }
+  },
+  {
+    "image": "applets/MicroPython/build/basic/MicroPython.elf",
+    "kind": "operand",
+    "site": {
+      "label": "__bw_call_d1fa08d6717a30df_11",
+      "object": "applets/MicroPython/build/basic/MicroPython.o",
+      "target": "pyexec_mode_kind",
+      "register": "%a0",
+      "function": "reset_vm",
+      "address": 129814,
+      "original": "\tmove.l pyexec_mode_kind@GOT(%a5),%a0\n\tclr.l (%a0)",
+      "bytes_at_site": "42ad27046100f96a14bc00014fef000c",
+      "proof": "rtl-dead-after",
+      "fold": {
+        "instruction": "\tclr.l (%a0)",
+        "op": "clr.l",
+        "args": [
+          "(%a0)"
+        ],
+        "operand": 0,
+        "field": 0,
+        "field_extension": false,
+        "pc": false,
+        "proof": "rtl-dead-after",
+        "gap": []
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 122360,
+        "hex": "41ed2704429061001b7214bc00014fef"
+      },
+      "on": {
+        "address": 129814,
+        "hex": "42ad27046100f96a14bc00014fef000c"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-basic-MicroPython.elf-operand-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0001ddf8 <.data>:\n   1ddf8:\t41ed 2704      \tlea %a5@(9988),%a0\n   1ddfc:\t4290           \tclrl %a0@\n   1ddfe:\t6100 1b72      \tbsrw 0x1f972\n   1de02:\t14bc 0001      \tmoveb #1,%a2@\n   1de06:\t",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-basic-MicroPython.elf-operand-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0001fb16 <.data>:\n   1fb16:\t42ad 2704      \tclrl %a5@(9988)\n   1fb1a:\t6100 f96a      \tbsrw 0x1f486\n   1fb1e:\t14bc 0001      \tmoveb #1,%a2@\n   1fb22:\t4fef 000c      \tlea %sp@(12),%sp\n"
+    }
+  },
+  {
+    "image": "applets/MicroPython/build/basic/MicroPython.elf",
+    "kind": "push",
+    "site": {
+      "label": "__bw_call_43142b99ae424508_49",
+      "object": "applets/MicroPython/build/basic/shared/readline/readline.o",
+      "target": "mp_state_ctx",
+      "register": "%d0",
+      "function": "readline_init0",
+      "address": 129738,
+      "original": "\tadd.l mp_state_ctx@GOT(%a5),%d0\n\tmove.l %d0,-(%sp)",
+      "bytes_at_site": "486d250cd1976100def84fef000c4e75"
+    },
+    "bytes": {
+      "off": {
+        "address": 104782,
+        "hex": "486d250cd09f2f006100a8144fef000c"
+      },
+      "on": {
+        "address": 129738,
+        "hex": "486d250cd1976100def84fef000c4e75"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-basic-MicroPython.elf-push-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0001994e <.data>:\n   1994e:\t486d 250c      \tpea %a5@(9484)\n   19952:\td09f           \taddl %sp@+,%d0\n   19954:\t2f00           \tmovel %d0,%sp@-\n   19956:\t6100 a814      \tbsrw 0x1416c\n   1995a:\t4fef 000c      \tlea %sp@(12),%sp\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-basic-MicroPython.elf-push-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0001faca <.data>:\n   1faca:\t486d 250c      \tpea %a5@(9484)\n   1face:\td197           \taddl %d0,%sp@\n   1fad0:\t6100 def8      \tbsrw 0x1d9ca\n   1fad4:\t4fef 000c      \tlea %sp@(12),%sp\n   1fad8:\t4e75           \trts\n"
+    }
+  },
+  {
+    "image": "applets/MicroPython/build/basic/MicroPython.elf",
+    "kind": "scratch",
+    "site": {
+      "label": "__bw_call_d1fa08d6717a30df_66",
+      "scratch": "%a0",
+      "proof": {
+        "%a0": "rtl-free"
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 146516,
+        "hex": "487ac457201f487800012f006100feca"
+      },
+      "on": {
+        "address": 147238,
+        "hex": "41fab5592008487800012f00610008e8"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-basic-MicroPython.elf-scratch-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00023c54 <.data>:\n   23c54:\t487a c457      \tpea %pc@(0x200ad)\n   23c58:\t201f           \tmovel %sp@+,%d0\n   23c5a:\t4878 0001      \tpea 0x1\n   23c5e:\t2f00           \tmovel %d0,%sp@-\n   23c60:\t6100 feca      \tbsrw 0x23b2c\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-basic-MicroPython.elf-scratch-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00023f26 <.data>:\n   23f26:\t41fa b559      \tlea %pc@(0x1f481),%a0\n   23f2a:\t2008           \tmovel %a0,%d0\n   23f2c:\t4878 0001      \tpea 0x1\n   23f30:\t2f00           \tmovel %d0,%sp@-\n   23f32:\t6100 08e8      \tbsrw 0x2481c\n"
+    }
+  },
+  {
+    "image": "applets/MicroPython/build/core/MicroPython.elf",
+    "kind": "operand",
+    "site": {
+      "label": "__bw_call_83905711b6f171d7_4",
+      "object": "applets/MicroPython/build/core/py/qstr.o",
+      "target": "mp_state_ctx",
+      "register": "%a0",
+      "function": "qstr_find_strn",
+      "address": 65384,
+      "original": "\tmove.l mp_state_ctx@GOT(%a5),%a0\n\tmove.l 36(%a0),%a2",
+      "bytes_at_site": "246d2618b4fc00006606700060000090",
+      "proof": "rtl-dead-after",
+      "fold": {
+        "instruction": "\tmove.l 36(%a0),%a2",
+        "op": "move.l",
+        "args": [
+          "36(%a0)",
+          "%a2"
+        ],
+        "operand": 0,
+        "field": 36,
+        "field_extension": true,
+        "pc": true,
+        "proof": "rtl-dead-after",
+        "gap": []
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 138978,
+        "hex": "41ed24e824680024b4fc000066067000"
+      },
+      "on": {
+        "address": 65384,
+        "hex": "246d2618b4fc00006606700060000090"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-core-MicroPython.elf-operand-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00021ee2 <.data>:\n   21ee2:\t41ed 24e8      \tlea %a5@(9448),%a0\n   21ee6:\t2468 0024      \tmoveal %a0@(36),%a2\n   21eea:\tb4fc 0000      \tcmpaw #0,%a2\n   21eee:\t6606           \tbnes 0x21ef6\n   21ef0:\t7000           \tmoveq #0,%d0\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-core-MicroPython.elf-operand-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000ff68 <.data>:\n    ff68:\t246d 2618      \tmoveal %a5@(9752),%a2\n    ff6c:\tb4fc 0000      \tcmpaw #0,%a2\n    ff70:\t6606           \tbnes 0xff78\n    ff72:\t7000           \tmoveq #0,%d0\n    ff74:\t6000 0090      \tbraw 0x10006\n"
+    }
+  },
+  {
+    "image": "applets/MicroPython/build/core/MicroPython.elf",
+    "kind": "push",
+    "site": {
+      "label": "__bw_call_ee883579dbaff821_49",
+      "object": "applets/MicroPython/build/core/shared/readline/readline.o",
+      "target": "mp_state_ctx",
+      "register": "%d0",
+      "function": "readline_init0",
+      "address": 102642,
+      "original": "\tadd.l mp_state_ctx@GOT(%a5),%d0\n\tmove.l %d0,-(%sp)",
+      "bytes_at_site": "486d25f4d197206d00344e904fef000c"
+    },
+    "bytes": {
+      "off": {
+        "address": 149770,
+        "hex": "486d24e8d09f2f00610001a64fef000c"
+      },
+      "on": {
+        "address": 102642,
+        "hex": "486d25f4d197206d00344e904fef000c"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-core-MicroPython.elf-push-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0002490a <.data>:\n   2490a:\t486d 24e8      \tpea %a5@(9448)\n   2490e:\td09f           \taddl %sp@+,%d0\n   24910:\t2f00           \tmovel %d0,%sp@-\n   24912:\t6100 01a6      \tbsrw 0x24aba\n   24916:\t4fef 000c      \tlea %sp@(12),%sp\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-core-MicroPython.elf-push-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n000190f2 <.data>:\n   190f2:\t486d 25f4      \tpea %a5@(9716)\n   190f6:\td197           \taddl %d0,%sp@\n   190f8:\t206d 0034      \tmoveal %a5@(52),%a0\n   190fc:\t4e90           \tjsr %a0@\n   190fe:\t4fef 000c      \tlea %sp@(12),%sp\n"
+    }
+  },
+  {
+    "image": "applets/MicroPython/build/core/MicroPython.elf",
+    "kind": "scratch",
+    "site": {
+      "label": "__bw_call_b85fcef27d97a527_66",
+      "scratch": "%a0",
+      "proof": {
+        "%a0": "rtl-free"
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 136522,
+        "hex": "487aff33201f487800012f00610094d2"
+      },
+      "on": {
+        "address": 133530,
+        "hex": "41fa00c12008487800012f006100f2ac"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-core-MicroPython.elf-scratch-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0002154a <.data>:\n   2154a:\t487a ff33      \tpea %pc@(0x2147f)\n   2154e:\t201f           \tmovel %sp@+,%d0\n   21550:\t4878 0001      \tpea 0x1\n   21554:\t2f00           \tmovel %d0,%sp@-\n   21556:\t6100 94d2      \tbsrw 0x1aa2a\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-core-MicroPython.elf-scratch-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0002099a <.data>:\n   2099a:\t41fa 00c1      \tlea %pc@(0x20a5d),%a0\n   2099e:\t2008           \tmovel %a0,%d0\n   209a0:\t4878 0001      \tpea 0x1\n   209a4:\t2f00           \tmovel %d0,%sp@-\n   209a6:\t6100 f2ac      \tbsrw 0x1fc54\n"
+    }
+  },
+  {
+    "image": "applets/MicroPython/build/extra/MicroPython.elf",
+    "kind": "operand",
+    "site": {
+      "label": "__bw_call_640dc67c2e41820e_1",
+      "object": "applets/MicroPython/build/extra/py/modmicropython.o",
+      "target": "mp_state_ctx",
+      "register": "%a0",
+      "function": "mp_micropython_mem_info",
+      "address": 65508,
+      "original": "\tmove.l mp_state_ctx@GOT(%a5),%a0\n\tmove.l 4(%a0),%d2",
+      "bytes_at_site": "242d3888206d02744e902f022f00487a",
+      "proof": "rtl-dead-after",
+      "fold": {
+        "instruction": "\tmove.l 4(%a0),%d2",
+        "op": "move.l",
+        "args": [
+          "4(%a0)",
+          "%d2"
+        ],
+        "operand": 0,
+        "field": 4,
+        "field_extension": true,
+        "pc": true,
+        "proof": "rtl-dead-after",
+        "gap": []
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 81724,
+        "hex": "41ed3868242800046100003c2f022f00"
+      },
+      "on": {
+        "address": 65508,
+        "hex": "242d3888206d02744e902f022f00487a"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-extra-MicroPython.elf-operand-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00013f3c <.data>:\n   13f3c:\t41ed 3868      \tlea %a5@(14440),%a0\n   13f40:\t2428 0004      \tmovel %a0@(4),%d2\n   13f44:\t6100 003c      \tbsrw 0x13f82\n   13f48:\t2f02           \tmovel %d2,%sp@-\n   13f4a:\t2f00           \tmovel %d0,%sp@-\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-extra-MicroPython.elf-operand-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000ffe4 <.data>:\n    ffe4:\t242d 3888      \tmovel %a5@(14472),%d2\n    ffe8:\t206d 0274      \tmoveal %a5@(628),%a0\n    ffec:\t4e90           \tjsr %a0@\n    ffee:\t2f02           \tmovel %d2,%sp@-\n    fff0:\t2f00           \tmovel %d0,%sp@-\n    fff2:\t"
+    }
+  },
+  {
+    "image": "applets/MicroPython/build/extra/MicroPython.elf",
+    "kind": "push",
+    "site": {
+      "label": "__bw_call_1e86de1ae85e4c58_49",
+      "object": "applets/MicroPython/build/extra/shared/readline/readline.o",
+      "target": "mp_state_ctx",
+      "register": "%d0",
+      "function": "readline_init0",
+      "address": 66032,
+      "original": "\tadd.l mp_state_ctx@GOT(%a5),%d0\n\tmove.l %d0,-(%sp)",
+      "bytes_at_site": "486d3884d197610070424fef000c4e75"
+    },
+    "bytes": {
+      "off": {
+        "address": 75596,
+        "hex": "486d3868d09f2f0061006efe4fef000c"
+      },
+      "on": {
+        "address": 66032,
+        "hex": "486d3884d197610070424fef000c4e75"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-extra-MicroPython.elf-push-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0001274c <.data>:\n   1274c:\t486d 3868      \tpea %a5@(14440)\n   12750:\td09f           \taddl %sp@+,%d0\n   12752:\t2f00           \tmovel %d0,%sp@-\n   12754:\t6100 6efe      \tbsrw 0x19654\n   12758:\t4fef 000c      \tlea %sp@(12),%sp\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-extra-MicroPython.elf-push-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n000101f0 <.data>:\n   101f0:\t486d 3884      \tpea %a5@(14468)\n   101f4:\td197           \taddl %d0,%sp@\n   101f6:\t6100 7042      \tbsrw 0x1723a\n   101fa:\t4fef 000c      \tlea %sp@(12),%sp\n   101fe:\t4e75           \trts\n"
+    }
+  },
+  {
+    "image": "applets/MicroPython/build/extra/MicroPython.elf",
+    "kind": "scratch",
+    "site": {
+      "label": "__bw_call_7d6e71c85296722d_70",
+      "scratch": "%a0",
+      "proof": {
+        "%a0": "rtl-free"
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 59700,
+        "hex": "487aff33201f487800012f006100279a"
+      },
+      "on": {
+        "address": 64072,
+        "hex": "41fa5e712008487800012f006100f7fa"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-extra-MicroPython.elf-scratch-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000e934 <.data>:\n    e934:\t487a ff33      \tpea %pc@(0xe869)\n    e938:\t201f           \tmovel %sp@+,%d0\n    e93a:\t4878 0001      \tpea 0x1\n    e93e:\t2f00           \tmovel %d0,%sp@-\n    e940:\t6100 279a      \tbsrw 0x110dc\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-extra-MicroPython.elf-scratch-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000fa48 <.data>:\n    fa48:\t41fa 5e71      \tlea %pc@(0x158bb),%a0\n    fa4c:\t2008           \tmovel %a0,%d0\n    fa4e:\t4878 0001      \tpea 0x1\n    fa52:\t2f00           \tmovel %d0,%sp@-\n    fa54:\t6100 f7fa      \tbsrw 0xf250\n"
+    }
+  },
+  {
+    "image": "applets/MicroPython/build/minimal/MicroPython.elf",
+    "kind": "operand",
+    "site": {
+      "label": "__bw_call_e5b481eaefb0314a_12",
+      "object": "applets/MicroPython/build/minimal/py/runtime.o",
+      "target": "mp_state_ctx",
+      "register": "%a0",
+      "function": "mp_store_name",
+      "address": 62602,
+      "original": "\tmove.l mp_state_ctx@GOT(%a5),%a0\n\tmove.l 12(%a0),-(%sp)",
+      "bytes_at_site": "2f2d17c86100177a4fef000c4e754e56",
+      "proof": "rtl-dead-after",
+      "fold": {
+        "instruction": "\tmove.l 12(%a0),-(%sp)",
+        "op": "move.l",
+        "args": [
+          "12(%a0)",
+          "-(%sp)"
+        ],
+        "operand": 0,
+        "field": 12,
+        "field_extension": true,
+        "pc": true,
+        "proof": "rtl-dead-after",
+        "gap": []
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 54300,
+        "hex": "2f2d1824206d00144e904fef000c4e75"
+      },
+      "on": {
+        "address": 62602,
+        "hex": "2f2d17c86100177a4fef000c4e754e56"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-minimal-MicroPython.elf-operand-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000d41c <.data>:\n    d41c:\t2f2d 1824      \tmovel %a5@(6180),%sp@-\n    d420:\t206d 0014      \tmoveal %a5@(20),%a0\n    d424:\t4e90           \tjsr %a0@\n    d426:\t4fef 000c      \tlea %sp@(12),%sp\n    d42a:\t4e75           \trts\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-minimal-MicroPython.elf-operand-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000f48a <.data>:\n    f48a:\t2f2d 17c8      \tmovel %a5@(6088),%sp@-\n    f48e:\t6100 177a      \tbsrw 0x10c0a\n    f492:\t4fef 000c      \tlea %sp@(12),%sp\n    f496:\t4e75           \trts\n    f498:\tAddress 0xf49a is out of bounds.\n\n"
+    }
+  },
+  {
+    "image": "applets/MicroPython/build/minimal/MicroPython.elf",
+    "kind": "push",
+    "site": {
+      "label": "__bw_call_83232200d7272c50_8",
+      "object": "applets/MicroPython/build/minimal/py/builtinimport.o",
+      "target": "mp_state_ctx",
+      "register": "%d0",
+      "function": "mp_builtin___import___default",
+      "address": 88234,
+      "original": "\tadd.l mp_state_ctx@GOT(%a5),%d0\n\tmove.l %d0,-(%sp)",
+      "bytes_at_site": "486d17bcd1976100fdb24fef000cb0fc"
+    },
+    "bytes": {
+      "off": {
+        "address": 98686,
+        "hex": "486d1818d09f2f006100bea24fef000c"
+      },
+      "on": {
+        "address": 88234,
+        "hex": "486d17bcd1976100fdb24fef000cb0fc"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-minimal-MicroPython.elf-push-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0001817e <.data>:\n   1817e:\t486d 1818      \tpea %a5@(6168)\n   18182:\td09f           \taddl %sp@+,%d0\n   18184:\t2f00           \tmovel %d0,%sp@-\n   18186:\t6100 bea2      \tbsrw 0x1402a\n   1818a:\t4fef 000c      \tlea %sp@(12),%sp\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-minimal-MicroPython.elf-push-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n000158aa <.data>:\n   158aa:\t486d 17bc      \tpea %a5@(6076)\n   158ae:\td197           \taddl %d0,%sp@\n   158b0:\t6100 fdb2      \tbsrw 0x15664\n   158b4:\t4fef 000c      \tlea %sp@(12),%sp\n   158b8:\t"
+    }
+  },
+  {
+    "image": "applets/MicroPython/build/minimal/MicroPython.elf",
+    "kind": "scratch",
+    "site": {
+      "label": "__bw_call_8950731e891cf2e2_66",
+      "scratch": "%a0",
+      "proof": {
+        "%a0": "rtl-free"
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 39524,
+        "hex": "487a4162201f487800012f00610000b2"
+      },
+      "on": {
+        "address": 29418,
+        "hex": "41fa12c12008487800012f00610000b0"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-minimal-MicroPython.elf-scratch-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00009a64 <.data>:\n    9a64:\t487a 4162      \tpea %pc@(0xdbc8)\n    9a68:\t201f           \tmovel %sp@+,%d0\n    9a6a:\t4878 0001      \tpea 0x1\n    9a6e:\t2f00           \tmovel %d0,%sp@-\n    9a70:\t6100 00b2      \tbsrw 0x9b24\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-MicroPython-build-minimal-MicroPython.elf-scratch-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n000072ea <.data>:\n    72ea:\t41fa 12c1      \tlea %pc@(0x85ad),%a0\n    72ee:\t2008           \tmovel %a0,%d0\n    72f0:\t4878 0001      \tpea 0x1\n    72f4:\t2f00           \tmovel %d0,%sp@-\n    72f6:\t6100 00b0      \tbsrw 0x73a8\n"
+    }
+  },
+  {
+    "image": "applets/UCBLogo/build/UCBLogo.elf",
+    "kind": "operand",
+    "site": {
+      "label": "__bw_call_d62c03ce0e4936c7_38",
+      "object": "applets/UCBLogo/build/mem.o",
+      "target": "gc_stack_size",
+      "register": "%a1",
+      "function": "mark",
+      "address": 29636,
+      "original": "\tmove.l gc_stack_size@GOT(%a5),%a1\n\tmove.l (%a1),%d0",
+      "bytes_at_site": "202d050e06803fffffffd080d080d081",
+      "proof": "rtl-dead-after",
+      "fold": {
+        "instruction": "\tmove.l (%a1),%d0",
+        "op": "move.l",
+        "args": [
+          "(%a1)",
+          "%d0"
+        ],
+        "operand": 0,
+        "field": 0,
+        "field_extension": false,
+        "pc": true,
+        "proof": "rtl-dead-after",
+        "gap": []
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 22142,
+        "hex": "43ed050e201106803fffffffd080d080"
+      },
+      "on": {
+        "address": 29636,
+        "hex": "202d050e06803fffffffd080d080d081"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-UCBLogo-build-UCBLogo.elf-operand-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000567e <.data>:\n    567e:\t43ed 050e      \tlea %a5@(1294),%a1\n    5682:\t2011           \tmovel %a1@,%d0\n    5684:\t0680 3fff ffff \taddil #1073741823,%d0\n    568a:\td080           \taddl %d0,%d0\n    568c:\td080           \taddl %d0,%d0\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-UCBLogo-build-UCBLogo.elf-operand-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n000073c4 <.data>:\n    73c4:\t202d 050e      \tmovel %a5@(1294),%d0\n    73c8:\t0680 3fff ffff \taddil #1073741823,%d0\n    73ce:\td080           \taddl %d0,%d0\n    73d0:\td080           \taddl %d0,%d0\n    73d2:\td081           \taddl %d1,%d0\n"
+    }
+  },
+  {
+    "image": "applets/UCBLogo/build/UCBLogo.elf",
+    "kind": "scratch",
+    "site": {
+      "label": "__bw_call_2e79d108e1a3c31b_8",
+      "scratch": "%a0",
+      "proof": {
+        "%a0": "rtl-free"
+      }
+    },
+    "bytes": {
+      "off": {
+        "address": 32242,
+        "hex": "486d34a0201f24804878000c487a0dda"
+      },
+      "on": {
+        "address": 46352,
+        "hex": "41ed34a0200824804878000c487abc78"
+      }
+    },
+    "disassembly": {
+      "off": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-UCBLogo-build-UCBLogo.elf-scratch-off.bin:     file format binary\n\n\nDisassembly of section .data:\n\n00007df2 <.data>:\n    7df2:\t486d 34a0      \tpea %a5@(13472)\n    7df6:\t201f           \tmovel %sp@+,%d0\n    7df8:\t2480           \tmovel %d0,%a2@\n    7dfa:\t4878 000c      \tpea 0xc\n    7dfe:\t487a 0dda      \tpea %pc@(0x8bda)\n",
+      "on": "\n/home/kirk/Projects/Alphasmart/betawise/tests/rtl-size/build/examples/applets-UCBLogo-build-UCBLogo.elf-scratch-on.bin:     file format binary\n\n\nDisassembly of section .data:\n\n0000b510 <.data>:\n    b510:\t41ed 34a0      \tlea %a5@(13472),%a0\n    b514:\t2008           \tmovel %a0,%d0\n    b516:\t2480           \tmovel %d0,%a2@\n    b518:\t4878 000c      \tpea 0xc\n    b51c:\t487a bc78      \tpea %pc@(0x7196)\n"
+    }
+  }
+]

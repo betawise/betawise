@@ -43,7 +43,7 @@ class PlanCache:
         if not isinstance(adjacency, _Adjacency):
             return _network_candidates(group, others, boundaries, adjacency, margin, weight, cap)
         target = group[0]['target']
-        key = (tuple(c['pc'] - target for c in group),
+        key = (tuple((c['pc'] - target, c.get('site',{}).get('call_saved',2)) for c in group),
                tuple((b['address'] - target, b.get('padding', 0)) for b in boundaries),
                others, margin, weight, cap, adjacency.token)
         if key in self.networks:
@@ -187,7 +187,7 @@ def _network_candidates(group, other_users, boundaries, adjacency, margin, weigh
             complete = not other_users and len(assignments) == n
             ram = 4 if complete else 0
             padding = sum(boundaries[i].get("padding", 0) for i in used)
-            rom = 2 * len(assignments) - 4 * len(used) - padding + ram
+            rom = sum(group[j].get('site',{}).get('call_saved',2) for j in assignments) - 4 * len(used) - padding + ram
             score = weight * ram + rom
             rank = (score, -len(used), -sum(depths[i] for i in assignments.values()))
             if score > 0 and (complete or rom > 0) and rank > best_rank:
@@ -223,9 +223,15 @@ def _placement(image, state, plans):
             at = image.values[label]
             index = owner(at)
             if index is not None:
-                events[index].append(at)
+                events[index].append((at, p.get('call_savings',{}).get(label,2)))
     for group in events:
         group.sort()
+    event_positions = [[at for at, _ in group] for group in events]
+    prefixes = []
+    for group in events:
+        prefix = [0]
+        for _, saving in group: prefix.append(prefix[-1] + saving)
+        prefixes.append(prefix)
     inserts = {}
     for p in plans:
         inserts.setdefault((p["boundary"]["group"], p["boundary"]["side"]), []).append(
@@ -237,7 +243,7 @@ def _placement(image, state, plans):
     for g, changes in zip(groups, events):
         for side in ["start", "end"]:
             if side == "end":
-                cursor += g["size"] - 2 * len(changes)
+                cursor += g["size"] - sum(saving for _, saving in changes)
             here = inserts.get((g["id"], side), [])
             if here:
                 cursor = (cursor + 1) & ~1
@@ -255,7 +261,7 @@ def _placement(image, state, plans):
                 bases[index]
                 + value
                 - groups[index]["start"]
-                - 2 * bisect.bisect_left(events[index], value)
+                - prefixes[index][bisect.bisect_left(event_positions[index], value)]
             )
         return value + cursor - hi if value >= hi else value
 
@@ -306,8 +312,9 @@ def _prune_ranges(image, state, plans, margin):
                     contributions = {}
                     for p in plans:
                         delta = 4 * int(lo <= p["boundary"]["address"] < hi)
-                        delta -= 2 * sum(
-                            lo <= image.values[label] < hi for label in p["labels"]
+                        delta -= sum(
+                            p.get('call_savings',{}).get(label,2)
+                            for label in p["labels"] if lo <= image.values[label] < hi
                         )
                         contributions[p["network"]] = (
                             contributions.get(p["network"], 0) + delta
@@ -374,7 +381,8 @@ def plan(
                 label=label,
                 site=site,
                 record=record,
-                pc=image.values[label] + 2 + (2 if site.get("tail_restore") else 0),
+                pc=(image.values[label.replace('__bw_call_', '__bw_targetpc_')] - site['call_saved']
+                    if site.get('call_proof') else image.values[label] + 2 + (2 if site.get("tail_restore") else 0)),
                 target=rel.target,
                 name=rel.symbol.name,
             )
@@ -459,6 +467,7 @@ def plan(
                     network_score=best["score"],
                     depth=best["depths"][i],
                     frees_slot=False,
+                    call_savings={c['label']: c['site'].get('call_saved',2) for c in selected},
                     call_pc_offsets={
                         c["label"]: c["pc"] - image.values[c["label"]] for c in selected
                     },

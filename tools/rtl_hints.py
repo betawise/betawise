@@ -1,8 +1,8 @@
 """Fail-closed GCC final-RTL register liveness for optional m68k rewrites.
 
 Only caller-clobbered D0/D1/A0/A1 may be borrowed. Final RTL IDs from -dP must
-map one-to-one to emitted instructions; unknown control flow, asm and abnormal
-returns disable a function. Condition-code information is not consumed:
+map one-to-one or to a verified physical instruction group. Unknown control
+flow, asm and abnormal returns disable a function. Condition-code information is not consumed:
 physical flag proofs remain the responsibility of assembly_analysis.
 MOVE-based helpers always preserve X.
 """
@@ -250,11 +250,11 @@ def parse_function(text):
     for raw in roots(text):
         n = tree(raw)
         kind = head(n)
-        if kind not in {"insn", "jump_insn", "call_insn", "code_label", "barrier"}:
+        if kind not in {"insn", "jump_insn", "call_insn", "code_label", "barrier", "jump_table_data"}:
             continue
         uid = int(n[1])
         pattern = next((v for v in n[4:] if isinstance(v, list)), None)
-        if kind in {"code_label", "barrier"}:
+        if kind in {"code_label", "barrier", "jump_table_data"}:
             uses = defs = 0
         elif "{blockage}" in raw:
             uses = defs = 0
@@ -292,26 +292,31 @@ def parse_function(text):
                 call_usage=usage_uses,
                 tail=kind == "call_insn" and "/j" in n[0],
                 raw=raw,
+                label_name=('.L'+str(int(n[4]))) if kind=='code_label' else None,
             )
         )
     if not nodes or len(nodes) > 20000:
         raise Unsupported("node-budget")
     byuid = {n["uid"]: i for i, n in enumerate(nodes)}
+    if len(byuid)!=len(nodes):raise Unsupported('duplicate-UID')
+    import rtl_tables
+    tables=rtl_tables.collect(nodes)
 
     def target(x, i):
         if head(x) == "label_ref":
-            if int(x[1]) not in byuid:
+            if int(x[1]) not in byuid or nodes[byuid[int(x[1])]]['kind']!='code_label':
                 raise Unsupported("missing-label")
+            if int(x[1]) in tables:raise Unsupported('branch-to-jump-table')
             return [byuid[int(x[1])]]
         if head(x) == "pc":
             return [i + 1] if i + 1 < len(nodes) else []
         if head(x) == "if_then_else":
             return target(x[2], i) + target(x[3], i)
-        raise Unsupported("computed-control-flow")
+        return rtl_tables.successors(nodes[i], tables, byuid)
 
     for i, n in enumerate(nodes):
         if (
-            n["kind"] == "barrier"
+            n["kind"] in {"barrier", "jump_table_data"}
             or n["tail"]
             or find(n["pattern"], "return")
             or find(n["pattern"], "simple_return")
@@ -326,6 +331,8 @@ def parse_function(text):
             succ = [i + 1] if i + 1 < len(nodes) else []
         n["succ"] = list(dict.fromkeys(succ))
         n["before"] = n["after"] = 0
+    if any(nodes[i]['uid'] in tables for n in nodes for i in n['succ']):
+        raise Unsupported('fallthrough-to-jump-table')
     for iteration in range(128):
         changed = False
         for n in reversed(nodes):
@@ -354,8 +361,25 @@ def analyze(dump, assembly, mapping):
         except (Unsupported, ValueError, IndexError, RecursionError) as error:
             errors[name] = str(error)
     counts = Counter(mapping.values())
+    positions_by_uid = {}
+    for line, ident in mapping.items():positions_by_uid.setdefault(ident,[]).append(line)
     lines = assembly.splitlines()
     result = {}
+    import rtl_tables
+    for name, nodes in functions.items():
+        for uid, node in nodes.items():
+            if 'table' in node:
+                positions=positions_by_uid.get((name,uid),[])
+                if not rtl_tables.verify(node,lines,positions):errors[name]='assembly-table-mismatch'
+    import rtl_groups
+    grouped = {}
+    for name, nodes in functions.items():
+        labels = {uid:n['label_name']for uid,n in nodes.items()if n['kind']=='code_label'}
+        for uid, node in nodes.items():
+            positions=positions_by_uid.get((name,uid),[])
+            if len(positions)>1:
+                facts=rtl_groups.analyze(node,lines,sorted(positions),labels)
+                if facts:grouped.update(facts)
     for line, (name, uid) in mapping.items():
         if name not in functions or uid not in functions[name]:
             continue
@@ -380,7 +404,7 @@ def analyze(dump, assembly, mapping):
         if re.match(r"\s*(?:rte|rtr|rtd|rtm)\b", lines[line]):
             errors[name] = "non-C-return"
             continue
-        if counts[name, uid] != 1:
+        if counts[name, uid] != 1 and line not in grouped:
             continue
         free = [
             r
@@ -402,6 +426,13 @@ def analyze(dump, assembly, mapping):
             "call": n["kind"] == "call_insn",
             "cc_live_out": bool(n["after"] & CC),
         }
+        if line in grouped:
+            result[line].update(grouped[line])
+            # No RTL condition-code lifetime is exported inside a group.
+            # Existing physical assembly flag proofs remain mandatory.
+            result[line]['cc_live_out'] = True
+            if line != max(positions_by_uid[name,uid]):
+                result[line]['dead'] = 0
     # A mismatch anywhere invalidates every proof in that function.
     result = {i: r for i, r in result.items() if r["function"] not in errors}
     return result, {
@@ -409,4 +440,5 @@ def analyze(dump, assembly, mapping):
         "rejected": errors,
         "mapped_instructions": len(result),
         "assembly_instructions": len(mapping),
+        "multi_instruction_groups": len({(r['function'],r['uid'])for r in result.values()if r.get('group_size',0)>1}),
     }

@@ -1,0 +1,56 @@
+image,candidate,status,rom,ram,got,seconds
+applets/BetaWriter/build/a000/BetaWriter.elf,current-search,0,9902,3180,0,1.082998369121924
+applets/BetaWriter/build/a000/BetaWriter.elf,cluster,0,9902,3180,0,1.0924634030088782
+applets/BetaWriter/build/a000/BetaWriter.elf,cluster-refined,duplicate order,,,,
+applets/BetaWriter/build/a000/BetaWriter.elf,incumbent-refined,duplicate order,,,,
+applets/BetaWriter/build/a000/BetaWriter.elf,previous-winner,0,9900,3180,0,1.1167728712316602
+applets/BetaWriter/build/private/BetaWriter.elf,current-search,0,9902,3180,0,1.0537350540980697
+applets/BetaWriter/build/private/BetaWriter.elf,cluster,0,9902,3180,0,1.1841583021450788
+applets/BetaWriter/build/private/BetaWriter.elf,cluster-refined,duplicate order,,,,
+applets/BetaWriter/build/private/BetaWriter.elf,incumbent-refined,duplicate order,,,,
+applets/BetaWriter/build/private/BetaWriter.elf,previous-winner,0,9900,3180,0,1.4410854789894074
+applets/CoWriterBetaWise/build/journal/CoWriterBetaWise.elf,current-search,0,25820,732,0,1.3553920260164887
+applets/CoWriterBetaWise/build/journal/CoWriterBetaWise.elf,cluster,0,25820,732,0,1.2126325948629528
+applets/CoWriterBetaWise/build/journal/CoWriterBetaWise.elf,cluster-refined,duplicate order,,,,
+applets/CoWriterBetaWise/build/journal/CoWriterBetaWise.elf,incumbent-refined,duplicate order,,,,
+applets/CoWriterBetaWise/build/journal/CoWriterBetaWise.elf,previous-winner,duplicate order,,,,
+applets/DebugTool/build/DebugTool.elf,current-search,0,7506,484,16,1.1867113169282675
+applets/DebugTool/build/DebugTool.elf,cluster,0,7506,484,16,1.032783503178507
+applets/DebugTool/build/DebugTool.elf,cluster-refined,duplicate order,,,,
+applets/DebugTool/build/DebugTool.elf,incumbent-refined,duplicate order,,,,
+applets/DebugTool/build/DebugTool.elf,previous-winner,duplicate order,,,,
+applets/FileManager/build/FileManager.elf,current-search,0,4716,632,0,1.1812009420245886
+applets/FileManager/build/FileManager.elf,cluster,0,4714,632,0,1.02904423000291
+applets/FileManager/build/FileManager.elf,cluster-refined,duplicate order,,,,
+applets/FileManager/build/FileManager.elf,incumbent-refined,duplicate order,,,,
+applets/FileManager/build/FileManager.elf,previous-winner,duplicate order,,,,
+applets/HelloWorld/build/HelloWorld.elf,current-search,0,1434,72,0,1.0465982360765338
+applets/HelloWorld/build/HelloWorld.elf,cluster,0,1434,72,0,0.9929367580916733
+applets/HelloWorld/build/HelloWorld.elf,cluster-refined,duplicate order,,,,
+applets/HelloWorld/build/HelloWorld.elf,incumbent-refined,duplicate order,,,,
+applets/HelloWorld/build/HelloWorld.elf,previous-winner,duplicate order,,,,
+applets/MicroPython/build/basic/MicroPython.elf,current-search,0,160396,26368,344,11.079500506166369
+applets/MicroPython/build/basic/MicroPython.elf,cluster,0,161536,26868,844,11.656124370871112
+applets/MicroPython/build/basic/MicroPython.elf,cluster-refined,0,160404,26360,336,11.151956279063597
+applets/MicroPython/build/basic/MicroPython.elf,incumbent-refined,0,159996,26288,264,11.31647524307482
+applets/MicroPython/build/basic/MicroPython.elf,previous-winner,duplicate order,,,,
+applets/MicroPython/build/core/MicroPython.elf,current-search,0,157892,26416,460,11.543686826014891
+applets/MicroPython/build/core/MicroPython.elf,cluster,0,158544,26556,600,16.468719597905874
+applets/MicroPython/build/core/MicroPython.elf,cluster-refined,0,157808,26388,432,12.96928406599909
+applets/MicroPython/build/core/MicroPython.elf,incumbent-refined,0,157592,26300,344,11.776841004146263
+applets/MicroPython/build/core/MicroPython.elf,previous-winner,duplicate order,,,,
+applets/MicroPython/build/extra/MicroPython.elf,current-search,0,213624,80332,688,15.11354734795168
+applets/MicroPython/build/extra/MicroPython.elf,cluster,0,214084,80404,760,14.504543849034235
+applets/MicroPython/build/extra/MicroPython.elf,cluster-refined,0,213292,80160,516,12.722066563088447
+applets/MicroPython/build/extra/MicroPython.elf,incumbent-refined,0,213124,80212,568,10.82565325894393
+applets/MicroPython/build/extra/MicroPython.elf,previous-winner,duplicate order,,,,
+applets/MicroPython/build/minimal/MicroPython.elf,current-search,0,113904,22972,136,12.575824953848496
+applets/MicroPython/build/minimal/MicroPython.elf,cluster,0,114480,23136,300,13.581943636061624
+applets/MicroPython/build/minimal/MicroPython.elf,cluster-refined,0,114008,22988,152,9.437665627105162
+applets/MicroPython/build/minimal/MicroPython.elf,incumbent-refined,0,113676,22900,64,11.34143840894103
+applets/MicroPython/build/minimal/MicroPython.elf,previous-winner,duplicate order,,,,
+applets/UCBLogo/build/UCBLogo.elf,current-search,0,70496,79008,0,5.229117861017585
+applets/UCBLogo/build/UCBLogo.elf,cluster,0,70730,79040,32,5.619202180067077
+applets/UCBLogo/build/UCBLogo.elf,cluster-refined,0,70554,79028,20,4.750707539031282
+applets/UCBLogo/build/UCBLogo.elf,incumbent-refined,0,70492,79008,0,2.492694908985868
+applets/UCBLogo/build/UCBLogo.elf,previous-winner,duplicate order,,,,

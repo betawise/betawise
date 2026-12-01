@@ -1,0 +1,32 @@
+{
+  "source": "int loop(int x) { int s=0; for(int i=0;i<x;i++) s += i ^ x; return s; }\nextern int a(int),b(int),c(int),d(int),e(int);\nint dispatch(unsigned n,int x) { switch(n) { case 0:return a(x);case 1:return b(x);case 2:return c(x);case 3:return d(x);default:return e(x); } }\n",
+  "options": {
+    "userArguments": "-O2 -m68000 -msep-data -ffixed-a5 -fomit-frame-pointer -g0 -fno-verbose-asm -dP",
+    "compilerOptions": {
+      "produceGccDump": {
+        "opened": true,
+        "treeDump": false,
+        "ipaDump": false,
+        "rtlDump": true,
+        "pass": {
+          "name": "final (rtl)",
+          "filename_suffix": "r.final",
+          "command_prefix": "-fdump-rtl-final"
+        }
+      }
+    },
+    "filters": {
+      "binary": false,
+      "binaryObject": false,
+      "commentOnly": false,
+      "demangle": false,
+      "directives": false,
+      "execute": false,
+      "intel": false,
+      "labels": false,
+      "libraryCode": false,
+      "trim": false,
+      "debugCalls": false
+    }
+  }
+}

@@ -112,6 +112,26 @@ build using assembly proofs. `OS3K_RTL_HINTS=0` disables capture and consumption
 changing it rebuilds compiler records. Unsupported dump options retry ordinary
 compilation. Canonical GOT objects remain usable without adapter processing.
 
+Qualified GCC12 RTL now also supports three bounded extensions:
+
+- Direct call/tail targets may pass through address-register copies and up to
+  16 straight-line instructions. Removed target aliases must be dead after the
+  call and absent from call arguments. Original argument setup stays ordered;
+  explicit field markers and per-site savings feed checked layout/island links.
+- Reviewed switch tables supply complete successor sets only when every RTL
+  entry matches the emitted assembly table, including duplicates and order.
+  Unknown computed gotos, abnormal exits and inline assembly stay excluded.
+- Multi-instruction RTL groups receive facts only after validating their actual
+  GP effects and flag boundaries. Backward physical liveness keeps internal
+  values live until their last use; unknown groups receive no new facts.
+
+The sequential GCC12 measurements, including per-image regressions and the
+archived zero-gain symbolic experiment (omitted from production), are in
+[`tests/rtl-size/stages-README.md`](../tests/rtl-size/stages-README.md).
+These are optimization-eligibility extensions for GCC12; the compiler-version
+qualification gate is unchanged. More local opportunities do not guarantee
+smaller final GOTs under the fixed-budget section search.
+
 Placement models include the shorter TST forms. `.elf.calls.json` reports live
 TST omissions, accepted/rejected A5 functions, removed saves/restores and adjusted
 stack accesses, plus scratch substitutions and proof results. The QEMU regressions compare values, SP, arguments and CCR,

@@ -129,6 +129,15 @@ def _render_uncached(record, disabled, rom_labels=()):
                 + site["register"]
                 + ",(%sp)"
             )
+        if site.get('call_proof'):
+            marker = site['label'].replace('__bw_call_', '__bw_targetpc_')
+            declaration = '.globl ' + marker + '\n.hidden ' + marker + '\n' + marker + ':\n'
+            if site['label'] in disabled:
+                prefix, final_call = replacement.rsplit('\n', 1)
+                replacement = prefix + '\n' + declaration + final_call
+            else:
+                replacement = '\n'.join(site['call_gap'] + [declaration + replacement])
+                replacement += '\n.set ' + site['label'] + '__ea,.-2'
         text = text.replace(
             site["token"],
             ".globl "

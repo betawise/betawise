@@ -1,0 +1,1640 @@
+[
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "13.1",
+    "compiler": "cm68kg1310",
+    "probe": "calls",
+    "sha256": {
+      "request.json": "3b1ee9e6812faa41dbe32513cc60e6113f15a70dd6342d0ed3dd8ba56c73f349",
+      "response.json.gz": "ed3c5f1b6f8fa4346e6ebc9ff86decd350881760ee72ffeff4e83c6650cd14de",
+      "original.s": "eb3a69112516fcf47fc57ad1e3d445645c26a7939d50dcceb71766b6a29cf14f",
+      "final.rtl": "1914e6561a6f3b65cfa48dc942ee5e51a1d39375dfaa54666310253c53f017aa"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 35,
+    "assembly_instructions": 35,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "13.1",
+    "compiler": "cm68kg1310",
+    "probe": "control",
+    "sha256": {
+      "request.json": "f0f563157730b15700705e7cb3d8055ba5600747f61379687166f959d00a3718",
+      "response.json.gz": "c96ddc924cac258a221c8253b9bf5f28e52cd4a5c03f5cc3b547843c9e8f890e",
+      "original.s": "0a4e12d55edfb6b1002a2e2ef6c2a34d6bea5ec3617f1b070d5f73f875b5c1f8",
+      "final.rtl": "f97f28def1b5db56ce634f943c03ee58e1072d6fab1782758f87800b6b5abdd0"
+    },
+    "functions": 2,
+    "rejected": {},
+    "mapped_instructions": 44,
+    "assembly_instructions": 44,
+    "multi_instruction_groups": 3
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "address: GOT effects, live result, restored A5, free scratch"
+    ],
+    "profile": "production",
+    "version": "13.1",
+    "compiler": "cm68kg1310",
+    "probe": "memory",
+    "sha256": {
+      "request.json": "8e59720c70b4777a288d9c6be76c4ffa89ee14392df248935f7891eea91ab88c",
+      "response.json.gz": "87dcda719e9a8967b0fae5123d98599a68dd6316c163395dd15962ff0323c346",
+      "original.s": "365070ad05afa970f153dc93778417a54ed46651d90d0973814778ab23cfa563",
+      "final.rtl": "2b690893f5de585b4b5780cf1bd0c2ff3126912c3115a7285a4dca0dfb121df4"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 21,
+    "assembly_instructions": 25,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "opaque/abnormal: exact rejection and no hints"
+    ],
+    "profile": "production",
+    "version": "13.1",
+    "compiler": "cm68kg1310",
+    "probe": "opaque",
+    "sha256": {
+      "request.json": "9b7fb8193eaa981ef9aa12d2fcab42d4e31a8521fbd2ff5aab3510a68a679714",
+      "response.json.gz": "8bf41533f8e9542c28caebb3a4ce68fbf8ea69befe1cd1c2693604c6c4012def",
+      "original.s": "4c95873cf235f2e5d05eba4fd2adc4a9be3d0055072364d3cf931c5073110653",
+      "final.rtl": "938b7914b9a4b93465714c079304599c6d3d1f1459bfc24a3f316a7d5fcbe1f0"
+    },
+    "functions": 0,
+    "rejected": {
+      "opaque": "abnormal-or-asm-function",
+      "abnormal": "abnormal-or-asm-function"
+    },
+    "mapped_instructions": 0,
+    "assembly_instructions": 9,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "probe: branch edges/liveness, return exits, verified CMP+JLE group"
+    ],
+    "profile": "production",
+    "version": "13.1",
+    "compiler": "cm68kg1310",
+    "probe": "smoke",
+    "sha256": {
+      "request.json": "fbb7bcf713d23568a76e4966aa5cbf876b0e97bde64db84e8f13608d0e64cf9d",
+      "response.json.gz": "f16ab179f25d8b7e1cc9d9aee90fe2944e3040c79317bc22de67c6134084e3d6",
+      "original.s": "0ab44d00e34c7d0faac59d808fcb03d254055358aebf489b0997a63be84798e7",
+      "final.rtl": "a9dd4a018bb9855b4e258877b4b5f801a8932132c6f06e115a1f5f08fb03e055"
+    },
+    "functions": 1,
+    "rejected": {},
+    "mapped_instructions": 11,
+    "assembly_instructions": 11,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "13.1",
+    "compiler": "cm68kg1310",
+    "probe": "values",
+    "sha256": {
+      "request.json": "fbd982d6c90eb1e19fb26678c999648a083570d8d06ce7051e83117106598d93",
+      "response.json.gz": "ab3f4970cd41586361ef7ba91a5cec4df49574a464d90741a65c408cd6aa8524",
+      "original.s": "0046daabe1ae8d7d273d4cafd140c6af84bc3fc52488d8f3c8f4cfe6ef84277e",
+      "final.rtl": "c4851867749021d9474e192a55ec553bf004d7b70c9bff0bdc985364c5f845f9"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 13,
+    "assembly_instructions": 18,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "13.2",
+    "compiler": "cm68kg1320",
+    "probe": "calls",
+    "sha256": {
+      "request.json": "3b1ee9e6812faa41dbe32513cc60e6113f15a70dd6342d0ed3dd8ba56c73f349",
+      "response.json.gz": "daa5c64f4f7a1f646dfc95d2ffa57582f798c26029be1e100d35bf4bff2ac8bc",
+      "original.s": "aa28e223012cb03d3c32cb50dd7b6fc0f0b56538c5c143c8c5434bd462787de5",
+      "final.rtl": "3fa8388873055778f095109e8dbf910a7adb4e0cf314b709f62825cbebac5801"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 35,
+    "assembly_instructions": 35,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "13.2",
+    "compiler": "cm68kg1320",
+    "probe": "control",
+    "sha256": {
+      "request.json": "f0f563157730b15700705e7cb3d8055ba5600747f61379687166f959d00a3718",
+      "response.json.gz": "4b36952b4894916cfd89df1dd26f7a4ee9486e730a0d67deaae02e05a334a07e",
+      "original.s": "d9864c69ac926eb59f35a4e5a28ec1023be52d35b386cc253e0e009070f6d2e7",
+      "final.rtl": "54ea59ae3475de72bf14f9ee6bdab5f9a949e24178d9ab977252b7a8f7727e1b"
+    },
+    "functions": 2,
+    "rejected": {},
+    "mapped_instructions": 44,
+    "assembly_instructions": 44,
+    "multi_instruction_groups": 3
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "address: GOT effects, live result, restored A5, free scratch"
+    ],
+    "profile": "production",
+    "version": "13.2",
+    "compiler": "cm68kg1320",
+    "probe": "memory",
+    "sha256": {
+      "request.json": "8e59720c70b4777a288d9c6be76c4ffa89ee14392df248935f7891eea91ab88c",
+      "response.json.gz": "914ddc39aa2cce1e89e974008c6fba358bb4d7fed30c478bee3c59a085bd6163",
+      "original.s": "0d4b2f348bb61de70e9a303597f1efd2238a946e3420d703a4c36e43863ba1b4",
+      "final.rtl": "f51a682e2d9a805172e9bb053c4b932f7eda509345283b55e4bcb16687db4d97"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 21,
+    "assembly_instructions": 25,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "opaque/abnormal: exact rejection and no hints"
+    ],
+    "profile": "production",
+    "version": "13.2",
+    "compiler": "cm68kg1320",
+    "probe": "opaque",
+    "sha256": {
+      "request.json": "9b7fb8193eaa981ef9aa12d2fcab42d4e31a8521fbd2ff5aab3510a68a679714",
+      "response.json.gz": "c196e716ffc7d62307a5ef76b78ffbb7bdf7935be09de1b9455034bd454618da",
+      "original.s": "1f3847a8a2735a4cff16c3d8ff36be66ae711437c0b88e1006859ac97d5480d6",
+      "final.rtl": "8b1b610e311b37b16a046f58486d54f9f6eac769af82c1b90f9d31298b752226"
+    },
+    "functions": 0,
+    "rejected": {
+      "opaque": "abnormal-or-asm-function",
+      "abnormal": "abnormal-or-asm-function"
+    },
+    "mapped_instructions": 0,
+    "assembly_instructions": 9,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "probe: branch edges/liveness, return exits, verified CMP+JLE group"
+    ],
+    "profile": "production",
+    "version": "13.2",
+    "compiler": "cm68kg1320",
+    "probe": "smoke",
+    "sha256": {
+      "request.json": "fbb7bcf713d23568a76e4966aa5cbf876b0e97bde64db84e8f13608d0e64cf9d",
+      "response.json.gz": "ca749fc860005ae835be2cdb006857a7a7b6c1e47a2448a7e8584c4b3d30145a",
+      "original.s": "5dcedd79e1a602d410e415592d07d27d361a41236c097bec1ea7e278482695d3",
+      "final.rtl": "04c6fce2d45008594db410229412dc855ea9ec37b40209b4078dfe94abd57409"
+    },
+    "functions": 1,
+    "rejected": {},
+    "mapped_instructions": 11,
+    "assembly_instructions": 11,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "13.2",
+    "compiler": "cm68kg1320",
+    "probe": "values",
+    "sha256": {
+      "request.json": "fbd982d6c90eb1e19fb26678c999648a083570d8d06ce7051e83117106598d93",
+      "response.json.gz": "d3ede5a24b10180852a573476dab425af2808ee05307f7cc0ac5bcf00945f80f",
+      "original.s": "074a3e8519defd7e3e5d24755624fe1d439030c38beb6e18e3b020bbe54736b7",
+      "final.rtl": "c4851867749021d9474e192a55ec553bf004d7b70c9bff0bdc985364c5f845f9"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 13,
+    "assembly_instructions": 18,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "13.3",
+    "compiler": "cm68kg1330",
+    "probe": "calls",
+    "sha256": {
+      "request.json": "3b1ee9e6812faa41dbe32513cc60e6113f15a70dd6342d0ed3dd8ba56c73f349",
+      "response.json.gz": "1ccd7b2bf205ee55fec856b681c3b9ee1a9fa9ebf6da49c7a00361ed6ee646f4",
+      "original.s": "8200eb2377796cd003a98f250d0307b6ac8b011d6af5615cbc074ec4ee35f75f",
+      "final.rtl": "6ebd65fd4f274933d982f1d7e415885720890e437ccbdc0077ebdf36fa3c4a1b"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 35,
+    "assembly_instructions": 35,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "13.3",
+    "compiler": "cm68kg1330",
+    "probe": "control",
+    "sha256": {
+      "request.json": "f0f563157730b15700705e7cb3d8055ba5600747f61379687166f959d00a3718",
+      "response.json.gz": "0089c46b0a1f73a26706ed7e211dd149d442eaafe5b14cd2bb2caa7758f93a6d",
+      "original.s": "793df47212d0b427631cb699eeb507d8c3681021735b8f665094b01e79c30b7b",
+      "final.rtl": "1ed803be5e2e1f4a9ed80fadeb1a7fd059b44b80a2436d089a0277c576b7e779"
+    },
+    "functions": 2,
+    "rejected": {},
+    "mapped_instructions": 44,
+    "assembly_instructions": 44,
+    "multi_instruction_groups": 3
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "address: GOT effects, live result, restored A5, free scratch"
+    ],
+    "profile": "production",
+    "version": "13.3",
+    "compiler": "cm68kg1330",
+    "probe": "memory",
+    "sha256": {
+      "request.json": "8e59720c70b4777a288d9c6be76c4ffa89ee14392df248935f7891eea91ab88c",
+      "response.json.gz": "a0a4bff85de7dd3424bb127f2e8a3dac1267326692bf3cb5cc57daebc446a879",
+      "original.s": "bf81d3a854633a07ccf085f3f1e2c9d717ecd802fa2085b357eaa575165d329e",
+      "final.rtl": "d971d66684314638e22fbf3306f022089b4173ffe41bde961dd042012e6a5400"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 21,
+    "assembly_instructions": 25,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "opaque/abnormal: exact rejection and no hints"
+    ],
+    "profile": "production",
+    "version": "13.3",
+    "compiler": "cm68kg1330",
+    "probe": "opaque",
+    "sha256": {
+      "request.json": "9b7fb8193eaa981ef9aa12d2fcab42d4e31a8521fbd2ff5aab3510a68a679714",
+      "response.json.gz": "afc3edb4e2670807ea4a462d1b993ed3ea02d1a279ff076b5a5881a62641ba8d",
+      "original.s": "11e80a5c8effae2c8939a48548b76e6b27be6aec50eec68bf8c109f3c7978f7d",
+      "final.rtl": "07373c68534fdc3e46679fdbec1fa3550ffd52d22d3bdb61202837de6169c4d7"
+    },
+    "functions": 0,
+    "rejected": {
+      "opaque": "abnormal-or-asm-function",
+      "abnormal": "abnormal-or-asm-function"
+    },
+    "mapped_instructions": 0,
+    "assembly_instructions": 9,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "probe: branch edges/liveness, return exits, verified CMP+JLE group"
+    ],
+    "profile": "production",
+    "version": "13.3",
+    "compiler": "cm68kg1330",
+    "probe": "smoke",
+    "sha256": {
+      "request.json": "fbb7bcf713d23568a76e4966aa5cbf876b0e97bde64db84e8f13608d0e64cf9d",
+      "response.json.gz": "820a4e161bf6e2de17bb352b297b221a563f1654cd9869bd6663cff456328efc",
+      "original.s": "8ff9d1a63d051e7955852f6382021afc8f01a569de235e7212984ad01bc035e6",
+      "final.rtl": "e641433c379d936c167f91e37e26b1e91fa749a30368befb44e5ab9262818829"
+    },
+    "functions": 1,
+    "rejected": {},
+    "mapped_instructions": 11,
+    "assembly_instructions": 11,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "13.3",
+    "compiler": "cm68kg1330",
+    "probe": "values",
+    "sha256": {
+      "request.json": "fbd982d6c90eb1e19fb26678c999648a083570d8d06ce7051e83117106598d93",
+      "response.json.gz": "db218ce7468e2534153bf83c8cd99d7b69ad5f498bebb072f7070faa25200a9e",
+      "original.s": "bc8b600a544851f993f18cbc637c390727f674c7ddbcea73ea045d2f090e614c",
+      "final.rtl": "c4851867749021d9474e192a55ec553bf004d7b70c9bff0bdc985364c5f845f9"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 13,
+    "assembly_instructions": 18,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "13.4",
+    "compiler": "cm68kg1340",
+    "probe": "calls",
+    "sha256": {
+      "request.json": "3b1ee9e6812faa41dbe32513cc60e6113f15a70dd6342d0ed3dd8ba56c73f349",
+      "response.json.gz": "97b37ceee343e40ee5db7c4633a321deb6b299094af21ee60583f93534c8bf8b",
+      "original.s": "6d475d11d86bc9ca8d5489c2d87d4647909f4605eb657b15e950bf7a4b477585",
+      "final.rtl": "5b1505eead8d699aa7cf01a62ab9172bf868b8ea39b6cc036dcdaf9e0e267885"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 35,
+    "assembly_instructions": 35,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "13.4",
+    "compiler": "cm68kg1340",
+    "probe": "control",
+    "sha256": {
+      "request.json": "f0f563157730b15700705e7cb3d8055ba5600747f61379687166f959d00a3718",
+      "response.json.gz": "68bbc73551d482cbde85aeb61f3fce3671d237bf7c57736821940c9645c5cea3",
+      "original.s": "69abd6bb34cb5473467c66f13b9a9ce6ead412011a62254fa41d2726c824e423",
+      "final.rtl": "b3d1f39db49866997e9cac01c0d1251b5120111955b7d4a8ec06fafa9546e152"
+    },
+    "functions": 2,
+    "rejected": {},
+    "mapped_instructions": 44,
+    "assembly_instructions": 44,
+    "multi_instruction_groups": 3
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "address: GOT effects, live result, restored A5, free scratch"
+    ],
+    "profile": "production",
+    "version": "13.4",
+    "compiler": "cm68kg1340",
+    "probe": "memory",
+    "sha256": {
+      "request.json": "8e59720c70b4777a288d9c6be76c4ffa89ee14392df248935f7891eea91ab88c",
+      "response.json.gz": "6c9f6effcb70bda728bfb1d93383a0ef5d84967e947961e9f9f687035f71a1ca",
+      "original.s": "702b75afb0ca26380de880718af8cc20f17d15c94bb1003e502971cf7d398e2a",
+      "final.rtl": "1d44c27550bcfc958e161f882a4cf63059059b2a52969dadeb29502ab442fb50"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 21,
+    "assembly_instructions": 25,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "opaque/abnormal: exact rejection and no hints"
+    ],
+    "profile": "production",
+    "version": "13.4",
+    "compiler": "cm68kg1340",
+    "probe": "opaque",
+    "sha256": {
+      "request.json": "9b7fb8193eaa981ef9aa12d2fcab42d4e31a8521fbd2ff5aab3510a68a679714",
+      "response.json.gz": "e6695d2d293303cb5386ca56ce4bdae33600791bbfaf2f26be2b126045c6051a",
+      "original.s": "2336dc7e8d269192edf72f7886f2109b4d00115dcd4d63a9844d6af6fc0d65c5",
+      "final.rtl": "1c733b261cc3313208a8b50e038bf8af433854ce90c7cea8861ed932fa3ae4a0"
+    },
+    "functions": 0,
+    "rejected": {
+      "opaque": "abnormal-or-asm-function",
+      "abnormal": "abnormal-or-asm-function"
+    },
+    "mapped_instructions": 0,
+    "assembly_instructions": 9,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "probe: branch edges/liveness, return exits, verified CMP+JLE group"
+    ],
+    "profile": "production",
+    "version": "13.4",
+    "compiler": "cm68kg1340",
+    "probe": "smoke",
+    "sha256": {
+      "request.json": "fbb7bcf713d23568a76e4966aa5cbf876b0e97bde64db84e8f13608d0e64cf9d",
+      "response.json.gz": "32f527590cdfb5a1f13f558c73ea058a09b619e0519cd16001c67409bd42ba81",
+      "original.s": "261cf12d30514fa3aea7966c36279eea976efde3afa8a79c1c28489e2369063a",
+      "final.rtl": "94b41bc2ccff9fd406aa8917969bae2299110d1ca752fbcb42ccb82cad647715"
+    },
+    "functions": 1,
+    "rejected": {},
+    "mapped_instructions": 11,
+    "assembly_instructions": 11,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "13.4",
+    "compiler": "cm68kg1340",
+    "probe": "values",
+    "sha256": {
+      "request.json": "fbd982d6c90eb1e19fb26678c999648a083570d8d06ce7051e83117106598d93",
+      "response.json.gz": "f81b8a99085bdaa81d060223f87996de3c5b80adee3314d46ea583bb44f779cf",
+      "original.s": "d80c6e5bde343b294d15e2a98471490468c1e75dfbe55ab8dbf3c1a79a6bd928",
+      "final.rtl": "c4851867749021d9474e192a55ec553bf004d7b70c9bff0bdc985364c5f845f9"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 13,
+    "assembly_instructions": 18,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "14.1",
+    "compiler": "cm68kg1410",
+    "probe": "calls",
+    "sha256": {
+      "request.json": "3b1ee9e6812faa41dbe32513cc60e6113f15a70dd6342d0ed3dd8ba56c73f349",
+      "response.json.gz": "0a8fb4acc16255d6e9327ebca99a2548cfbd1adcded05351ae10b47af3212104",
+      "original.s": "3365f70be2a3cc76cb455e4adb5b52b9245b71c79a3a7072d6f475210c1f9d3f",
+      "final.rtl": "c62eb65d6d6a96dd2c4441f81d136863f4b75b6b6b0ea034f60342074c5aa72f"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 35,
+    "assembly_instructions": 35,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "14.1",
+    "compiler": "cm68kg1410",
+    "probe": "control",
+    "sha256": {
+      "request.json": "f0f563157730b15700705e7cb3d8055ba5600747f61379687166f959d00a3718",
+      "response.json.gz": "66d41e039621cd927bc102e2498ae5e5a93d104f6bf5ec376275e414dfeb0a2f",
+      "original.s": "a035cd20efe0883717bdfe68b95b82eb4e3d7d4ba5edbd765441aaae5ebd4357",
+      "final.rtl": "7445e5de2d696f8ec516539c997e9ab4822211d7a74f90664de5e89aec6f3202"
+    },
+    "functions": 2,
+    "rejected": {},
+    "mapped_instructions": 44,
+    "assembly_instructions": 44,
+    "multi_instruction_groups": 3
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "address: GOT effects, live result, restored A5, free scratch"
+    ],
+    "profile": "production",
+    "version": "14.1",
+    "compiler": "cm68kg1410",
+    "probe": "memory",
+    "sha256": {
+      "request.json": "8e59720c70b4777a288d9c6be76c4ffa89ee14392df248935f7891eea91ab88c",
+      "response.json.gz": "6c0da3350f2ff6dd7cd684d1ca928a6c4fa50156445a516c3f2a243459cc1b56",
+      "original.s": "c9e72de7f741f3b8ca4299c2da1492fa2b3eab48945d7d0b6bd02f0ceadd7bc7",
+      "final.rtl": "7675d658ccbff66e3f0899e38007d6dfe0f8429ac450e8675822d7c2b5fc24a4"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 21,
+    "assembly_instructions": 25,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "opaque/abnormal: exact rejection and no hints"
+    ],
+    "profile": "production",
+    "version": "14.1",
+    "compiler": "cm68kg1410",
+    "probe": "opaque",
+    "sha256": {
+      "request.json": "9b7fb8193eaa981ef9aa12d2fcab42d4e31a8521fbd2ff5aab3510a68a679714",
+      "response.json.gz": "fbe0349d06ee23066b32e93ceb4a450d3c5e95a91c800921ae3c8354499a8f91",
+      "original.s": "eadd5c37bee9878dad2a41afb46695432eb135f9a754c2cc8c2cfa4f4b1e829e",
+      "final.rtl": "0d1bf60d57998a3eeeb252b6eb00f1a389ffba7bf0495799b8afd42f2eb5f2fe"
+    },
+    "functions": 0,
+    "rejected": {
+      "opaque": "abnormal-or-asm-function",
+      "abnormal": "abnormal-or-asm-function"
+    },
+    "mapped_instructions": 0,
+    "assembly_instructions": 9,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "probe: branch edges/liveness, return exits, verified CMP+JLE group"
+    ],
+    "profile": "production",
+    "version": "14.1",
+    "compiler": "cm68kg1410",
+    "probe": "smoke",
+    "sha256": {
+      "request.json": "fbb7bcf713d23568a76e4966aa5cbf876b0e97bde64db84e8f13608d0e64cf9d",
+      "response.json.gz": "02caa6a06111beb454370795c06685dae8d53b398d6a7900954bcd07868bff5a",
+      "original.s": "24859db93ebabc2f18af5343e29307c0759d44418887367ba43b555423c731a8",
+      "final.rtl": "878a807174fdeffa8458154709f22e679f3fd00c48137dcf643f1423adf7451c"
+    },
+    "functions": 1,
+    "rejected": {},
+    "mapped_instructions": 11,
+    "assembly_instructions": 11,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "14.1",
+    "compiler": "cm68kg1410",
+    "probe": "values",
+    "sha256": {
+      "request.json": "fbd982d6c90eb1e19fb26678c999648a083570d8d06ce7051e83117106598d93",
+      "response.json.gz": "3b578e2d11b165bac39c8e40f16a81219f90575e25940e479fdcac51e970b438",
+      "original.s": "da0647f6c1e6c4a9d2c85c18da270252601b3399b4da7c0c0b972562897719f6",
+      "final.rtl": "4b1c584809fb7397a36704658a4a541b7972ecbd12ce20d890a9432ec77bf4f5"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 13,
+    "assembly_instructions": 18,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "14.2",
+    "compiler": "cm68kg1420",
+    "probe": "calls",
+    "sha256": {
+      "request.json": "3b1ee9e6812faa41dbe32513cc60e6113f15a70dd6342d0ed3dd8ba56c73f349",
+      "response.json.gz": "81080d7bbd18778ed12da717c59d2d661ea779d68e1d6919a7be21c72562362c",
+      "original.s": "12da67d4e2b17bc310f522ab0371940b3b83d0a82171b602624ca163b4e79fb0",
+      "final.rtl": "388602ddaf7ff896b9c1e2709f66c14ef97c81f420f0a538caea2662cfa288b2"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 35,
+    "assembly_instructions": 35,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "14.2",
+    "compiler": "cm68kg1420",
+    "probe": "control",
+    "sha256": {
+      "request.json": "f0f563157730b15700705e7cb3d8055ba5600747f61379687166f959d00a3718",
+      "response.json.gz": "1c5793ac1c4cbd2a011fe8f891432ef82bb47535c98d55edce4dc6b3d42135fc",
+      "original.s": "793ec09638bc04a310ee468a31d4c67dc151ecd5c11128fcddfe9eb55b85b575",
+      "final.rtl": "a48132e6a0a20c6ea4dc49aec6746cf86479f98b50812a66a1932e1a2d3ce220"
+    },
+    "functions": 2,
+    "rejected": {},
+    "mapped_instructions": 44,
+    "assembly_instructions": 44,
+    "multi_instruction_groups": 3
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "address: GOT effects, live result, restored A5, free scratch"
+    ],
+    "profile": "production",
+    "version": "14.2",
+    "compiler": "cm68kg1420",
+    "probe": "memory",
+    "sha256": {
+      "request.json": "8e59720c70b4777a288d9c6be76c4ffa89ee14392df248935f7891eea91ab88c",
+      "response.json.gz": "145c02469bec67de8014f68347ddc990e284ed63dc91b6be03f8fe3f1da0b653",
+      "original.s": "d1e19f206382e968d70efc642df668f7735f9e204da190eba3547379d4d092a4",
+      "final.rtl": "617943c6c04facb765ec06cbcd16e462ef28a153485ab0e0c9e74d96c783ed16"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 21,
+    "assembly_instructions": 25,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "opaque/abnormal: exact rejection and no hints"
+    ],
+    "profile": "production",
+    "version": "14.2",
+    "compiler": "cm68kg1420",
+    "probe": "opaque",
+    "sha256": {
+      "request.json": "9b7fb8193eaa981ef9aa12d2fcab42d4e31a8521fbd2ff5aab3510a68a679714",
+      "response.json.gz": "92543817a38c62dcbb6cfad06668024d0957e3725fd885d70f5ded33dee75488",
+      "original.s": "db2ad2851d58b96b58515501417d68a1575d48d581eec2c6f2b9af52e5dc8093",
+      "final.rtl": "b87f17bcfbab042695e02329e33e36fd75e13f2d323df0df6c69788d314a949d"
+    },
+    "functions": 0,
+    "rejected": {
+      "opaque": "abnormal-or-asm-function",
+      "abnormal": "abnormal-or-asm-function"
+    },
+    "mapped_instructions": 0,
+    "assembly_instructions": 9,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "probe: branch edges/liveness, return exits, verified CMP+JLE group"
+    ],
+    "profile": "production",
+    "version": "14.2",
+    "compiler": "cm68kg1420",
+    "probe": "smoke",
+    "sha256": {
+      "request.json": "fbb7bcf713d23568a76e4966aa5cbf876b0e97bde64db84e8f13608d0e64cf9d",
+      "response.json.gz": "af950a4f337d71c6f7e9100c902b91667009fa93aae02133b0cb57133609c327",
+      "original.s": "76800d1819ce46e888bd6470ae5b24ad3684fb9820a9bfe8a8c9a3dd743bc03a",
+      "final.rtl": "89e4fd0bcc7a4487ad4b7a1fd802dc05439e5cf76a9a47f40d218c1c8acb11bb"
+    },
+    "functions": 1,
+    "rejected": {},
+    "mapped_instructions": 11,
+    "assembly_instructions": 11,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "14.2",
+    "compiler": "cm68kg1420",
+    "probe": "values",
+    "sha256": {
+      "request.json": "fbd982d6c90eb1e19fb26678c999648a083570d8d06ce7051e83117106598d93",
+      "response.json.gz": "866e9d6e1f6926722728bbe4509571c3804d091253e839b5ff4ccc0b6c2e6c73",
+      "original.s": "724cff8802d761df11f17c96ba580f30904493bb35b383b9e478a138f73895ca",
+      "final.rtl": "4b1c584809fb7397a36704658a4a541b7972ecbd12ce20d890a9432ec77bf4f5"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 13,
+    "assembly_instructions": 18,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "14.3",
+    "compiler": "cm68kg1430",
+    "probe": "calls",
+    "sha256": {
+      "request.json": "3b1ee9e6812faa41dbe32513cc60e6113f15a70dd6342d0ed3dd8ba56c73f349",
+      "response.json.gz": "f5bbc729560e5115bc487bc2f543eb5fbac119088095ea6e458a55fe620f2036",
+      "original.s": "e5a7cd60cde2fdb83dd6a879aa9f8d11e5714b69536f1473f1e7992bf04e40cb",
+      "final.rtl": "ab7d99117136e37854df537e34da3a9b8595c9b7c8e5b1feaa5283475f9f15c2"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 35,
+    "assembly_instructions": 35,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "14.3",
+    "compiler": "cm68kg1430",
+    "probe": "control",
+    "sha256": {
+      "request.json": "f0f563157730b15700705e7cb3d8055ba5600747f61379687166f959d00a3718",
+      "response.json.gz": "cc74b2814d721fde64a9b7297d7257d4e22ff0a8b6b0e3009ef385dea72b389f",
+      "original.s": "6fad7bd308c6c30af113f7ad62332c1edbfed8441527e0b9cc5e309530a8cb67",
+      "final.rtl": "862e4e3562492e0703fee5672b0cab80706b5f239647b0720875fa1dd945f988"
+    },
+    "functions": 2,
+    "rejected": {},
+    "mapped_instructions": 44,
+    "assembly_instructions": 44,
+    "multi_instruction_groups": 3
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "address: GOT effects, live result, restored A5, free scratch"
+    ],
+    "profile": "production",
+    "version": "14.3",
+    "compiler": "cm68kg1430",
+    "probe": "memory",
+    "sha256": {
+      "request.json": "8e59720c70b4777a288d9c6be76c4ffa89ee14392df248935f7891eea91ab88c",
+      "response.json.gz": "cc649a0dcbbffdee0eaebfc267739df612bd851495ea571bfbcffad05a01701f",
+      "original.s": "842af65ace0f5f85c226347e7460276916677132e5a33472997e2c891c906d28",
+      "final.rtl": "5ee5b623979706b785d5a4f8ec36364e060330dcced836543fed513b2512df98"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 21,
+    "assembly_instructions": 25,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "opaque/abnormal: exact rejection and no hints"
+    ],
+    "profile": "production",
+    "version": "14.3",
+    "compiler": "cm68kg1430",
+    "probe": "opaque",
+    "sha256": {
+      "request.json": "9b7fb8193eaa981ef9aa12d2fcab42d4e31a8521fbd2ff5aab3510a68a679714",
+      "response.json.gz": "1af5cbbf89b2e42971a91e24fc8c0fda19471a1222a6e0140f866613816bb179",
+      "original.s": "192ab9f2edab3934241f2bffa67098dddc78a8c07f955413770dc635b3769687",
+      "final.rtl": "36dbb18e4a7f22d02e72620653cab5729eef18642bf004c3ab969e6e0634e42f"
+    },
+    "functions": 0,
+    "rejected": {
+      "opaque": "abnormal-or-asm-function",
+      "abnormal": "abnormal-or-asm-function"
+    },
+    "mapped_instructions": 0,
+    "assembly_instructions": 9,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "probe: branch edges/liveness, return exits, verified CMP+JLE group"
+    ],
+    "profile": "production",
+    "version": "14.3",
+    "compiler": "cm68kg1430",
+    "probe": "smoke",
+    "sha256": {
+      "request.json": "fbb7bcf713d23568a76e4966aa5cbf876b0e97bde64db84e8f13608d0e64cf9d",
+      "response.json.gz": "880c50c0db4a0d0086666cb937671bac3965a14bc1291270a60d5aaf75d955f9",
+      "original.s": "ae49dd4e6579aa263afd4c9ab10635d13fa487eddc3ebd8a77aa9f49dd23c389",
+      "final.rtl": "7ca943b3ab97be12a00183ad74ccc13e71ce2dcd1473875908b763d1093fc313"
+    },
+    "functions": 1,
+    "rejected": {},
+    "mapped_instructions": 11,
+    "assembly_instructions": 11,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "14.3",
+    "compiler": "cm68kg1430",
+    "probe": "values",
+    "sha256": {
+      "request.json": "fbd982d6c90eb1e19fb26678c999648a083570d8d06ce7051e83117106598d93",
+      "response.json.gz": "93f0e555a80dcc632af94515968105e48073ab3b212e5666130519ba0e622b00",
+      "original.s": "5ef7d6cb9625e48cdb34f2ded4a1d78f3993e5f118d1e9932566ef32886fe2a3",
+      "final.rtl": "4b1c584809fb7397a36704658a4a541b7972ecbd12ce20d890a9432ec77bf4f5"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 13,
+    "assembly_instructions": 18,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "14.4",
+    "compiler": "cm68kg1440",
+    "probe": "calls",
+    "sha256": {
+      "request.json": "3b1ee9e6812faa41dbe32513cc60e6113f15a70dd6342d0ed3dd8ba56c73f349",
+      "response.json.gz": "624854de8e5899ba60d138fcc1a0acfa145f5417144b6a745f34b2b750ab8556",
+      "original.s": "907a0b5a8dd81ed03cbcd57d1ff2efc68d9663df6ac68510341d0c8185b6f671",
+      "final.rtl": "cea171107b4fdee015d4bd6e6d3d76ab31cc9d6996d0de475dbc323f45ec4af0"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 35,
+    "assembly_instructions": 35,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "14.4",
+    "compiler": "cm68kg1440",
+    "probe": "control",
+    "sha256": {
+      "request.json": "f0f563157730b15700705e7cb3d8055ba5600747f61379687166f959d00a3718",
+      "response.json.gz": "e5052a7255ad04e58cf7469bab1f597ebba08adc1db139cf8b607cca61f7376d",
+      "original.s": "8cfeecf821c95ebf730991cae3ef3cf9766a97c7157f75c9baa518e0b5b7010b",
+      "final.rtl": "e8756838a37250dbb2ddf1046ba916b308504c210950f650e9815996b1ba3081"
+    },
+    "functions": 2,
+    "rejected": {},
+    "mapped_instructions": 44,
+    "assembly_instructions": 44,
+    "multi_instruction_groups": 3
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "address: GOT effects, live result, restored A5, free scratch"
+    ],
+    "profile": "production",
+    "version": "14.4",
+    "compiler": "cm68kg1440",
+    "probe": "memory",
+    "sha256": {
+      "request.json": "8e59720c70b4777a288d9c6be76c4ffa89ee14392df248935f7891eea91ab88c",
+      "response.json.gz": "677073936025c22281315ecaba264c766a1a2cf4e7a43e20bd54fd266238d6ed",
+      "original.s": "63d71c4466802c0ab0ae9d6dcb4ca68be95af63b95243eeecca591fff101d5ac",
+      "final.rtl": "2e5ecfd23a0b3b0beeae3e97b1dae1d53349e9c4404578e552721184d328968e"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 21,
+    "assembly_instructions": 25,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "opaque/abnormal: exact rejection and no hints"
+    ],
+    "profile": "production",
+    "version": "14.4",
+    "compiler": "cm68kg1440",
+    "probe": "opaque",
+    "sha256": {
+      "request.json": "9b7fb8193eaa981ef9aa12d2fcab42d4e31a8521fbd2ff5aab3510a68a679714",
+      "response.json.gz": "ba62167b4a059b77ef642dea0a2b2ccf1654b39a7c58c123699532d27403772c",
+      "original.s": "b91157cbf5d8e07aa0c03a5590e9019c3d9d6ee454bda844b417852bfe18f6ed",
+      "final.rtl": "ae7ab91e44111d1548732640449a2788817962b9fcf31a3b79bdf3aed678dd90"
+    },
+    "functions": 0,
+    "rejected": {
+      "opaque": "abnormal-or-asm-function",
+      "abnormal": "abnormal-or-asm-function"
+    },
+    "mapped_instructions": 0,
+    "assembly_instructions": 9,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "probe: branch edges/liveness, return exits, verified CMP+JLE group"
+    ],
+    "profile": "production",
+    "version": "14.4",
+    "compiler": "cm68kg1440",
+    "probe": "smoke",
+    "sha256": {
+      "request.json": "fbb7bcf713d23568a76e4966aa5cbf876b0e97bde64db84e8f13608d0e64cf9d",
+      "response.json.gz": "09d6e4491de1f1f8ddc7d4832d7cdca328ad7a9fedc9f8b3ed4ecb912ed0c35b",
+      "original.s": "afea3fa42f4156f620835c70ce33e12806fa1af4f03e76c20dc1b5a9e170a26a",
+      "final.rtl": "12ff0a88fa25e373af8101dbb23d13a03f13fbf01eb4e8a67c1b864b2be5c9d6"
+    },
+    "functions": 1,
+    "rejected": {},
+    "mapped_instructions": 11,
+    "assembly_instructions": 11,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "14.4",
+    "compiler": "cm68kg1440",
+    "probe": "values",
+    "sha256": {
+      "request.json": "fbd982d6c90eb1e19fb26678c999648a083570d8d06ce7051e83117106598d93",
+      "response.json.gz": "013509d316e2a18d480f057667a4cbcba3ea03300a4fdf6479b31a60bb2f4ddd",
+      "original.s": "325873531a6d5134ade6edf63378d891aab3cd4e218aabeff6316a6d3a830b53",
+      "final.rtl": "4b1c584809fb7397a36704658a4a541b7972ecbd12ce20d890a9432ec77bf4f5"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 13,
+    "assembly_instructions": 18,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "15.1",
+    "compiler": "cm68kg1510",
+    "probe": "calls",
+    "sha256": {
+      "request.json": "3b1ee9e6812faa41dbe32513cc60e6113f15a70dd6342d0ed3dd8ba56c73f349",
+      "response.json.gz": "37bc1be045957ba9f5a1c52838b8e74edce50279d0d8994083076667e4e98a6e",
+      "original.s": "5ca895af10ed3723a12446ba39b88da986b8624df7950918d2e594a2f168c86a",
+      "final.rtl": "db99757b8f481e99bc39f548972eb1395a2a785fc76b589fe86c4dcaa7b205f2"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 29,
+    "assembly_instructions": 29,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "15.1",
+    "compiler": "cm68kg1510",
+    "probe": "control",
+    "sha256": {
+      "request.json": "f0f563157730b15700705e7cb3d8055ba5600747f61379687166f959d00a3718",
+      "response.json.gz": "fc36d5c1283632b4a94a5b49049a97c0ee062c1c8c9fce7377aa76d431062bbc",
+      "original.s": "ecf3b9a4a3caae16346dedd6b534149d2766bda3523a5e302cd4c5eaab3f3450",
+      "final.rtl": "568ab56008eb8a2df743126cb946b18ed1a4d90cfac7a1a98c65e167f0ba27c9"
+    },
+    "functions": 2,
+    "rejected": {},
+    "mapped_instructions": 42,
+    "assembly_instructions": 42,
+    "multi_instruction_groups": 3
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "address: GOT effects, live result, restored A5, free scratch"
+    ],
+    "profile": "production",
+    "version": "15.1",
+    "compiler": "cm68kg1510",
+    "probe": "memory",
+    "sha256": {
+      "request.json": "8e59720c70b4777a288d9c6be76c4ffa89ee14392df248935f7891eea91ab88c",
+      "response.json.gz": "ebb926530555e1a88503d8e78e9b673e896e2d86448f3b394fac0b5f1eace920",
+      "original.s": "d11b8c5a940ccf236c6c78813d7fb9d8c8d4c4b8934051c760f839ce2f4c4e35",
+      "final.rtl": "3040eda780fc47b5c762f5828862660a9ca20a0324c4bfd6d4a8be28328bbbf4"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 24,
+    "assembly_instructions": 24,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "opaque/abnormal: exact rejection and no hints"
+    ],
+    "profile": "production",
+    "version": "15.1",
+    "compiler": "cm68kg1510",
+    "probe": "opaque",
+    "sha256": {
+      "request.json": "9b7fb8193eaa981ef9aa12d2fcab42d4e31a8521fbd2ff5aab3510a68a679714",
+      "response.json.gz": "5f8ffac2d71748b173031862fa4e091987bf5ca5baae1845a21912e5272caa8c",
+      "original.s": "0784c5ce6872adfb878e10d35fc9788dc87f8c72e16a8a3356a550b744282a8b",
+      "final.rtl": "d318db490c8a64a49e4b6935d66d7a4785ee2f9c01e5a54b5d25c6de9574c8e2"
+    },
+    "functions": 0,
+    "rejected": {
+      "opaque": "abnormal-or-asm-function",
+      "abnormal": "abnormal-or-asm-function"
+    },
+    "mapped_instructions": 0,
+    "assembly_instructions": 9,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "probe: branch edges/liveness, return exits, verified CMP+JLE group"
+    ],
+    "profile": "production",
+    "version": "15.1",
+    "compiler": "cm68kg1510",
+    "probe": "smoke",
+    "sha256": {
+      "request.json": "fbb7bcf713d23568a76e4966aa5cbf876b0e97bde64db84e8f13608d0e64cf9d",
+      "response.json.gz": "3a3e42fe02d1dc5e5990b50357ac40d6c437f8f2339c9112ed55caea35dde14e",
+      "original.s": "88d59691b28abb851ac85a04c218105874b40d6dfecbd35598ddbb04cba64e8e",
+      "final.rtl": "977916872f81995b586e5acdc15e1a9528acbfbcf9d5dd881146cd193b9dc9b8"
+    },
+    "functions": 1,
+    "rejected": {},
+    "mapped_instructions": 11,
+    "assembly_instructions": 11,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "15.1",
+    "compiler": "cm68kg1510",
+    "probe": "values",
+    "sha256": {
+      "request.json": "fbd982d6c90eb1e19fb26678c999648a083570d8d06ce7051e83117106598d93",
+      "response.json.gz": "fabf78f02b26666725961f8bb8166e29c7dd6f372be91d2524f70d2f191f4d3b",
+      "original.s": "397f80bc6f47e873d68d6e179ad198313988fd3388a009b9b419e2a312fbf184",
+      "final.rtl": "66afda1675eae8a61f313a141d23a52ba541553b4b99b05e7a6d237ec3106353"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 13,
+    "assembly_instructions": 18,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "15.2",
+    "compiler": "cm68kg1520",
+    "probe": "calls",
+    "sha256": {
+      "request.json": "3b1ee9e6812faa41dbe32513cc60e6113f15a70dd6342d0ed3dd8ba56c73f349",
+      "response.json.gz": "3d849dc167852545108aa73e6e32209caf3ca591270a3a71c1ffc6c1a09891e4",
+      "original.s": "2547e8270029b63e059e052aacf7832b6129b471d7a5e700ae4e8e024bed8b0a",
+      "final.rtl": "ebb8efdcff3bd3ecab9121d1508f59cbd0225ab2ed86b1e97a76b3d162b0430d"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 29,
+    "assembly_instructions": 29,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "15.2",
+    "compiler": "cm68kg1520",
+    "probe": "control",
+    "sha256": {
+      "request.json": "f0f563157730b15700705e7cb3d8055ba5600747f61379687166f959d00a3718",
+      "response.json.gz": "fba16188de92e7951dfc69f2b0b99f0117e5088fbeed46d3dc20e4f4c2f4e79d",
+      "original.s": "5f0f00b15819e870be40ccfaf7b1a7ffca1e60b84df0c931895e4ea795de753d",
+      "final.rtl": "51c0cafb9cfe1b7d885fc8d77f91f49554aaf8fd136212d82854efa1f370a111"
+    },
+    "functions": 2,
+    "rejected": {},
+    "mapped_instructions": 42,
+    "assembly_instructions": 42,
+    "multi_instruction_groups": 3
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "address: GOT effects, live result, restored A5, free scratch"
+    ],
+    "profile": "production",
+    "version": "15.2",
+    "compiler": "cm68kg1520",
+    "probe": "memory",
+    "sha256": {
+      "request.json": "8e59720c70b4777a288d9c6be76c4ffa89ee14392df248935f7891eea91ab88c",
+      "response.json.gz": "8a27a129dafd2928fd4f4bd2d31602f5c504d39af8cb757e95aed3ec8962c433",
+      "original.s": "f26f6c72f773a1866bba032498d6ef3c08d023e2a9fdaa00ef300e924515cf34",
+      "final.rtl": "cb4a73ab06203e319534e360690f3bd2df4ea8fbdfbf9f43a4c34d452d880ec1"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 24,
+    "assembly_instructions": 24,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "opaque/abnormal: exact rejection and no hints"
+    ],
+    "profile": "production",
+    "version": "15.2",
+    "compiler": "cm68kg1520",
+    "probe": "opaque",
+    "sha256": {
+      "request.json": "9b7fb8193eaa981ef9aa12d2fcab42d4e31a8521fbd2ff5aab3510a68a679714",
+      "response.json.gz": "1dc88420465267ea10e3246a8f212197c8059804a96b929455d9a1e9c1505aa3",
+      "original.s": "7ff58195e29f31cf51abb1f4545bdf1537d20fae046f53ef7c3c6a2956986f69",
+      "final.rtl": "b745339f6b7e0bad7d38f6927861b5dd4ff138cb22342cfab540ab373438cdc3"
+    },
+    "functions": 0,
+    "rejected": {
+      "opaque": "abnormal-or-asm-function",
+      "abnormal": "abnormal-or-asm-function"
+    },
+    "mapped_instructions": 0,
+    "assembly_instructions": 9,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "probe: branch edges/liveness, return exits, verified CMP+JLE group"
+    ],
+    "profile": "production",
+    "version": "15.2",
+    "compiler": "cm68kg1520",
+    "probe": "smoke",
+    "sha256": {
+      "request.json": "fbb7bcf713d23568a76e4966aa5cbf876b0e97bde64db84e8f13608d0e64cf9d",
+      "response.json.gz": "46de44c6d3ed28f502a47b31856280b6603d1855041c41aeaff76ada12b69356",
+      "original.s": "87780e5622cd64ce61aed739e0f8bd888feaa3d845e6481f8019154e5bdb7a83",
+      "final.rtl": "2a2a7c59ef9c00f4d23db77e32feb3051b7e2ee8cc964e48b985af3c3790a225"
+    },
+    "functions": 1,
+    "rejected": {},
+    "mapped_instructions": 11,
+    "assembly_instructions": 11,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "15.2",
+    "compiler": "cm68kg1520",
+    "probe": "values",
+    "sha256": {
+      "request.json": "fbd982d6c90eb1e19fb26678c999648a083570d8d06ce7051e83117106598d93",
+      "response.json.gz": "2f53c139632f0fb14a2cbbc997a9375b09028b41668793908347570c15844fba",
+      "original.s": "3522bef74888b6b55fcc109268c34acaf9586cdaf473f26b95da137850a2d2f8",
+      "final.rtl": "66afda1675eae8a61f313a141d23a52ba541553b4b99b05e7a6d237ec3106353"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 13,
+    "assembly_instructions": 18,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "15.3",
+    "compiler": "cm68kg1530",
+    "probe": "calls",
+    "sha256": {
+      "request.json": "3b1ee9e6812faa41dbe32513cc60e6113f15a70dd6342d0ed3dd8ba56c73f349",
+      "response.json.gz": "9ec0fad1f36b05f4308de4d822f3536fc62c5ab4f2eb1becd458e0fb178cc530",
+      "original.s": "9ab593a438c9c94790114b0c58bba3fa6a0b4a1057447cc84b0dd48c096554dd",
+      "final.rtl": "a230dcef629df2ed77bfeec480104323dcb6880e7a4c56ca37793433a8f2a3a9"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 29,
+    "assembly_instructions": 29,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "15.3",
+    "compiler": "cm68kg1530",
+    "probe": "control",
+    "sha256": {
+      "request.json": "f0f563157730b15700705e7cb3d8055ba5600747f61379687166f959d00a3718",
+      "response.json.gz": "ef38ebbe71405ab95bf086b7623b746dc0062d2806ba5fcfbf5844c073a260d9",
+      "original.s": "747bf1a7d00dd06786fc37192984115922886178c53ed202333c441762096ee2",
+      "final.rtl": "f79bb533958d660a987e7ab492c8197869323381f9e126687342876b9b826fac"
+    },
+    "functions": 2,
+    "rejected": {},
+    "mapped_instructions": 42,
+    "assembly_instructions": 42,
+    "multi_instruction_groups": 3
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "address: GOT effects, live result, restored A5, free scratch"
+    ],
+    "profile": "production",
+    "version": "15.3",
+    "compiler": "cm68kg1530",
+    "probe": "memory",
+    "sha256": {
+      "request.json": "8e59720c70b4777a288d9c6be76c4ffa89ee14392df248935f7891eea91ab88c",
+      "response.json.gz": "d8cc5067e376d040a860226f77c225eefb89156fff6b8a2b46b0af9f9cde2b62",
+      "original.s": "fc88a4fc2243798550bd4aab92d0bad16cb4fc6a07e556975ceab1ce1357c85e",
+      "final.rtl": "a7fba074d3d234ce9e4b5bb257ef440e726877389be8a74078031c6b6ab36989"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 24,
+    "assembly_instructions": 24,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "opaque/abnormal: exact rejection and no hints"
+    ],
+    "profile": "production",
+    "version": "15.3",
+    "compiler": "cm68kg1530",
+    "probe": "opaque",
+    "sha256": {
+      "request.json": "9b7fb8193eaa981ef9aa12d2fcab42d4e31a8521fbd2ff5aab3510a68a679714",
+      "response.json.gz": "7636ec0c8eefa7060c378819ae9cfcd076f06415f18b7adcac14aa087006b9a8",
+      "original.s": "a2a4c3b8829ef37f92834c1120bace381a0a45caae3acb2fd4c4f1aa65d81d46",
+      "final.rtl": "a2a5a6ed20ed090fa1384942fe3906d38860c482396f45062f7b654a242c3608"
+    },
+    "functions": 0,
+    "rejected": {
+      "opaque": "abnormal-or-asm-function",
+      "abnormal": "abnormal-or-asm-function"
+    },
+    "mapped_instructions": 0,
+    "assembly_instructions": 9,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "probe: branch edges/liveness, return exits, verified CMP+JLE group"
+    ],
+    "profile": "production",
+    "version": "15.3",
+    "compiler": "cm68kg1530",
+    "probe": "smoke",
+    "sha256": {
+      "request.json": "fbb7bcf713d23568a76e4966aa5cbf876b0e97bde64db84e8f13608d0e64cf9d",
+      "response.json.gz": "5aa845a03c72c26fe2e06237ba77a8ee3b73e9183aca424cc2f4e1aac0876b96",
+      "original.s": "4d8c455223ddde33601fe2b107129f44b9a27479d6a2b96ea03f8d7b68585bdc",
+      "final.rtl": "34e632d1d6007cf1092e58229ae2fbd2f3cf5178d6543307764c4650577a1adc"
+    },
+    "functions": 1,
+    "rejected": {},
+    "mapped_instructions": 11,
+    "assembly_instructions": 11,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "15.3",
+    "compiler": "cm68kg1530",
+    "probe": "values",
+    "sha256": {
+      "request.json": "fbd982d6c90eb1e19fb26678c999648a083570d8d06ce7051e83117106598d93",
+      "response.json.gz": "0366678954030642f1f45be1e4b1293c2078485665d7d1ccf1f813040d07473c",
+      "original.s": "96c844d631868053f9a0fa0d65302abcf58c1d20a58ef320190943ac381e763c",
+      "final.rtl": "66afda1675eae8a61f313a141d23a52ba541553b4b99b05e7a6d237ec3106353"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 13,
+    "assembly_instructions": 18,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "16.1",
+    "compiler": "cm68kg1610",
+    "probe": "calls",
+    "sha256": {
+      "request.json": "3b1ee9e6812faa41dbe32513cc60e6113f15a70dd6342d0ed3dd8ba56c73f349",
+      "response.json.gz": "5b26e76c3c3ed15144c32075104ae7f35dd9af3703c3698888457474de5a22f2",
+      "original.s": "35acce72d5e3a7446a22a87a8e63e4a710daffc89778051103d2d4c5fa1a883b",
+      "final.rtl": "d731e1f4f1ef576558dd8495d6598b611974d7ab8662f0ef9a25555cc7cc6a30"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 29,
+    "assembly_instructions": 29,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "16.1",
+    "compiler": "cm68kg1610",
+    "probe": "control",
+    "sha256": {
+      "request.json": "f0f563157730b15700705e7cb3d8055ba5600747f61379687166f959d00a3718",
+      "response.json.gz": "09d6b20e8ce192e4904042ab08635f7d6acc549af4c84dacb103f5f7b24e8f50",
+      "original.s": "33f9f05290a3bbad3f73fa0fcb8ec03573d0f93871e8fbc09f919ead8778596d",
+      "final.rtl": "1d856b83ff53cadc1aae2677d24aafdfe06c0be84e792150ee4f80883191a5d7"
+    },
+    "functions": 2,
+    "rejected": {},
+    "mapped_instructions": 42,
+    "assembly_instructions": 42,
+    "multi_instruction_groups": 3
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "address: GOT effects, live result, restored A5, free scratch"
+    ],
+    "profile": "production",
+    "version": "16.1",
+    "compiler": "cm68kg1610",
+    "probe": "memory",
+    "sha256": {
+      "request.json": "8e59720c70b4777a288d9c6be76c4ffa89ee14392df248935f7891eea91ab88c",
+      "response.json.gz": "1e935fb5a54207f2563e80c98c4a0e9a86cdc5f47a17028ace7efa807e8d632a",
+      "original.s": "74b9d3a23e4ad6938bb52bb23eb17689c2e1aa700b91b31a2a41cc6891e3c9f4",
+      "final.rtl": "3c82e26a2b34212ffd07272d3c2d3a613bcfda6fce618feb227522029d2dedad"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 23,
+    "assembly_instructions": 23,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "opaque/abnormal: exact rejection and no hints"
+    ],
+    "profile": "production",
+    "version": "16.1",
+    "compiler": "cm68kg1610",
+    "probe": "opaque",
+    "sha256": {
+      "request.json": "9b7fb8193eaa981ef9aa12d2fcab42d4e31a8521fbd2ff5aab3510a68a679714",
+      "response.json.gz": "0aa688373f9567d5dadfc93e0b9f5f362976cbce02d9a3b7956a2a8c92d139d9",
+      "original.s": "a2ea517db0af95cea1a0735a5d3c8da88e751c97b620be124928ee6db8f4e718",
+      "final.rtl": "d23b1b592c6f5aea387cad9e57ccc6db8ee9d13a3e9d181fb4ff3db778ce9d4d"
+    },
+    "functions": 0,
+    "rejected": {
+      "opaque": "abnormal-or-asm-function",
+      "abnormal": "abnormal-or-asm-function"
+    },
+    "mapped_instructions": 0,
+    "assembly_instructions": 9,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "probe: branch edges/liveness, return exits, verified CMP+JLE group"
+    ],
+    "profile": "production",
+    "version": "16.1",
+    "compiler": "cm68kg1610",
+    "probe": "smoke",
+    "sha256": {
+      "request.json": "fbb7bcf713d23568a76e4966aa5cbf876b0e97bde64db84e8f13608d0e64cf9d",
+      "response.json.gz": "f63ebf4f6686499ef991c645c4bb3a998e2eeb58c1410ef4c955612642c7b3b4",
+      "original.s": "1d12b439171d40ec37e16059263d9de5e7a7c33319bade5ef4d6ef5eb2fd150e",
+      "final.rtl": "cf4797b003dc9581d7b87cf3e1531681cde17e95c465eb1069be6a13b01b6402"
+    },
+    "functions": 1,
+    "rejected": {},
+    "mapped_instructions": 11,
+    "assembly_instructions": 11,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "16.1",
+    "compiler": "cm68kg1610",
+    "probe": "values",
+    "sha256": {
+      "request.json": "fbd982d6c90eb1e19fb26678c999648a083570d8d06ce7051e83117106598d93",
+      "response.json.gz": "a9cd0cde876e05670959f633a731274592ca0cf70b2cf233a212d3d9e66d1bcb",
+      "original.s": "191fe7ff20735a41515434cb2359e6957f38c6dda2659f89032d601a72f5d359",
+      "final.rtl": "280c302659252b07e2c8a64b6d56eb9b30cbc27d7df3ecb2b5c91140d20dd3b7"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 13,
+    "assembly_instructions": 18,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "16.2",
+    "compiler": "cm68kg1620",
+    "probe": "calls",
+    "sha256": {
+      "request.json": "3b1ee9e6812faa41dbe32513cc60e6113f15a70dd6342d0ed3dd8ba56c73f349",
+      "response.json.gz": "8849e643f26fe1214f65dc6e86c7b18301c3c0ae3ec6a18aae6c3474c547ab8a",
+      "original.s": "cefbfabcf96460570077bbcada9da24bed56844da94fb44a685b796ecb95866c",
+      "final.rtl": "73ef784fe00e9159c8053a6b28f10b3d406da86ad762ee328141035469c89fd7"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 29,
+    "assembly_instructions": 29,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "16.2",
+    "compiler": "cm68kg1620",
+    "probe": "control",
+    "sha256": {
+      "request.json": "f0f563157730b15700705e7cb3d8055ba5600747f61379687166f959d00a3718",
+      "response.json.gz": "a309f6825b2fd7a4e64c141dd2c1113d9f32c84e07d6e77480388bf42b1c586c",
+      "original.s": "59d180bcff69ef88589805d31c8126401df9ebd3f0de43b2a4a4a80230d90ace",
+      "final.rtl": "92a2dddb41ea0352d0967f576ff71792cd49462d05c64e4ad78aa6ec280dd5d7"
+    },
+    "functions": 2,
+    "rejected": {},
+    "mapped_instructions": 42,
+    "assembly_instructions": 42,
+    "multi_instruction_groups": 3
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "address: GOT effects, live result, restored A5, free scratch"
+    ],
+    "profile": "production",
+    "version": "16.2",
+    "compiler": "cm68kg1620",
+    "probe": "memory",
+    "sha256": {
+      "request.json": "8e59720c70b4777a288d9c6be76c4ffa89ee14392df248935f7891eea91ab88c",
+      "response.json.gz": "ae42910c03d7165b5e8b19cf0bc3d50e62bc2ab2826c761b3abd4e81362488e5",
+      "original.s": "b2cd6e400c83bc70e9359c85c389e946eb3f28513a3fd59ab21e1f1d8c1b86ac",
+      "final.rtl": "aeae7eca3f602210acb0e8a70f58e0c4c558bd49b05674f82740028e4ae545d1"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 23,
+    "assembly_instructions": 23,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "opaque/abnormal: exact rejection and no hints"
+    ],
+    "profile": "production",
+    "version": "16.2",
+    "compiler": "cm68kg1620",
+    "probe": "opaque",
+    "sha256": {
+      "request.json": "9b7fb8193eaa981ef9aa12d2fcab42d4e31a8521fbd2ff5aab3510a68a679714",
+      "response.json.gz": "137aa72b87fe1ed59847ffd16e9fd0e00aa48b41b22886bc41e637d353fc8798",
+      "original.s": "b8142f466ee779f72fe06899ec6f5f282b7e2b69ce76316e2e62190e73733ec6",
+      "final.rtl": "a2e21d9266273a1dddc843a630bf15180da7b7b949e7527e5d304cf43057aa77"
+    },
+    "functions": 0,
+    "rejected": {
+      "opaque": "abnormal-or-asm-function",
+      "abnormal": "abnormal-or-asm-function"
+    },
+    "mapped_instructions": 0,
+    "assembly_instructions": 9,
+    "multi_instruction_groups": 0
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set",
+      "probe: branch edges/liveness, return exits, verified CMP+JLE group"
+    ],
+    "profile": "production",
+    "version": "16.2",
+    "compiler": "cm68kg1620",
+    "probe": "smoke",
+    "sha256": {
+      "request.json": "fbb7bcf713d23568a76e4966aa5cbf876b0e97bde64db84e8f13608d0e64cf9d",
+      "response.json.gz": "280e82f4bb979a09f9d6569b536820c78e57039fe958c04a25809448163c183c",
+      "original.s": "30388c2e1ad30920f82258c4b95267baf9fb87f569d70caa5ea8caaaeda0f40e",
+      "final.rtl": "ded9b564ba44bb7df0e83fe6629691da070f70b45c7939f6211a01e53ede5656"
+    },
+    "functions": 1,
+    "rejected": {},
+    "mapped_instructions": 11,
+    "assembly_instructions": 11,
+    "multi_instruction_groups": 1
+  },
+  {
+    "semantic_checks": [
+      "functions: exact source-defined function set"
+    ],
+    "profile": "production",
+    "version": "16.2",
+    "compiler": "cm68kg1620",
+    "probe": "values",
+    "sha256": {
+      "request.json": "fbd982d6c90eb1e19fb26678c999648a083570d8d06ce7051e83117106598d93",
+      "response.json.gz": "0e1adaa9a891b6d586253a55c0ab1b60bf5ccd8d4b69862b20ac51efbba4564a",
+      "original.s": "966d1c9c2d20a7ff8ee6f280bb0c9fdf21ad8ebbdb319203da2fefa5a1fc4d93",
+      "final.rtl": "280c302659252b07e2c8a64b6d56eb9b30cbc27d7df3ecb2b5c91140d20dd3b7"
+    },
+    "functions": 3,
+    "rejected": {},
+    "mapped_instructions": 13,
+    "assembly_instructions": 18,
+    "multi_instruction_groups": 1
+  }
+]

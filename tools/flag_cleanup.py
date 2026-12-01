@@ -61,7 +61,7 @@ def removable_sites(record):
 
 def site_delta(site, removable, rom=False):
     if site.get("kind", "call") == "call":
-        return -2
+        return -site.get('call_saved', 2)
     if site.get("push_math"):
         import push_math
 

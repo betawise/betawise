@@ -1,0 +1,8 @@
+__pycache__/
+local-captures/
+execution-build/
+# Reconstructed offline from request.json and response.json.gz by run.py.
+captures/**/original.s
+captures/**/final.rtl
+captures/**/analysis.json
+captures/**/semantics.json

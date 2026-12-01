@@ -5,6 +5,7 @@ import json
 import os
 
 COMPILE_FILES = (
+    "call_flow.py",
     "assembly_analysis.py",
     "asm_liveness.py",
     "bounded_flags.py",
@@ -17,6 +18,8 @@ COMPILE_FILES = (
     "relative_calls.py",
     "render_cache.py",
     "rtl_hints.py",
+    "rtl_tables.py",
+    "rtl_groups.py",
     "toolchain.py",
 )
 LINK_FILES = COMPILE_FILES + (

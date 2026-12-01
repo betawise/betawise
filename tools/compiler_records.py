@@ -5,6 +5,7 @@ import re
 import asm_liveness
 import operand_folding
 import push_math
+import call_flow
 
 ARITHMETIC = re.compile(
     r"\t(add|adda|cmp|cmpa)\.l ([\w.$]+)@GOT\(%a5\),(%[ad][0-7])(?=\n)"
@@ -47,12 +48,15 @@ def make_record(assembly, output, hints=None):
     calls = list(PATTERN.finditer(assembly))
     tails = list(TAIL_PATTERN.finditer(assembly))
     calls += tails
+    extended = [m for m in call_flow.candidates(assembly, hints)
+                if not any(m.start() < old.end() and old.start() < m.end() for old in calls)]
+    calls += extended
     call_starts = {m.start() for m in calls}
     matches = [(m, "call") for m in calls]
     matches += [
         (m, "address")
         for m in ADDRESS_PATTERN.finditer(assembly)
-        if m.start() not in call_starts
+        if not any(c.start() <= m.start() < c.end() for c in calls)
     ]
     # Proofs must see removed call-target definitions as removed, too. Keep
     # line numbers unchanged so RTL/assembly hints still identify the use.
@@ -60,6 +64,12 @@ def make_record(assembly, output, hints=None):
     proof_assembly = TAIL_PATTERN.sub(
         lambda m: "\tbra " + m[1] + "\n" * m[0].count("\n"), proof_assembly
     )
+    for m in reversed(extended):
+        # Preserve line positions for every subsequent RTL proof.
+        rows = proof_assembly.splitlines()
+        for line in m.detail['call_removed_lines']: rows[line] = ''
+        rows[m.detail['call_line']] = '\t' + ('bra ' if m.detail['tail'] else 'bsr ') + m[1]
+        proof_assembly = '\n'.join(rows) + '\n'
     arithmetic = {m.start(2): m for m in ARITHMETIC.finditer(assembly) if m[3] != "%a7"}
     _, inline, scopes, _ = asm_liveness.context(assembly)
     edits = []
@@ -68,6 +78,8 @@ def make_record(assembly, output, hints=None):
         site = record["sites"][-1]
         end = match.end()
         if kind == "call":
+            if hasattr(match, 'detail'):
+                site.update(match.detail)
             if any(match.start() == m.start() for m in tails):
                 site["tail"] = True
                 site["tail_restore"] = "\tmove.l (%sp)+,%a5\n" in match[0]

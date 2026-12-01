@@ -1,0 +1,1978 @@
+{
+  "stage": "stage7-cluster-final",
+  "control": "stage3-groups",
+  "source_sha256": "336748778ea594570248c3a9815a4be3b26e9a3bfa5edd6e99d6f8a7ede9b988",
+  "canonical_objects": 851,
+  "metadata_matches_stage3": true,
+  "original_search_reproduces_control": true,
+  "objective": [
+    "ram",
+    "rom"
+  ],
+  "images": [
+    {
+      "image": "applets/BetaWriter/build/a000/BetaWriter.elf",
+      "previous": {
+        "rom": 9902,
+        "ram": 3180,
+        "got": 0
+      },
+      "selected": {
+        "rom": 9900,
+        "ram": 3180,
+        "got": 0
+      },
+      "delta": {
+        "rom": -2,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "previous-winner",
+      "candidates": [
+        {
+          "name": "current-search",
+          "status": 0,
+          "seconds": 1.082998369121924,
+          "order_sha256": "5c3f5bbebfbab569e9ff9411b5f8db00a9e4b08a381029e0c476e7beef44d03e",
+          "sizes": {
+            "rom": 9902,
+            "ram": 3180,
+            "got": 0
+          },
+          "package_sha256": "c2a3b336116466ae6096370bb6d278beba73eb8c768019a9e5b5ccbf9696b40e"
+        },
+        {
+          "name": "cluster",
+          "status": 0,
+          "seconds": 1.0924634030088782,
+          "order_sha256": "c0df109aa81ac74785414c4ad55abce6f06ed56d41270c765570deceebac7015",
+          "sizes": {
+            "rom": 9902,
+            "ram": 3180,
+            "got": 0
+          },
+          "package_sha256": "1dfa155bd9786bf45bcf99ecb59429cf26d499fb909a9a17678c71d2df91fa7e"
+        },
+        {
+          "name": "cluster-refined",
+          "skipped": "duplicate order"
+        },
+        {
+          "name": "incumbent-refined",
+          "skipped": "duplicate order"
+        },
+        {
+          "name": "previous-winner",
+          "status": 0,
+          "seconds": 1.1167728712316602,
+          "order_sha256": "f8ca658fcc7857ca2c21879cbd0fd7119b8c46de5f0cd3ef20fd865f2afb489c",
+          "sizes": {
+            "rom": 9900,
+            "ram": 3180,
+            "got": 0
+          },
+          "package_sha256": "e973aee4b778583431e667a494492249d5ea833626f13ba21fb787f4deb87bfc"
+        }
+      ],
+      "clustering": {
+        "algorithm": "deterministic-call-chains",
+        "merges": 94,
+        "chains": 1,
+        "chain_limit": 30000,
+        "refinement": {
+          "evaluations": 1304,
+          "accepted_moves": 0,
+          "model_score": 0
+        },
+        "incumbent_refinement": {
+          "evaluations": 1318,
+          "accepted_moves": 0,
+          "model_score": 0
+        },
+        "seconds": 0.07268999586813152
+      },
+      "seconds": 6.8258220590651035,
+      "control_seconds": 4.27645176416263
+    },
+    {
+      "image": "applets/BetaWriter/build/private/BetaWriter.elf",
+      "previous": {
+        "rom": 9902,
+        "ram": 3180,
+        "got": 0
+      },
+      "selected": {
+        "rom": 9900,
+        "ram": 3180,
+        "got": 0
+      },
+      "delta": {
+        "rom": -2,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "previous-winner",
+      "candidates": [
+        {
+          "name": "current-search",
+          "status": 0,
+          "seconds": 1.0537350540980697,
+          "order_sha256": "5c3f5bbebfbab569e9ff9411b5f8db00a9e4b08a381029e0c476e7beef44d03e",
+          "sizes": {
+            "rom": 9902,
+            "ram": 3180,
+            "got": 0
+          },
+          "package_sha256": "8b6da8a36762e588ec59721225aaa4059d17394ab41c378528756a46c5b260a0"
+        },
+        {
+          "name": "cluster",
+          "status": 0,
+          "seconds": 1.1841583021450788,
+          "order_sha256": "c0df109aa81ac74785414c4ad55abce6f06ed56d41270c765570deceebac7015",
+          "sizes": {
+            "rom": 9902,
+            "ram": 3180,
+            "got": 0
+          },
+          "package_sha256": "c7bbd93af50f9377425f2a9cebd5922c7437c54ad88678256f9f7c17c7d14f53"
+        },
+        {
+          "name": "cluster-refined",
+          "skipped": "duplicate order"
+        },
+        {
+          "name": "incumbent-refined",
+          "skipped": "duplicate order"
+        },
+        {
+          "name": "previous-winner",
+          "status": 0,
+          "seconds": 1.4410854789894074,
+          "order_sha256": "f8ca658fcc7857ca2c21879cbd0fd7119b8c46de5f0cd3ef20fd865f2afb489c",
+          "sizes": {
+            "rom": 9900,
+            "ram": 3180,
+            "got": 0
+          },
+          "package_sha256": "1815932a10e025ec5727505427c4687ff87095eb0e706fa1b7fe0f5d30bbd8bf"
+        }
+      ],
+      "clustering": {
+        "algorithm": "deterministic-call-chains",
+        "merges": 94,
+        "chains": 1,
+        "chain_limit": 30000,
+        "refinement": {
+          "evaluations": 1304,
+          "accepted_moves": 0,
+          "model_score": 0
+        },
+        "incumbent_refinement": {
+          "evaluations": 1318,
+          "accepted_moves": 0,
+          "model_score": 0
+        },
+        "seconds": 0.08096712199039757
+      },
+      "seconds": 6.33398556523025,
+      "control_seconds": 3.3329397621564567
+    },
+    {
+      "image": "applets/BibleWise/build/KJV/BibleWise.elf",
+      "previous": {
+        "rom": 1306868,
+        "ram": 376,
+        "got": 16
+      },
+      "selected": {
+        "rom": 1306868,
+        "ram": 376,
+        "got": 16
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "fixed bulk-resource placement",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 2.6232923839706928
+    },
+    {
+      "image": "applets/BibleWise/build/NASB/BibleWise-NASB.elf",
+      "previous": {
+        "rom": 1449272,
+        "ram": 376,
+        "got": 16
+      },
+      "selected": {
+        "rom": 1449272,
+        "ram": 376,
+        "got": 16
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "fixed bulk-resource placement",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 3.3301842999644578
+    },
+    {
+      "image": "applets/BibleWise/build/NKJV/BibleWise-NKJV.elf",
+      "previous": {
+        "rom": 1437396,
+        "ram": 376,
+        "got": 16
+      },
+      "selected": {
+        "rom": 1437396,
+        "ram": 376,
+        "got": 16
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "fixed bulk-resource placement",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 3.2554293691646308
+    },
+    {
+      "image": "applets/CoWriterBetaWise/build/journal/CoWriterBetaWise.elf",
+      "previous": {
+        "rom": 25820,
+        "ram": 732,
+        "got": 0
+      },
+      "selected": {
+        "rom": 25820,
+        "ram": 732,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "current-search",
+      "candidates": [
+        {
+          "name": "current-search",
+          "status": 0,
+          "seconds": 1.3553920260164887,
+          "order_sha256": "5c3f5bbebfbab569e9ff9411b5f8db00a9e4b08a381029e0c476e7beef44d03e",
+          "sizes": {
+            "rom": 25820,
+            "ram": 732,
+            "got": 0
+          },
+          "package_sha256": "ef9bfa8e64e8a52cd29036e0ecf9cd35a1a67fcaaabf1fa97b2b33c7c90ae8f1"
+        },
+        {
+          "name": "cluster",
+          "status": 0,
+          "seconds": 1.2126325948629528,
+          "order_sha256": "0591fe3cb04a792d81338996f56d6cac746ad8cc2006c1527222565e9c5db82b",
+          "sizes": {
+            "rom": 25820,
+            "ram": 732,
+            "got": 0
+          },
+          "package_sha256": "4a2da27f4253161993d0393d060a783c1228b0da182182bb2d83e11f729b32e0"
+        },
+        {
+          "name": "cluster-refined",
+          "skipped": "duplicate order"
+        },
+        {
+          "name": "incumbent-refined",
+          "skipped": "duplicate order"
+        },
+        {
+          "name": "previous-winner",
+          "skipped": "duplicate order"
+        }
+      ],
+      "clustering": {
+        "algorithm": "deterministic-call-chains",
+        "merges": 93,
+        "chains": 2,
+        "chain_limit": 30000,
+        "refinement": {
+          "evaluations": 1462,
+          "accepted_moves": 0,
+          "model_score": 0
+        },
+        "incumbent_refinement": {
+          "evaluations": 1464,
+          "accepted_moves": 0,
+          "model_score": 0
+        },
+        "seconds": 0.25381552893668413
+      },
+      "seconds": 8.244753633858636,
+      "control_seconds": 6.351743238978088
+    },
+    {
+      "image": "applets/DebugTool/build/DebugTool.elf",
+      "previous": {
+        "rom": 7506,
+        "ram": 484,
+        "got": 16
+      },
+      "selected": {
+        "rom": 7506,
+        "ram": 484,
+        "got": 16
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "current-search",
+      "candidates": [
+        {
+          "name": "current-search",
+          "status": 0,
+          "seconds": 1.1867113169282675,
+          "order_sha256": "fa8d05f5219c3da3445c15dfd2e58e4cb6f8a50c3bef75b70fc3da231b1ca9a8",
+          "sizes": {
+            "rom": 7506,
+            "ram": 484,
+            "got": 16
+          },
+          "package_sha256": "0af25e66b8b03d1d60235fee47f860079db81d814d9a77efdb251deeb77f6984"
+        },
+        {
+          "name": "cluster",
+          "status": 0,
+          "seconds": 1.032783503178507,
+          "order_sha256": "26c5dae3b4f7138422486592b43c1ce3121f315a71b0c0dbf9ae06f46aa57318",
+          "sizes": {
+            "rom": 7506,
+            "ram": 484,
+            "got": 16
+          },
+          "package_sha256": "692bbbda4a60649eceada985836efb323828f0a8fdb1cc383520c3401f2d440c"
+        },
+        {
+          "name": "cluster-refined",
+          "skipped": "duplicate order"
+        },
+        {
+          "name": "incumbent-refined",
+          "skipped": "duplicate order"
+        },
+        {
+          "name": "previous-winner",
+          "skipped": "duplicate order"
+        }
+      ],
+      "clustering": {
+        "algorithm": "deterministic-call-chains",
+        "merges": 83,
+        "chains": 1,
+        "chain_limit": 30000,
+        "refinement": {
+          "evaluations": 792,
+          "accepted_moves": 0,
+          "model_score": 0
+        },
+        "incumbent_refinement": {
+          "evaluations": 818,
+          "accepted_moves": 0,
+          "model_score": 0
+        },
+        "seconds": 0.06577257602475584
+      },
+      "seconds": 4.80092021310702,
+      "control_seconds": 3.494295269716531
+    },
+    {
+      "image": "applets/FileManager/build/FileManager.elf",
+      "previous": {
+        "rom": 4716,
+        "ram": 632,
+        "got": 0
+      },
+      "selected": {
+        "rom": 4714,
+        "ram": 632,
+        "got": 0
+      },
+      "delta": {
+        "rom": -2,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "cluster",
+      "candidates": [
+        {
+          "name": "current-search",
+          "status": 0,
+          "seconds": 1.1812009420245886,
+          "order_sha256": "a49d88051b2d2e5d1255d4f806a7569cda9b33a650a908566197031349ad8db4",
+          "sizes": {
+            "rom": 4716,
+            "ram": 632,
+            "got": 0
+          },
+          "package_sha256": "66a27c4a31055beafdb190a3e3a60e30174f47e6a6082d19b89e5061cfe0d5e2"
+        },
+        {
+          "name": "cluster",
+          "status": 0,
+          "seconds": 1.02904423000291,
+          "order_sha256": "0c17991487216d78ba19f06176d259fa32c081d820518ed2b0b5fe21f67a5a3e",
+          "sizes": {
+            "rom": 4714,
+            "ram": 632,
+            "got": 0
+          },
+          "package_sha256": "ea7fe70931df2d52bc1e37a905afbe8c23d7754116b7aee93abdbcc7ee02d1aa"
+        },
+        {
+          "name": "cluster-refined",
+          "skipped": "duplicate order"
+        },
+        {
+          "name": "incumbent-refined",
+          "skipped": "duplicate order"
+        },
+        {
+          "name": "previous-winner",
+          "skipped": "duplicate order"
+        }
+      ],
+      "clustering": {
+        "algorithm": "deterministic-call-chains",
+        "merges": 62,
+        "chains": 1,
+        "chain_limit": 30000,
+        "refinement": {
+          "evaluations": 510,
+          "accepted_moves": 0,
+          "model_score": 0
+        },
+        "incumbent_refinement": {
+          "evaluations": 562,
+          "accepted_moves": 0,
+          "model_score": 0
+        },
+        "seconds": 0.04333046800456941
+      },
+      "seconds": 4.458785833092406,
+      "control_seconds": 3.2056611340958625
+    },
+    {
+      "image": "applets/HelloWorld/build/HelloWorld.elf",
+      "previous": {
+        "rom": 1434,
+        "ram": 72,
+        "got": 0
+      },
+      "selected": {
+        "rom": 1434,
+        "ram": 72,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "current-search",
+      "candidates": [
+        {
+          "name": "current-search",
+          "status": 0,
+          "seconds": 1.0465982360765338,
+          "order_sha256": "4f06ec74f19244e77bf08536cbf44117be74d100b4a99be99a8df27d1f82ab80",
+          "sizes": {
+            "rom": 1434,
+            "ram": 72,
+            "got": 0
+          },
+          "package_sha256": "bdc63ffe2f5769d7ee3584af1275f546dded52f2d37548b6e4fc1dfdec100de7"
+        },
+        {
+          "name": "cluster",
+          "status": 0,
+          "seconds": 0.9929367580916733,
+          "order_sha256": "27067a990b8c5605edb90e09197ff395eda1820518e573c3347ffb3f61fd823a",
+          "sizes": {
+            "rom": 1434,
+            "ram": 72,
+            "got": 0
+          },
+          "package_sha256": "820883654af37428d9324968fed1edbb5d1c2efa8d4f073f2e016c962934e034"
+        },
+        {
+          "name": "cluster-refined",
+          "skipped": "duplicate order"
+        },
+        {
+          "name": "incumbent-refined",
+          "skipped": "duplicate order"
+        },
+        {
+          "name": "previous-winner",
+          "skipped": "duplicate order"
+        }
+      ],
+      "clustering": {
+        "algorithm": "deterministic-call-chains",
+        "merges": 16,
+        "chains": 1,
+        "chain_limit": 30000,
+        "refinement": {
+          "evaluations": 120,
+          "accepted_moves": 0,
+          "model_score": 0
+        },
+        "incumbent_refinement": {
+          "evaluations": 124,
+          "accepted_moves": 0,
+          "model_score": 0
+        },
+        "seconds": 0.002949920017272234
+      },
+      "seconds": 4.014146703062579,
+      "control_seconds": 2.871467729099095
+    },
+    {
+      "image": "applets/MicroPython/build/basic/MicroPython.elf",
+      "previous": {
+        "rom": 160396,
+        "ram": 26368,
+        "got": 344
+      },
+      "selected": {
+        "rom": 159996,
+        "ram": 26288,
+        "got": 264
+      },
+      "delta": {
+        "rom": -400,
+        "ram": -80,
+        "got": -80
+      },
+      "winner": "incumbent-refined",
+      "candidates": [
+        {
+          "name": "current-search",
+          "status": 0,
+          "seconds": 11.079500506166369,
+          "order_sha256": "dc324dc53c56b0c7d32e41bbedb4e9947ec170b633cdfe244a67131fb0f79596",
+          "sizes": {
+            "rom": 160396,
+            "ram": 26368,
+            "got": 344
+          },
+          "package_sha256": "154f6b6ee1b6333a9811e35b69ea514410cf754d9ec9adef8a3587bfa355f0eb"
+        },
+        {
+          "name": "cluster",
+          "status": 0,
+          "seconds": 11.656124370871112,
+          "order_sha256": "cf16b22c8f41e66f8ef8333a6b6efeb89fd2fdbef588fbe22b9b5677790f77bf",
+          "sizes": {
+            "rom": 161536,
+            "ram": 26868,
+            "got": 844
+          },
+          "package_sha256": "9af6c1820f6b0a8238ada600847d112f6b0099c65aeeee713cf2a754200a5756"
+        },
+        {
+          "name": "cluster-refined",
+          "status": 0,
+          "seconds": 11.151956279063597,
+          "order_sha256": "66845802c972387e6b433f7c1ab235eac257c43ff41d8f219ac0485849c23cc6",
+          "sizes": {
+            "rom": 160404,
+            "ram": 26360,
+            "got": 336
+          },
+          "package_sha256": "c2f998b06e4dcdfec9a9fd35992e60ee655c99153a6af6151458488b117ab0ab"
+        },
+        {
+          "name": "incumbent-refined",
+          "status": 0,
+          "seconds": 11.31647524307482,
+          "order_sha256": "67eaa2890f099b16d4097c1194fa516612e6b41ac0d004d8e22d61c1998c1763",
+          "sizes": {
+            "rom": 159996,
+            "ram": 26288,
+            "got": 264
+          },
+          "package_sha256": "a8174d9191acb4bb21898d58b448a7882f21a8b16cc7dba179e6b0c6e33a4b5c"
+        },
+        {
+          "name": "previous-winner",
+          "skipped": "duplicate order"
+        }
+      ],
+      "clustering": {
+        "algorithm": "deterministic-call-chains",
+        "merges": 990,
+        "chains": 163,
+        "chain_limit": 30000,
+        "refinement": {
+          "evaluations": 53432,
+          "accepted_moves": 363,
+          "model_score": 31112362
+        },
+        "incumbent_refinement": {
+          "evaluations": 55238,
+          "accepted_moves": 182,
+          "model_score": 334501
+        },
+        "seconds": 8.530093162087724
+      },
+      "seconds": 74.80476290686056,
+      "control_seconds": 29.523686164058745
+    },
+    {
+      "image": "applets/MicroPython/build/core/MicroPython.elf",
+      "previous": {
+        "rom": 157892,
+        "ram": 26416,
+        "got": 460
+      },
+      "selected": {
+        "rom": 157592,
+        "ram": 26300,
+        "got": 344
+      },
+      "delta": {
+        "rom": -300,
+        "ram": -116,
+        "got": -116
+      },
+      "winner": "incumbent-refined",
+      "candidates": [
+        {
+          "name": "current-search",
+          "status": 0,
+          "seconds": 11.543686826014891,
+          "order_sha256": "61c9908a55d4248fbbdd7e95f3c642a372b78699e3745c570dbadba8ce165f63",
+          "sizes": {
+            "rom": 157892,
+            "ram": 26416,
+            "got": 460
+          },
+          "package_sha256": "8dd04a9ce1ceae0d58535f1462c15a4590b54e322815e093c0c651ac10da30e3"
+        },
+        {
+          "name": "cluster",
+          "status": 0,
+          "seconds": 16.468719597905874,
+          "order_sha256": "c12a01e987b7c9c51813dbbbc3c37d8dd05532700b21102c9301ff79c3e053af",
+          "sizes": {
+            "rom": 158544,
+            "ram": 26556,
+            "got": 600
+          },
+          "package_sha256": "de5e57878f8a6546466e7fdaafa75ede41913fb0e3ead2ddbd6c39910ea44f7d"
+        },
+        {
+          "name": "cluster-refined",
+          "status": 0,
+          "seconds": 12.96928406599909,
+          "order_sha256": "6a9b1acd1ed7e9b6ee8d6b0701d109112f8d13ea99a5cc2a70d156b9ea5078c8",
+          "sizes": {
+            "rom": 157808,
+            "ram": 26388,
+            "got": 432
+          },
+          "package_sha256": "25da4aa6718b93be8bcba7a02474e8198b49ee90c607e6a2923b4c6ab45b78a6"
+        },
+        {
+          "name": "incumbent-refined",
+          "status": 0,
+          "seconds": 11.776841004146263,
+          "order_sha256": "7e971139a90258ed99b81f210f7826954adfcff741fd883c905a1cf77ad20b22",
+          "sizes": {
+            "rom": 157592,
+            "ram": 26300,
+            "got": 344
+          },
+          "package_sha256": "0138a2c0884492600279d852ee0ba2bbc9e6a6488abeda89dc0492d7feef3486"
+        },
+        {
+          "name": "previous-winner",
+          "skipped": "duplicate order"
+        }
+      ],
+      "clustering": {
+        "algorithm": "deterministic-call-chains",
+        "merges": 923,
+        "chains": 217,
+        "chain_limit": 30000,
+        "refinement": {
+          "evaluations": 52712,
+          "accepted_moves": 281,
+          "model_score": 21329305
+        },
+        "incumbent_refinement": {
+          "evaluations": 54610,
+          "accepted_moves": 145,
+          "model_score": 423990
+        },
+        "seconds": 11.604403988923877
+      },
+      "seconds": 92.3472363341134,
+      "control_seconds": 35.80512596666813
+    },
+    {
+      "image": "applets/MicroPython/build/extra/MicroPython.elf",
+      "previous": {
+        "rom": 213624,
+        "ram": 80332,
+        "got": 688
+      },
+      "selected": {
+        "rom": 213292,
+        "ram": 80160,
+        "got": 516
+      },
+      "delta": {
+        "rom": -332,
+        "ram": -172,
+        "got": -172
+      },
+      "winner": "cluster-refined",
+      "candidates": [
+        {
+          "name": "current-search",
+          "status": 0,
+          "seconds": 15.11354734795168,
+          "order_sha256": "cd1b46be566d484c6dcbf9c28460dfe5ccc567afc1ec3ae5c9047b5ed55ebdc6",
+          "sizes": {
+            "rom": 213624,
+            "ram": 80332,
+            "got": 688
+          },
+          "package_sha256": "3f289046ed05b9232aeacf5c03e42c13ade0e1c94ed386e59896eafcbdd6e81d"
+        },
+        {
+          "name": "cluster",
+          "status": 0,
+          "seconds": 14.504543849034235,
+          "order_sha256": "2d4ba5e2a596cba6057083266b376d51fda231aa0c58925b5baee149159a6c8a",
+          "sizes": {
+            "rom": 214084,
+            "ram": 80404,
+            "got": 760
+          },
+          "package_sha256": "87acb2a7c35cb7ccde984c9f7364c18b1c0daf84a5dcfcc343919f5b53c3acc3"
+        },
+        {
+          "name": "cluster-refined",
+          "status": 0,
+          "seconds": 12.722066563088447,
+          "order_sha256": "2ad6c6c93005f7bba4a8544eb2398376cff9af80deb11e0ce25b82cca69550b8",
+          "sizes": {
+            "rom": 213292,
+            "ram": 80160,
+            "got": 516
+          },
+          "package_sha256": "c6633c92190b00897bd7ee9e00aebeab77a281d97110c7392a4158afda55760f"
+        },
+        {
+          "name": "incumbent-refined",
+          "status": 0,
+          "seconds": 10.82565325894393,
+          "order_sha256": "e37c54715a96cf451d8834cbc91bdb3ebf9c31051569973cabd125b5d748b64a",
+          "sizes": {
+            "rom": 213124,
+            "ram": 80212,
+            "got": 568
+          },
+          "package_sha256": "b400a5bdff5ac0ae709386383c62ee962c10de0a5efbef9e7016f4b969946a7f"
+        },
+        {
+          "name": "previous-winner",
+          "skipped": "duplicate order"
+        }
+      ],
+      "clustering": {
+        "algorithm": "deterministic-call-chains",
+        "merges": 1178,
+        "chains": 239,
+        "chain_limit": 30000,
+        "refinement": {
+          "evaluations": 63950,
+          "accepted_moves": 348,
+          "model_score": 31111874
+        },
+        "incumbent_refinement": {
+          "evaluations": 66310,
+          "accepted_moves": 223,
+          "model_score": 664842
+        },
+        "seconds": 17.629470568848774
+      },
+      "seconds": 102.89309537201189,
+      "control_seconds": 42.912556084105745
+    },
+    {
+      "image": "applets/MicroPython/build/minimal/MicroPython.elf",
+      "previous": {
+        "rom": 113904,
+        "ram": 22972,
+        "got": 136
+      },
+      "selected": {
+        "rom": 113676,
+        "ram": 22900,
+        "got": 64
+      },
+      "delta": {
+        "rom": -228,
+        "ram": -72,
+        "got": -72
+      },
+      "winner": "incumbent-refined",
+      "candidates": [
+        {
+          "name": "current-search",
+          "status": 0,
+          "seconds": 12.575824953848496,
+          "order_sha256": "d71b18bd10a1acd9423bf98f6f1901a721ee88dc90c6929c889a5d08f734a5a6",
+          "sizes": {
+            "rom": 113904,
+            "ram": 22972,
+            "got": 136
+          },
+          "package_sha256": "f96736e3459035e20c158559916718bad81dd2d0416de564da8daa53736a8b9f"
+        },
+        {
+          "name": "cluster",
+          "status": 0,
+          "seconds": 13.581943636061624,
+          "order_sha256": "48ed793514c5d6f09adfba2096fdb9d818e0e85145ed98d5b9dfc3cf4b21ee81",
+          "sizes": {
+            "rom": 114480,
+            "ram": 23136,
+            "got": 300
+          },
+          "package_sha256": "6312f1577aec36c8a39f87f08e309465f1eef6c05c6add81ab8e8507a516c139"
+        },
+        {
+          "name": "cluster-refined",
+          "status": 0,
+          "seconds": 9.437665627105162,
+          "order_sha256": "d3079c87841881fd97c24398013522126af455e16bb22a04307be014aa1cfd31",
+          "sizes": {
+            "rom": 114008,
+            "ram": 22988,
+            "got": 152
+          },
+          "package_sha256": "00df2ecef0475b8d68b6ed2d61d6ecd3aaf4cc9ad56f6bcfc774c11a6a8d869e"
+        },
+        {
+          "name": "incumbent-refined",
+          "status": 0,
+          "seconds": 11.34143840894103,
+          "order_sha256": "e67b49b1288efda78937e2c48dc2c5716ef46bfc4a485c65d9167bb5e3e56797",
+          "sizes": {
+            "rom": 113676,
+            "ram": 22900,
+            "got": 64
+          },
+          "package_sha256": "e8068db0a6fd74992bd16d5ebc141633fb14c9bd821a652f829a952eed295b32"
+        },
+        {
+          "name": "previous-winner",
+          "skipped": "duplicate order"
+        }
+      ],
+      "clustering": {
+        "algorithm": "deterministic-call-chains",
+        "merges": 768,
+        "chains": 91,
+        "chain_limit": 30000,
+        "refinement": {
+          "evaluations": 38596,
+          "accepted_moves": 222,
+          "model_score": 1862541
+        },
+        "incumbent_refinement": {
+          "evaluations": 39934,
+          "accepted_moves": 91,
+          "model_score": 52659
+        },
+        "seconds": 7.577814755029976
+      },
+      "seconds": 75.70491115306504,
+      "control_seconds": 30.73447206383571
+    },
+    {
+      "image": "applets/UCBLogo/build/UCBLogo.elf",
+      "previous": {
+        "rom": 70496,
+        "ram": 79008,
+        "got": 0
+      },
+      "selected": {
+        "rom": 70492,
+        "ram": 79008,
+        "got": 0
+      },
+      "delta": {
+        "rom": -4,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "incumbent-refined",
+      "candidates": [
+        {
+          "name": "current-search",
+          "status": 0,
+          "seconds": 5.229117861017585,
+          "order_sha256": "011e71f3cdc502314dd8b9fa08d40073a99dae5fe503ac9ee9ac3b2663186598",
+          "sizes": {
+            "rom": 70496,
+            "ram": 79008,
+            "got": 0
+          },
+          "package_sha256": "d4c9992109e3f522968f0dc228d297b8ffbb9652e86636cadb97b3cf84d23daf"
+        },
+        {
+          "name": "cluster",
+          "status": 0,
+          "seconds": 5.619202180067077,
+          "order_sha256": "6aca8c92adab03a5843228c75c7841333ccf5009b8dd0d22a0adb8e8011b23af",
+          "sizes": {
+            "rom": 70730,
+            "ram": 79040,
+            "got": 32
+          },
+          "package_sha256": "23356810fe0026267a20f6d562e681bca193a40213861694327f3169376d9ce9"
+        },
+        {
+          "name": "cluster-refined",
+          "status": 0,
+          "seconds": 4.750707539031282,
+          "order_sha256": "291dff6f112f48d8247ef4eca93fcfe16eb5bd6d28d5c414ddc88b4cd537d50e",
+          "sizes": {
+            "rom": 70554,
+            "ram": 79028,
+            "got": 20
+          },
+          "package_sha256": "1cb4cd4f4ffdcd034f26d3ee3274f60b65f26aa9c6e25595efc84d9e563a84e4"
+        },
+        {
+          "name": "incumbent-refined",
+          "status": 0,
+          "seconds": 2.492694908985868,
+          "order_sha256": "c859ac376fc3767df69b92d93237e4e78562c2c4f4ccf4552780c05d31c642ac",
+          "sizes": {
+            "rom": 70492,
+            "ram": 79008,
+            "got": 0
+          },
+          "package_sha256": "a71cea4b0a70b0e556ca39b05d49165270afd5b709e1d913c6920eff0621a72a"
+        },
+        {
+          "name": "previous-winner",
+          "skipped": "duplicate order"
+        }
+      ],
+      "clustering": {
+        "algorithm": "deterministic-call-chains",
+        "merges": 301,
+        "chains": 60,
+        "chain_limit": 30000,
+        "refinement": {
+          "evaluations": 18704,
+          "accepted_moves": 72,
+          "model_score": 16021
+        },
+        "incumbent_refinement": {
+          "evaluations": 19854,
+          "accepted_moves": 2,
+          "model_score": 0
+        },
+        "seconds": 1.8678938259836286
+      },
+      "seconds": 33.63496216200292,
+      "control_seconds": 17.487839578883722
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Large/BetaWiseBook-Large.elf",
+      "previous": {
+        "rom": 38734,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 38734,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 0.9856882381718606
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Medium/BetaWiseBook-Medium.elf",
+      "previous": {
+        "rom": 21786,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 21786,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 1.0544884759001434
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Small/BetaWiseBook-Small.elf",
+      "previous": {
+        "rom": 19876,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 19876,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 0.9263154929503798
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Tiny/BetaWiseBook-Tiny.elf",
+      "previous": {
+        "rom": 17784,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 17784,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 0.9894259539432824
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Large/BetaWiseMono-Large.elf",
+      "previous": {
+        "rom": 43690,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 43690,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 0.9371362458914518
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Medium/BetaWiseMono-Medium.elf",
+      "previous": {
+        "rom": 24780,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 24780,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 1.0598825940396637
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Small/BetaWiseMono-Small.elf",
+      "previous": {
+        "rom": 17744,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 17744,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 1.0435242000967264
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Tiny/BetaWiseMono-Tiny.elf",
+      "previous": {
+        "rom": 16032,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 16032,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 0.9652301969472319
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Large/BetaWiseSans-Large.elf",
+      "previous": {
+        "rom": 38432,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 38432,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 0.9385534599423409
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Medium/BetaWiseSans-Medium.elf",
+      "previous": {
+        "rom": 22584,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 22584,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 1.017632998060435
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Small/BetaWiseSans-Small.elf",
+      "previous": {
+        "rom": 19292,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 19292,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 1.1349969250150025
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Tiny/BetaWiseSans-Tiny.elf",
+      "previous": {
+        "rom": 17130,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 17130,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 1.116624099900946
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Large/BetaWiseSerif-Large.elf",
+      "previous": {
+        "rom": 36188,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 36188,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 1.1278574380557984
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Medium/BetaWiseSerif-Medium.elf",
+      "previous": {
+        "rom": 21296,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 21296,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 1.0736510620918125
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Small/BetaWiseSerif-Small.elf",
+      "previous": {
+        "rom": 18556,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 18556,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 1.040800420101732
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Tiny/BetaWiseSerif-Tiny.elf",
+      "previous": {
+        "rom": 16552,
+        "ram": 80,
+        "got": 0
+      },
+      "selected": {
+        "rom": 16552,
+        "ram": 80,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 1.0721442010253668
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Medium/BetaWiseTerminal-Medium.elf",
+      "previous": {
+        "rom": 1826,
+        "ram": 16,
+        "got": 0
+      },
+      "selected": {
+        "rom": 1826,
+        "ram": 16,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 1.1955447259824723
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Small/BetaWiseTerminal-Small.elf",
+      "previous": {
+        "rom": 1568,
+        "ram": 16,
+        "got": 0
+      },
+      "selected": {
+        "rom": 1568,
+        "ram": 16,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 1.023333271034062
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Tiny/BetaWiseTerminal-Tiny.elf",
+      "previous": {
+        "rom": 1312,
+        "ram": 16,
+        "got": 0
+      },
+      "selected": {
+        "rom": 1312,
+        "ram": 16,
+        "got": 0
+      },
+      "delta": {
+        "rom": 0,
+        "ram": 0,
+        "got": 0
+      },
+      "winner": "original search requires the fixed entry first",
+      "candidates": [],
+      "clustering": null,
+      "seconds": 1.0197735771071166
+    }
+  ],
+  "totals": {
+    "rom": -1270,
+    "ram": -440,
+    "got": -440
+  },
+  "cumulative_vs_previous_rtl_on": {
+    "rom": -2680,
+    "ram": -392,
+    "got": -392
+  },
+  "seed_stage": "stage5-cluster",
+  "acceptance": {
+    "extra": {
+      "cases": {
+        "backspace": 12,
+        "completion": 5,
+        "editing": 8,
+        "history": 4,
+        "interrupts": 9,
+        "logo": 14,
+        "logo-graphics": 20,
+        "modes": 8,
+        "terminal": 11
+      },
+      "image_sha256": "c6633c92190b00897bd7ee9e00aebeab77a281d97110c7392a4158afda55760f"
+    },
+    "core": {
+      "cases": {
+        "interrupts": 4,
+        "terminal": 11
+      },
+      "image_sha256": "0138a2c0884492600279d852ee0ba2bbc9e6a6488abeda89dc0492d7feef3486"
+    },
+    "basic": {
+      "cases": {
+        "interrupts": 4,
+        "terminal": 11
+      },
+      "image_sha256": "a8174d9191acb4bb21898d58b448a7882f21a8b16cc7dba179e6b0c6e33a4b5c"
+    },
+    "minimal": {
+      "cases": {
+        "interrupts": 4,
+        "terminal": 11
+      },
+      "image_sha256": "e8068db0a6fd74992bd16d5ebc141633fb14c9bd821a652f829a952eed295b32"
+    },
+    "fonts": [
+      {
+        "applet": "BetaWiseBook-Large",
+        "rom": 38734,
+        "ram": 80,
+        "sha256": "40b05714e985bcb5d1f5502df23dd509a4e078522cb86b148dbedc3c2a42f357",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 30520,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseBook-Medium",
+        "rom": 21786,
+        "ram": 80,
+        "sha256": "84014f42bf37a9221ca4f7c14fb97f0760e54ff8f557ae4d9a6845f6615b881f",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 16976,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseBook-Small",
+        "rom": 19876,
+        "ram": 80,
+        "sha256": "1e5e64f18a2316e246ac6ae43ba9d29706f1ed08d27bcd5cffb66df7bb3d7a22",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 15520,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseBook-Tiny",
+        "rom": 17784,
+        "ram": 80,
+        "sha256": "91a6cb1ee52fbb11d3e34e17bc912e3a947e0c61401428b907c4a16e8ca92ca2",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 13952,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseMono-Large",
+        "rom": 43690,
+        "ram": 80,
+        "sha256": "2650e8693a26b2a8ce16e2bcafa128124c4c573ba939cc7e08080301b5bb2296",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 24972,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseMono-Medium",
+        "rom": 24780,
+        "ram": 80,
+        "sha256": "c076ed4356e1a1bef5de845526b2db9fbbbde2b321d3e1c02f4459155fa1a760",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 14254,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseMono-Small",
+        "rom": 17744,
+        "ram": 80,
+        "sha256": "609b433b132d5cdb646dce50f43855ce2399287b8930183661d5bf0805ef894e",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 10290,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseMono-Tiny",
+        "rom": 16032,
+        "ram": 80,
+        "sha256": "8918c87570cfcca8877733eb6eef1055e982e0750c99ab330fd303a071b3f009",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 9602,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseSans-Large",
+        "rom": 38432,
+        "ram": 80,
+        "sha256": "6b4dfb75f446ed9a1e2c130484135caa36de0711baf0c02cbca7d7ad85f9f181",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 30228,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseSans-Medium",
+        "rom": 22584,
+        "ram": 80,
+        "sha256": "c1587f8cefbbf848cad464a0cef42499503d56777bbe09991b52d9ffc1e78f4f",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 17800,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseSans-Small",
+        "rom": 19292,
+        "ram": 80,
+        "sha256": "e2f23f2be0ac9d0548811dc470c9b48501cee32221f66236195ea3844da9c572",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 15042,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseSans-Tiny",
+        "rom": 17130,
+        "ram": 80,
+        "sha256": "9ead35cb6abc917a7977690bdae7eafc3724ae895fa6be0e2f09608bdf87ac05",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 13334,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseSerif-Large",
+        "rom": 36188,
+        "ram": 80,
+        "sha256": "af9c1d527922b35df87df541b7a8a9cae81e0b02888400b6569921a3f0ef5db4",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 28200,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseSerif-Medium",
+        "rom": 21296,
+        "ram": 80,
+        "sha256": "9e0f53e0c605900880e669350d91a0657e82bcb7d501dec0cae497907c646d7b",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 16630,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseSerif-Small",
+        "rom": 18556,
+        "ram": 80,
+        "sha256": "8d866adfd6853675fe360d10bf4bc828fb97ffa0bcb45b7bbacccbe4fa942773",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 14442,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseSerif-Tiny",
+        "rom": 16552,
+        "ram": 80,
+        "sha256": "90a261d00b2be1237fc742dc0cee2c9cac16aeb0221a0bfe638901272899f939",
+        "faces": 5,
+        "glyphs": 1280,
+        "pc16_max_distance": 12946,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseTerminal-Medium",
+        "rom": 1826,
+        "ram": 16,
+        "sha256": "588a80c225848eee804d98df50d4d46d613e8a4cfc0c758086df52ea3dc6d0ba",
+        "faces": 1,
+        "glyphs": 256,
+        "pc16_max_distance": 1630,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseTerminal-Small",
+        "rom": 1568,
+        "ram": 16,
+        "sha256": "5229cbd49e8731347faec0a084c095fe3ec2f103642fbe8fe1667766f47a9ed7",
+        "faces": 1,
+        "glyphs": 256,
+        "pc16_max_distance": 1374,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      {
+        "applet": "BetaWiseTerminal-Tiny",
+        "rom": 1312,
+        "ram": 16,
+        "sha256": "f2b97f3cd79070859b3b05a6fd73c404628033e8898eb4db35a7450fa31ceeda",
+        "faces": 1,
+        "glyphs": 256,
+        "pc16_max_distance": 1118,
+        "placements": [
+          {
+            "rom": 2162688,
+            "ram": 196608,
+            "passed": true
+          },
+          {
+            "rom": 7405568,
+            "ram": 327680,
+            "passed": true
+          }
+        ],
+        "passed": true
+      }
+    ],
+    "hello": {
+      "passed": true,
+      "session": "/tmp/alphasmart-rtl-stages/stage6-cluster/neo-24rvu4m2",
+      "text": "                hello, world",
+      "font_profile": {
+        "address": 4501390,
+        "bitmap_address": 4498318,
+        "height": 16,
+        "width": 6,
+        "stride": 12,
+        "bitmap_sha256": "b88c903b2aaafc0dd46189738351640491df33fcc29515cb7be54f07bc65cb9f",
+        "firmware_sha256": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0"
+      },
+      "pixels": {
+        "region": [
+          0,
+          0,
+          264,
+          64
+        ],
+        "foreground_bounds": [
+          96,
+          2,
+          167,
+          14
+        ],
+        "foreground_pixels": 152,
+        "differing_pixels": 0,
+        "reference": "/tmp/alphasmart-rtl-stages/stage6-cluster/neo-24rvu4m2/expected.png",
+        "reference_sha256": "d60325b3a9dacd8fa3d501161d2a1559fc4218b6dfc0d0fa5ca6dae05044d599"
+      },
+      "lcd_sha256": "ea63b7aa9c16d8bdf66166b245cd2a9d59abe10682a2b73d601ef0d73d5121f7",
+      "geometry": {
+        "x": 168,
+        "y": 0,
+        "font": 4501390,
+        "bitmap": 4498318,
+        "mode": 15
+      },
+      "input_sha256": {
+        "/tmp/alphasmart-rtl-stages/stage6-cluster/applets/HelloWorld/build/HelloWorld.OS3KApp": "bdc63ffe2f5769d7ee3584af1275f546dded52f2d37548b6e4fc1dfdec100de7",
+        "/tmp/alphasmart-rtl-stages/stage6-cluster/fonts/build/BetaWiseTerminal-Medium/BetaWiseTerminal-Medium.OS3KApp": "588a80c225848eee804d98df50d4d46d613e8a4cfc0c758086df52ea3dc6d0ba",
+        "/home/kirk/Projects/Alphasmart/Ghidra/Alphasmart Neo/SmartApplets/os3kneorom.os3kos": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0",
+        "/home/kirk/Projects/Alphasmart/Ghidra/Alphasmart Neo/SmartApplets/smallos3kneorom.os3kos": "6402c40878ba28747642ce474361b1596555b2a1f137db79c7ea8bb5b35a9523",
+        "/home/kirk/Projects/Alphasmart/mame/neodiag": "94cd79f5df5a0ab8506386a467417abd7b71a12e82e46c40d4f047d3e4fb828b",
+        "/home/kirk/Projects/Alphasmart/betawise/tests/real-builds/HelloAcceptance.lua": "c6ca687b8ea702c7ca91efc03aa80a439af514a0a595f209c99b53305d6f6af4"
+      }
+    },
+    "_certification": {
+      "evidence_stage": "stage6-cluster",
+      "selected_stage": "stage7-cluster-final",
+      "image_sha256": {
+        "applets/HelloWorld/build/HelloWorld.OS3KApp": "bdc63ffe2f5769d7ee3584af1275f546dded52f2d37548b6e4fc1dfdec100de7",
+        "applets/MicroPython/build/basic/MicroPython.OS3KApp": "a8174d9191acb4bb21898d58b448a7882f21a8b16cc7dba179e6b0c6e33a4b5c",
+        "fonts/build/BetaWiseTerminal-Medium/BetaWiseTerminal-Medium.OS3KApp": "588a80c225848eee804d98df50d4d46d613e8a4cfc0c758086df52ea3dc6d0ba",
+        "applets/MicroPython/build/core/MicroPython.OS3KApp": "0138a2c0884492600279d852ee0ba2bbc9e6a6488abeda89dc0492d7feef3486",
+        "applets/UCBLogo/build/UCBLogo.OS3KApp": "a71cea4b0a70b0e556ca39b05d49165270afd5b709e1d913c6920eff0621a72a",
+        "applets/MicroPython/build/extra/MicroPython.OS3KApp": "c6633c92190b00897bd7ee9e00aebeab77a281d97110c7392a4158afda55760f",
+        "applets/MicroPython/build/minimal/MicroPython.OS3KApp": "e8068db0a6fd74992bd16d5ebc141633fb14c9bd821a652f829a952eed295b32",
+        "fonts/build/BetaWiseBook-Large/BetaWiseBook-Large.OS3KApp": "40b05714e985bcb5d1f5502df23dd509a4e078522cb86b148dbedc3c2a42f357",
+        "fonts/build/BetaWiseBook-Medium/BetaWiseBook-Medium.OS3KApp": "84014f42bf37a9221ca4f7c14fb97f0760e54ff8f557ae4d9a6845f6615b881f",
+        "fonts/build/BetaWiseBook-Small/BetaWiseBook-Small.OS3KApp": "1e5e64f18a2316e246ac6ae43ba9d29706f1ed08d27bcd5cffb66df7bb3d7a22",
+        "fonts/build/BetaWiseBook-Tiny/BetaWiseBook-Tiny.OS3KApp": "91a6cb1ee52fbb11d3e34e17bc912e3a947e0c61401428b907c4a16e8ca92ca2",
+        "fonts/build/BetaWiseMono-Large/BetaWiseMono-Large.OS3KApp": "2650e8693a26b2a8ce16e2bcafa128124c4c573ba939cc7e08080301b5bb2296",
+        "fonts/build/BetaWiseMono-Medium/BetaWiseMono-Medium.OS3KApp": "c076ed4356e1a1bef5de845526b2db9fbbbde2b321d3e1c02f4459155fa1a760",
+        "fonts/build/BetaWiseMono-Small/BetaWiseMono-Small.OS3KApp": "609b433b132d5cdb646dce50f43855ce2399287b8930183661d5bf0805ef894e",
+        "fonts/build/BetaWiseMono-Tiny/BetaWiseMono-Tiny.OS3KApp": "8918c87570cfcca8877733eb6eef1055e982e0750c99ab330fd303a071b3f009",
+        "fonts/build/BetaWiseSans-Large/BetaWiseSans-Large.OS3KApp": "6b4dfb75f446ed9a1e2c130484135caa36de0711baf0c02cbca7d7ad85f9f181",
+        "fonts/build/BetaWiseSans-Medium/BetaWiseSans-Medium.OS3KApp": "c1587f8cefbbf848cad464a0cef42499503d56777bbe09991b52d9ffc1e78f4f",
+        "fonts/build/BetaWiseSans-Small/BetaWiseSans-Small.OS3KApp": "e2f23f2be0ac9d0548811dc470c9b48501cee32221f66236195ea3844da9c572",
+        "fonts/build/BetaWiseSans-Tiny/BetaWiseSans-Tiny.OS3KApp": "9ead35cb6abc917a7977690bdae7eafc3724ae895fa6be0e2f09608bdf87ac05",
+        "fonts/build/BetaWiseSerif-Large/BetaWiseSerif-Large.OS3KApp": "af9c1d527922b35df87df541b7a8a9cae81e0b02888400b6569921a3f0ef5db4",
+        "fonts/build/BetaWiseSerif-Medium/BetaWiseSerif-Medium.OS3KApp": "9e0f53e0c605900880e669350d91a0657e82bcb7d501dec0cae497907c646d7b",
+        "fonts/build/BetaWiseSerif-Small/BetaWiseSerif-Small.OS3KApp": "8d866adfd6853675fe360d10bf4bc828fb97ffa0bcb45b7bbacccbe4fa942773",
+        "fonts/build/BetaWiseSerif-Tiny/BetaWiseSerif-Tiny.OS3KApp": "90a261d00b2be1237fc742dc0cee2c9cac16aeb0221a0bfe638901272899f939",
+        "fonts/build/BetaWiseTerminal-Small/BetaWiseTerminal-Small.OS3KApp": "5229cbd49e8731347faec0a084c095fe3ec2f103642fbe8fe1667766f47a9ed7",
+        "fonts/build/BetaWiseTerminal-Tiny/BetaWiseTerminal-Tiny.OS3KApp": "f2b97f3cd79070859b3b05a6fd73c404628033e8898eb4db35a7450fa31ceeda"
+      },
+      "reason": "Every installed test image and all font images are byte-identical to completed acceptance inputs. External image hashes and HelloWorld oracle RAM-symbol offsets also match."
+    }
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "retrieved": "2026-11-30",
+  "url": "https://godbolt.org/api/compilers/c",
+  "compilers": [
+    {
+      "id": "cm68kg1310",
+      "name": "M68K gcc 13.1.0",
+      "lang": "c",
+      "compilerType": "m68k",
+      "semver": "13.1.0",
+      "instructionSet": "m68k"
+    },
+    {
+      "id": "cm68kg1320",
+      "name": "M68K gcc 13.2.0",
+      "lang": "c",
+      "compilerType": "m68k",
+      "semver": "13.2.0",
+      "instructionSet": "m68k"
+    },
+    {
+      "id": "cm68kg1330",
+      "name": "M68K gcc 13.3.0",
+      "lang": "c",
+      "compilerType": "m68k",
+      "semver": "13.3.0",
+      "instructionSet": "m68k"
+    },
+    {
+      "id": "cm68kg1340",
+      "name": "M68K gcc 13.4.0",
+      "lang": "c",
+      "compilerType": "m68k",
+      "semver": "13.4.0",
+      "instructionSet": "m68k"
+    },
+    {
+      "id": "cm68kg1410",
+      "name": "M68K gcc 14.1.0",
+      "lang": "c",
+      "compilerType": "m68k",
+      "semver": "14.1.0",
+      "instructionSet": "m68k"
+    },
+    {
+      "id": "cm68kg1420",
+      "name": "M68K gcc 14.2.0",
+      "lang": "c",
+      "compilerType": "m68k",
+      "semver": "14.2.0",
+      "instructionSet": "m68k"
+    },
+    {
+      "id": "cm68kg1430",
+      "name": "M68K gcc 14.3.0",
+      "lang": "c",
+      "compilerType": "m68k",
+      "semver": "14.3.0",
+      "instructionSet": "m68k"
+    },
+    {
+      "id": "cm68kg1440",
+      "name": "M68K gcc 14.4.0",
+      "lang": "c",
+      "compilerType": "m68k",
+      "semver": "14.4.0",
+      "instructionSet": "m68k"
+    },
+    {
+      "id": "cm68kg1510",
+      "name": "M68K gcc 15.1.0",
+      "lang": "c",
+      "compilerType": "m68k",
+      "semver": "15.1.0",
+      "instructionSet": "m68k"
+    },
+    {
+      "id": "cm68kg1520",
+      "name": "M68K gcc 15.2.0",
+      "lang": "c",
+      "compilerType": "m68k",
+      "semver": "15.2.0",
+      "instructionSet": "m68k"
+    },
+    {
+      "id": "cm68kg1530",
+      "name": "M68K gcc 15.3.0",
+      "lang": "c",
+      "compilerType": "m68k",
+      "semver": "15.3.0",
+      "instructionSet": "m68k"
+    },
+    {
+      "id": "cm68kg1610",
+      "name": "M68K gcc 16.1.0",
+      "lang": "c",
+      "compilerType": "m68k",
+      "semver": "16.1.0",
+      "instructionSet": "m68k"
+    },
+    {
+      "id": "cm68kg1620",
+      "name": "M68K gcc 16.2.0",
+      "lang": "c",
+      "compilerType": "m68k",
+      "semver": "16.2.0",
+      "instructionSet": "m68k"
+    }
+  ]
+}
