@@ -141,13 +141,35 @@ byte capacity +8, output byte length +12, output pointer +16. Reply is four byte
 
 | Selector | Decoded behavior | Qualification |
 |---|---|---|
-| 1 | Check input; one output result byte | Native `cat` → `00`, `qzxqzx` → `FF`; status 0, length 1. Full result-byte codebook unresolved |
-| 2 | Suggestion-related operation returning a pointer-sized value, length 4 | Static only; exploratory native call timed out, so ownership and valid calling state remain unresolved |
-| 3 | Interactive check when enabled; disabled returns byte `0C` | Only disabled branch runtime qualified; status 0, length 1 |
-| 4 | Side-effecting action at `0x3DDE`; status `0D`, length 0 | Static only; purpose unresolved; do not expose as a named user operation |
-| 5 | Enable interactive processing | Native verified, status 0 |
-| 6 | Disable interactive processing | Native verified, status 0 |
-| 7 | Read enable flag | One byte 0/1, status 0, length 1 |
+| 1 | Check input; one output result byte | `cat` → `00`, `runn`/`qzxqzx` → `FF`; status 0, length 1. Invalid lengths outside 2–20 return `04`. |
+| 2 | Generate suggestions | Status 0, output length 4: borrowed pointer to a NUL-terminated, newline-separated list, including a newline after the final suggestion. |
+| 3 | Add input to the user dictionary | One byte: `09` added, `0C` additions prohibited; checks/validates input first. |
+| 4 | Clear the user dictionary | Status `0D`, output length 0; administrative operation. |
+| 5 | Allow user-dictionary additions | Status 0, output length 0. Does not enable the spell-check applet. |
+| 6 | Prohibit user-dictionary additions | Status 0, output length 0. Does not disable spell checking. |
+| 7 | Read addition permission | One byte 0/1, status 0, length 1. |
+
+The earlier labels “interactive” and “spell enable/disable” for selectors 3 and
+5–7 were incorrect. Static caller/handler inspection and the installed-provider
+BetaWriter contract tests establish addition semantics: adding `qzxqzx` returns
+09 and a subsequent check returns 00; prohibiting additions makes a different
+addition return 0C. The system applet disable/context-lock mask independently
+gates access to spell checking. Preserve that policy rather than inferring it
+from selector 7. Old SDK names remain deprecated aliases for source compatibility.
+
+Suggestion input uses the same word as the preceding check. The caller copies
+the borrowed list before another provider operation or allocation can invalidate
+it. Native Small and Large USA providers both return the native suggestion list
+for `runn`, starting `run`, `ruin`, `rune`. The full list and surrounding source,
+clipboard and journal checks are reproducible with `check-writer.py --case
+word-services` and `--dictionary large`. No vendor word corpus is redistributed.
+
+Hand-loaded API-only fixtures used for the early probes are insufficient for
+the stateful suggestion/file path. They timed out, even with interrupts enabled.
+The current tests install providers normally into disposable flash and let the
+firmware initialize their file tables. Their stateful calls run in the normal
+native dispatch context, preserving caller A5/registers and scratch storage.
+The BetaWriter UI tests exercise the same service through ordinary keys.
 
 Unsupported selector 0 returns status 1/length 0. Static capacity checks return
 status 2/length 0 if insufficient (one byte for 1/3/7, four bytes for 2).

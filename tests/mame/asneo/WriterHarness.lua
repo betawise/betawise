@@ -85,7 +85,25 @@ local function fixture_call()
  if op.event then
   local e=op.event
   m:write_u32(scratch+1400,0xdeadbeef)
-  if e.manager then
+  if e.owner_folder then
+   local ai=app();e.native=0xa1c0;op[1]=e.native;op[2]={ai,0}
+  elseif e.master_check then
+   local word='secret';for i=1,#word do m:write_u8(scratch+63+i,word:byte(i))end;m:write_u8(scratch+64+#word,0)
+   op[1]=0xa24c;op[2]={scratch+64}
+  elseif e.provider_mask then
+   local provider
+   for ai=1,31 do local address=m:read_u32(0xe0a+4*ai);if address>=0x400000 and address<0x800000 and m:read_u16(address+20)==e.provider_mask then provider=ai;break end end
+   assert(provider,'installed dictionary provider')
+   e.native=e.disabled and 0xa264 or 0xa268;op[1]=e.native;op[2]={provider}
+  elseif e.spell then
+   local provider
+   for ai=1,31 do local address=m:read_u32(0xe0a+4*ai);if address>=0x400000 and address<0x800000 and m:read_u16(address+20)==0xa005 then provider=ai;break end end
+   assert(provider,'installed SpellCheck provider')
+   local word=e.word or ''
+   for i=1,#word do m:write_u8(scratch+63+i,word:byte(i))end;m:write_u8(scratch+64+#word,0)
+   m:write_u32(scratch,#word);m:write_u32(scratch+4,scratch+64);m:write_u32(scratch+8,e.selector==2 and 4 or 1);m:write_u32(scratch+12,0);m:write_u32(scratch+16,scratch+1100)
+   op[1]=0xa244;op[2]={provider,e.selector,scratch,scratch+1400}
+  elseif e.manager then
    for i=1,#e.packet do m:write_u8(scratch+1099+i,e.packet:byte(i))end
    op[2]={scratch+1100,#e.packet,scratch+64,scratch+1400,1024}
   elseif e.command then
@@ -105,7 +123,7 @@ local function fixture_call()
   m:write_u16(code,0x4ef9);m:write_u32(code+2,op[1]);m:write_u16(code+6,0x60fe);m:write_u32(stack,code+6)
  else m:write_u16(code,op[1]);m:write_u16(code+2,0x60fe);m:write_u32(stack,code+2)end
  for i,v in ipairs(op[2])do m:write_u32(stack+4*i,v)end
- cpu.state.SR.value=0x2700;cpu.state.SP.value=stack;cpu.state.PC.value=code
+ cpu.state.SR.value=op.event and op.event.spell and 0x2000 or 0x2700;cpu.state.SP.value=stack;cpu.state.PC.value=code
  phase='fixture_call';start=frame
 end
 fixture_begin=function(check)
@@ -121,6 +139,9 @@ fixture_begin=function(check)
  local folder=m:read_u32(0xfd2+8*ai);local count=m:read_u8(0xfd6+8*ai)
  local function add(op,args,expected,label)fixture_ops[#fixture_ops+1]={op,args,expected,label}end
  local function put(a,text)for i=1,#text do m:write_u8(a+i-1,text:byte(i))end;m:write_u8(a+#text,0)end
+ -- Test-only initial state in disposable Neo 3.21 RAM, as in the native
+ -- master-password syscall harness. Production uses only the public prompt.
+ if f.master_password then assert(#f.master_password<=6);put(0x118a3,f.master_password)end
  local function measure_calls(addresses)
   -- Passive instruction-fetch taps, not patched code. Arm only after the
   -- chosen ROM routine is entered, ignoring prefetch before the trap.
@@ -214,7 +235,7 @@ local function capture()
   assert(ui~=0,'dialog cursor requires a dialog')
   assert(m:read_u16(0x5c72)==check.ui_cursor[1] and m:read_u16(0x5c74)==check.ui_cursor[2],'dialog caret geometry')
  end
- if ui==0 and not check.usb then
+ if ui==0 and not check.usb and not check.native_dialog then
   assert(m:read_u16(ed)==m:read_u16(rec+68),'editor/current file identity')
   assert(m:read_u16(ed+18)==264 and m:read_u16(ed+22)==66,'native full-screen legacy viewport')
   local x,y=m:read_u16(ed+60),m:read_u16(ed+62)
@@ -402,7 +423,9 @@ emu.register_frame_done(function()
   elseif phase=='check'then
    assert(frame-start<1200,'checkpoint deadline '..index)
    local _,ui=state()
-   if waiting and stable>=3 and frame-start>=8 and (checks[index].mode==nil or ui==checks[index].mode) then capture()end
+   local _,_,_,_,_,_,base=state()
+   local word_ready=not checks[index].word_phase or(base and m:read_u16(base+symbols.word_tool_phase)==checks[index].word_phase)
+   if waiting and stable>=3 and frame-start>=8 and word_ready and (checks[index].mode==nil or ui==checks[index].mode) then capture()end
   elseif phase=='fixture_call'then
    assert(frame-start<1200,'fixture call deadline')
    if returned()then
@@ -435,9 +458,18 @@ emu.register_frame_done(function()
      local _,_,_,_,_,_,base=state()
      local record=assert(io.open(string.format('%s/callback-%02d-%02d.json',output,index,fixture_index),'w'))
      record:write(string.format('{"message":%d,"reply":%d,"phase":%d,"usb_connected":%d,"native_helper":%s}',
-      e.message or e.native,reply,m:read_u8(base+symbols.g_transfer+2),m:read_u16(base+symbols.g_usb_connected),e.native and 'true'or'false'));record:close()
+      e.message or e.native or e.selector,reply,m:read_u8(base+symbols.g_transfer+2),m:read_u16(base+symbols.g_usb_connected),e.native and 'true'or'false'));record:close()
      if not e.native and not e.null then dump(string.format('request-%02d-%02d.bin',index,fixture_index),scratch,e.settings and 12 or 20)end
-     if e.manager then
+     if e.spell then
+      assert(reply==e.reply,'provider reply')
+      if e.selector==2 then
+       assert(m:read_u32(scratch+12)==4,'suggestion pointer size')
+       local p=m:read_u32(scratch+1100);assert(p>=0x1000 and p<0x800000,'suggestion pointer')
+       local list='';for i=0,2047 do local c=m:read_u8(p+i);if c==0 then break end;list=list..string.char(c)end
+       assert(#list<2047,'bounded suggestions');print('NATIVE SUGGESTIONS',string.format('%q',list))
+      elseif e.selector==4 or e.selector==5 or e.selector==6 then assert(m:read_u32(scratch+12)==0,'provider setter length')
+      else assert(m:read_u32(scratch+12)==1 and m:read_u8(scratch+1100)==e.value,'provider result byte')end
+     elseif e.manager then
       local response=bytes(scratch+64,reply)
       dump(string.format('manager-%02d-%02d.bin',index,fixture_index),scratch+64,reply)
       if e.no_response then assert(reply==0,'partial block must not acknowledge early')
@@ -479,7 +511,7 @@ emu.register_frame_done(function()
      elseif e.reply then assert(reply==e.reply,string.format('transport reply %x expected %x event %d',reply,e.reply,fixture_index))end
      local _,_,_,_,_,_,a=state()
      if e.phase then assert(m:read_u8(a+symbols.g_transfer+2)==e.phase,'transfer phase')end
-     if e.manager or e.native or e.command then
+     if e.manager or e.native or e.command or e.spell then
       -- Native updater helpers use a separate five-argument buffer ABI.
      elseif e.settings then
       if e.expected then assert(bytes(m:read_u32(scratch+8),m:read_u16(scratch+6))==e.expected,'settings bytes')end
@@ -500,7 +532,7 @@ emu.register_frame_done(function()
       end
       dump(string.format('transfer-%02d-%02d.bin',index,fixture_index),scratch+64,n)
      end
-     print('PASS transfer callback',index,fixture_index,string.format('%x',e.message or e.native),reply)
+     print('PASS transfer callback',index,fixture_index,string.format('%x',e.message or e.native or e.selector),reply)
     end
     local ed=state();local font=m:read_u32(ed+78)
     assert(font==fixture_font,'fixture changed active editor font')

@@ -34,8 +34,11 @@ Ship a useful replacement writer with these behaviors:
 - Provide Find/find-again and Find/Replace for the current document and help/settings sufficient
   to discover the supported commands.
 
-Defer cross-file Find, section navigation, spelling/thesaurus
-controllers, direct printing, Beamer/wireless transfers, typing timer and
+Spelling and thesaurus controllers are now included, using the installed native
+providers. A000 is the default development and acceptance identity; FF60 is an
+explicit comparison-only build.
+
+Defer cross-file Find, section navigation, direct printing, Beamer/wireless transfers, typing timer and
 advanced file-administration/statistics screens. Get Utility, linked-file UI,
 app-owned speech integration, original CoWriter compatibility and a custom editor are
 outside the initial scope. These omissions are explicit product scope, not
@@ -346,3 +349,13 @@ request. See [portable search and native token validation](BETAWRITER-PORTABLE-S
 for implementation, build flags and reproducible acceptance. Native hidden/BF
 support and application journal replay on AS3000 are verified. See
 [stage 5 implementation and acceptance](BETAWRITER-HISTORY.md).
+
+
+## Word-tool integration
+
+The installed SpellCheck and Thesaurus/Spanish-English providers now supply
+word engines to BetaWriter's shared controllers. Full-file, selection and
+cursor-word spelling, suggestions, replacement/ignore scopes, manual edits,
+context, user dictionary policy, categories, synonyms/antonyms, follow-up
+queries and clipboard/replacement choices are covered in
+[word-tool parity and acceptance](BETAWRITER-WORD-TOOLS.md).

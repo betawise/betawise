@@ -128,13 +128,21 @@ typedef enum _Message_e {
     MSG_THESAURUS_GET_RELATED_WORDS = 0x1000005,
     MSG_THESAURUS_GET_ANTONYM_GROUP = 0x1000006,
     /* SpellCheck uses a distinct five-field request; selector 0 is unsupported.
-     * Operations 2 and 4 remain unresolved and are intentionally unnamed.
+     * See research/dictionaries/README.md. The permission flag below controls
+     * user-dictionary additions; applet disable masks control spell checking.
      */
     MSG_SPELLCHECK_CHECK = 0x1000001,
-    MSG_SPELLCHECK_INTERACTIVE = 0x1000003,
-    MSG_SPELLCHECK_ENABLE = 0x1000005,
-    MSG_SPELLCHECK_DISABLE = 0x1000006,
-    MSG_SPELLCHECK_GET_ENABLED = 0x1000007,
+    MSG_SPELLCHECK_SUGGEST = 0x1000002,
+    MSG_SPELLCHECK_ADD_USER_WORD = 0x1000003,
+    MSG_SPELLCHECK_CLEAR_USER_DICTIONARY = 0x1000004,
+    MSG_SPELLCHECK_ALLOW_ADDITIONS = 0x1000005,
+    MSG_SPELLCHECK_DISALLOW_ADDITIONS = 0x1000006,
+    MSG_SPELLCHECK_GET_ADDITIONS_ALLOWED = 0x1000007,
+    /* Deprecated, historically misnamed aliases retained for source compatibility. */
+    MSG_SPELLCHECK_INTERACTIVE = MSG_SPELLCHECK_ADD_USER_WORD,
+    MSG_SPELLCHECK_ENABLE = MSG_SPELLCHECK_ALLOW_ADDITIONS,
+    MSG_SPELLCHECK_DISABLE = MSG_SPELLCHECK_DISALLOW_ADDITIONS,
+    MSG_SPELLCHECK_GET_ENABLED = MSG_SPELLCHECK_GET_ADDITIONS_ALLOWED,
     MSG_STYLEWRITER_QUERY = 0x1A01000, /**< SWFont: low byte of param indexes 256 relative offsets; status receives the selected borrowed ROM address. */
     /* Source-compatible names retained for existing callers. */
     MSG_USB_UNK_07      = MSG_USB_SEND_POLL,

@@ -165,7 +165,7 @@ def verify(out):
             viewport=int.from_bytes(editor[24:28],'big')
             assert len(plain(raw[:viewport]))==check['viewport'],(check['name'],'viewport',viewport)
         screen=check.get('screen',check.get('text','')).replace('\r','\n')
-        system_dialog=state['mode']!=0 or check.get('usb',False)
+        system_dialog=(state['mode']!=0 or check.get('usb',False) or check.get('native_dialog',False))and not check.get('document_view',False)
         active_height=16 if system_dialog else height
         screen_height=64 if system_dialog else (65 if faces else 64)
         expected=Image.new('L',(264,screen_height),255)

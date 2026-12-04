@@ -8,11 +8,14 @@ CoWriter is one investigated integration mechanism, not the scope of the project
 
 The current replacement applet is [BetaWriter](../../applets/BetaWriter/README.md),
 with its own native editor, files/workspaces, USB Send and Manager adapters,
-Markdown/editing assistance, Find/Replace and persistent undo/redo. It builds
-from one codebase for Neo and AS3000, using private FF60 or replacement A000.
+Markdown/editing assistance, Find/Replace, persistent undo/redo and native
+spelling/thesaurus integration. It builds from one codebase for Neo and AS3000,
+with replacement A000 as the primary development and acceptance target.
+Private FF60 remains an explicit comparison build.
 See the [replacement plan](WRITER-REPLACEMENT-PLAN.md),
 [portable search](BETAWRITER-PORTABLE-SEARCH.md) and
-[journal acceptance](BETAWRITER-HISTORY.md). Configurable shortcuts/layouts,
+[journal acceptance](BETAWRITER-HISTORY.md) and
+[word-tool acceptance](BETAWRITER-WORD-TOOLS.md). Configurable shortcuts/layouts,
 owned font selection and remaining release qualification are subsequent work.
 The CoWriter companion is retained as the earlier implementation reference.
 

@@ -19,11 +19,12 @@ APP = REPO/'applets/BetaWriter'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output', type=Path)
 parser.add_argument('--verify-only', type=Path, help='recheck retained RAM/LCD assertions without running the guest')
-parser.add_argument('--case', choices=['history', 'history-pressure', 'history-search', 'history-manager', 'history-memory', 'history-large', 'history-malformed', 'history-bytes', 'history-input', 'history-budget', 'history-recovery', 'history-settings', 'history-resume', 'search', 'foundation', 'files', 'stock', 'adopt', 'rollback', 'resume', 'protected', 'memory', 'viewport', 'usb', 'settings', 'manager', 'markdown', 'lists', 'editing', 'punctuation', 'markdown-edges', 'markdown-large', 'markdown-capacity', 'markdown-incremental', 'splice', 'splice-memory', 'splice-limits', 'splice-long', 'typing-cost', 'wrap-cost', 'scroll-cost', 'prescroll', 'paste-fallback', 'paste-fallback-styled', 'layout'], default='foundation')
+parser.add_argument('--case', choices=['word-parity', 'word-services', 'word-missing', 'spelling', 'thesaurus', 'thesaurus-spanish', 'history', 'history-pressure', 'history-search', 'history-manager', 'history-memory', 'history-large', 'history-malformed', 'history-bytes', 'history-input', 'history-budget', 'history-recovery', 'history-settings', 'history-resume', 'search', 'foundation', 'files', 'stock', 'adopt', 'rollback', 'resume', 'protected', 'memory', 'viewport', 'usb', 'settings', 'manager', 'markdown', 'lists', 'editing', 'punctuation', 'markdown-edges', 'markdown-large', 'markdown-capacity', 'markdown-incremental', 'splice', 'splice-memory', 'splice-limits', 'splice-long', 'typing-cost', 'wrap-cost', 'scroll-cost', 'prescroll', 'paste-fallback', 'paste-fallback-styled', 'layout'], default='foundation')
 parser.add_argument('--session', type=Path, help='clone only a disposable test session, never a user session')
 parser.add_argument('--stock',action='store_true',help='use original AlphaWord for the layout comparison')
 parser.add_argument('--styled',action='store_true',help='exercise USB/updater transfers with visible Markdown source')
 parser.add_argument('--font',choices=['terminal','sans'],default='terminal',help='verified terminal or four-face Sans Small profile')
+parser.add_argument('--dictionary',choices=['small','large','spanish','none'],default='small')
 parser.add_argument('--private', action='store_true')
 parser.add_argument('--image-dir',type=Path,help='reuse an immutable directory containing BetaWriter.elf and BetaWriter.OS3KApp; requires --no-build')
 parser.add_argument('--no-build', action='store_true', help='reuse matching existing writer and font builds')
@@ -37,7 +38,8 @@ if args.verify_only:
 if not args.output: parser.error('--output is required')
 out = args.output.resolve()
 out.mkdir(parents=True, exist_ok=False)
-if args.stock and args.case not in ('layout','typing-cost','wrap-cost','scroll-cost'):parser.error('--stock is reserved for layout/typing-cost/wrap-cost/scroll-cost')
+if args.stock and args.case not in ('layout','typing-cost','wrap-cost','scroll-cost','word-parity'):parser.error('--stock is reserved for layout/typing-cost/wrap-cost/scroll-cost')
+if args.case=='word-parity' and not args.stock:parser.error('word-parity requires --stock')
 stock = args.case in ('stock', 'rollback') or args.stock
 if args.private and stock:
     parser.error('stock fixtures use A000')
@@ -80,6 +82,8 @@ applet = fw/'alphawordplus.os3kapp' if stock else built/'BetaWriter.OS3KApp'
 flash = bytearray((out/'nvram/asneo/flashnv').read_bytes())
 flash[0x70000:] = b'\xff'*(len(flash)-0x70000)
 images = ([fw/'alphawordplus.os3kapp', applet] if args.private else [applet])+[font]
+if args.case in ('word-services','spelling','thesaurus','thesaurus-spanish','word-parity') and args.dictionary!='none':
+    images += [fw/('spellcheck_large_usa.os3kapp'if args.dictionary=='large'else'spellcheck_small_usa.os3kapp'),fw/('thesaurusspanishtoeng.os3kap'if args.dictionary=='spanish'else'thesaurus_large_usa.os3kapp'if args.dictionary=='large'else'thesaurus_small_usa.os3kapp')]
 offset = 0x70000
 if args.rebuild_registry:
     original=(out/'input-ram.bin').read_bytes()
@@ -232,6 +236,162 @@ elif args.case == 'search':
     long_query='abcdefghij'*10
     check('100 character field limit',['Escape',['Left Ctrl','F'],'Clear File']+typing(long_query+'EXTRA'),'**new** ',mode=7,screen='Find  Case:on Word:on\nFind:<'+long_query[-32:]+' ]\nCtrl-T:case  Ctrl-W:whole word\nEnter:find Tab:field Esc:cancel')
     check('Cancel long search',['Escape'],'**new** ',render=[('**',0),('new',1),('** ',0)])
+elif args.case == 'word-parity':
+    check('Capitalized word source',typing('Happy')+['Home'],'Happy')
+    check('Capitalized thesaurus replacement',[['Left Ctrl','T'],'Enter','Enter','Enter','Enter'],'pleasant')
+    check('Selected spelling source',['File 2']+typing('runn cat runn')+[['Left Shift','Left']]*4,'runn cat runn',selection=True,invert=[9,13])
+    check('Selection replace-all policy',[['Left Ctrl','Spell Check'],['Left Ctrl','Enter']],'runn cat runn',native_dialog=True,screen='\"runn\" occurs 1 more time in this\nselection.  Replace all occurrences\nwith \"run\"?\n     (Press y for yes)(Press n for no)')
+    check('Confirm original replace-all',typing('y')+['Escape'],'runn cat run')
+elif args.case == 'word-missing':
+    check('Source without dictionary providers',typing('runn'),'runn')
+    check('Missing spell provider',['Spell Check'],'runn',mode=12,word_phase=10,screen='Spell Check\nSpellCheck SmartApplet not found\n\nEnter:continue  Escape:back')
+    check('Cancel missing spelling service',['Escape'],'runn')
+    check('Missing thesaurus provider',[['Left Ctrl','T']],'runn',mode=12,word_phase=10,screen='Thesaurus\nThesaurus SmartApplet not found\n\nEnter:continue  Escape:back')
+    check('Cancel missing thesaurus',['Escape'],'runn')
+elif args.case == 'spelling':
+    source='runn cat runn'
+    prompt='Spelling: runn\n> run\nruin\nI:ignore E:edit C:context A:add'
+    complete='Spell Check\nSpell check complete\n\nEnter:continue  Escape:back'
+    check('Spelling source',typing(source),source,fixture=dict(master_password='secret',transport=[dict(master_check=True,native=0xa24c,expected_low_byte=1)]))
+    check('Native spelling suggestions',['Spell Check'],source,mode=12,word_phase=2,screen=prompt)
+    check('Word context is read only',typing('c'),source,mode=12,word_phase=4,document_view=True,selection=True,invert=[0,4])
+    check('Return from context',['Space'],source,mode=12,word_phase=2,screen=prompt)
+    check('Edit spelling',typing('e'),source,mode=12,word_phase=3,screen='Edit spelling\nNew:[runn                              ]\n\nEnter:accept  Escape:cancel')
+    check('Edited word and next error',['Clear File']+typing('run')+['Enter'],'run cat runn',mode=12,word_phase=2,screen=prompt)
+    check('Cancel at next error',['Escape'],'run cat runn',selection=True,invert=[8,12])
+    check('Undo spelling correction',[['Left Ctrl','Z']],source,selection=True,invert=[0,4])
+    check('Redo spelling correction',[['Left Ctrl','Y']],'run cat runn')
+    check('Ignore all remaining errors',['Spell Check',['Left Ctrl','I']],'run cat runn',mode=12,word_phase=10,screen=complete)
+    check('Completion returns automatically',[],'run cat runn',selection=True,invert=[8,12])
+    check('Idle policy restored after completion',[],'run cat runn',selection=True,invert=[8,12],fixture=dict(transport=[dict(native=0xa174,args=[],expected_low_byte=1)]))
+    check('Return after completion',['Escape'],'run cat runn')
+    check('Prepare replace all',['File 2']+typing('runn runn stone'),'runn runn stone')
+    check('Replace all whole words',['Spell Check',['Left Ctrl','Enter']]+typing('y'),'run run stone',mode=12,word_phase=10,screen=complete)
+    check('Undo last replaced word',['Escape',['Left Ctrl','Z']],'run runn stone',selection=True,invert=[4,8])
+    check('Undo first replaced word',[['Left Ctrl','Z']],'runn runn stone',selection=True,invert=[0,4])
+    check('Bulk replacement asks for confirmation',['Spell Check',['Left Ctrl','Enter']],'runn runn stone',mode=12,word_phase=11,screen='Replace all occurrences?\n2 matches in file\nWith: run\nY:replace all N:one Esc:cancel')
+    check('Cancel bulk replacement',['Escape'],'runn runn stone',mode=12,word_phase=2,screen=prompt)
+    check('Decline bulk and replace only current',[['Left Ctrl','Enter']]+typing('n'),'run runn stone',mode=12,word_phase=2,screen=prompt)
+    check('Return after single correction',['Escape'],'run runn stone',selection=True,invert=[4,8])
+
+    check('Prepare selection spell check',['File 3']+typing(source)+[['Left Shift','Left']]*4,source,selection=True,invert=[9,13])
+    check('Check only selected range',[['Left Ctrl','Spell Check']],source,mode=12,word_phase=2,screen=prompt)
+    check('Replace only selected occurrence',['Enter'],'runn cat run',mode=12,word_phase=10,screen=complete)
+    check('Leave selection spell check',['Escape'],'runn cat run')
+    check('Restore selected error for bulk check',[['Left Ctrl','Z']],source,selection=True,invert=[9,13])
+    check('Selection bulk confirmation',[['Left Ctrl','Spell Check'],['Left Ctrl','Enter']],source,mode=12,word_phase=11,screen='Replace all occurrences?\n1 match in selection\nWith: run\nY:replace all N:one Esc:cancel')
+    check('Bulk stays within original selection',typing('y'),'runn cat run',mode=12,word_phase=10,screen=complete)
+    check('Leave selection bulk completion',['Escape'],'runn cat run')
+
+    check('Valid cursor word',['Home']+['Right']*6+[['Command','Spell Check']],'runn cat run',mode=12,word_phase=10,screen='Spell Check\nWord is spelled correctly\n\nEnter:continue  Escape:back')
+    check('Return from cursor word check',['Escape'],'runn cat run')
+    check('Prepare user dictionary word',['File 4']+typing('qzxqzx'),'qzxqzx')
+    check('Unknown word has no suggestions',['Spell Check'],'qzxqzx',mode=12,word_phase=2,screen='Spelling: qzxqzx\nNo suggestions\n\nI:ignore E:edit C:context A:add')
+    check('Add through native user dictionary',typing('a'),'qzxqzx',mode=12,word_phase=10,screen='Spell Check\nWord added to user dictionary\n\nEnter:continue  Escape:back')
+    check('Continue after addition',['Space'],'qzxqzx',mode=12,word_phase=10,screen=complete)
+    check('Added word recognized in next session',['Escape','Spell Check'],'qzxqzx',mode=12,word_phase=10,screen=complete)
+    check('Return from dictionary check',['Escape'],'qzxqzx',selection=True,invert=[0,6])
+    check('Prepare styled spelling source',['File 5']+typing('**runn**'),'**runn**',render=[('**',0),('runn',1),('**',0)])
+    check('Correct styled word',['Spell Check','Enter'],'**run**',mode=12,word_phase=10,screen=complete)
+    check('Show styled result',['Escape'],'**run**',render=[('**',0),('run',1),('**',0)])
+    check('Undo styled spelling correction',[['Left Ctrl','Z']],'**runn**',render=[('**',0),('runn',1),('**',0)],selection=True,invert=[2,6])
+    check('Disable provider through OS',[],'**runn**',selection=True,invert=[2,6],render=[('**',0),('runn',1),('**',0)],fixture=dict(transport=[dict(provider_mask=0xa005,disabled=True)]))
+    check('Honor OS spelling disable',['Spell Check'],'**runn**',mode=12,word_phase=10,screen='Spell Check\nDictionary service is disabled\n\nEnter:continue  Escape:back')
+    check('Restore provider through OS',['Escape'],'**runn**',selection=True,invert=[2,6],render=[('**',0),('runn',1),('**',0)],fixture=dict(transport=[dict(provider_mask=0xa005,disabled=False)]))
+    check('Cancel protected spelling policy',[['Command','Left Alt','Spell Check'],'Escape'],'**runn**',selection=True,invert=[2,6],render=[('**',0),('runn',1),('**',0)])
+    check('Disable with master password',[['Command','Left Alt','Spell Check']]+typing('secret')+['Enter'],'**runn**',selection=True,invert=[2,6],render=[('**',0),('runn',1),('**',0)])
+    check('Native policy disabled spelling',['Spell Check'],'**runn**',mode=12,word_phase=10,screen='Spell Check\nDictionary service is disabled\n\nEnter:continue  Escape:back')
+    check('Reenable with master password',['Escape',['Command','Left Alt','Spell Check']]+typing('secret')+['Enter'],'**runn**',selection=True,invert=[2,6],render=[('**',0),('runn',1),('**',0)])
+    check('Native policy restored spelling',['Spell Check'],'**runn**',mode=12,word_phase=2,screen=prompt)
+    check('Return after authorized policy change',['Escape'],'**runn**',selection=True,invert=[2,6],render=[('**',0),('runn',1),('**',0)])
+    check('Prepare ignore scope',['File 6']+typing('runn runn'),'runn runn')
+    check('Ignore one reaches next occurrence',['Spell Check']+typing('i'),'runn runn',mode=12,word_phase=2,screen=prompt)
+    check('Ignore all completes session',[['Left Ctrl','I']],'runn runn',mode=12,word_phase=10,screen=complete)
+    check('Ignore list is session local',['Escape','Spell Check'],'runn runn',mode=12,word_phase=2,screen=prompt)
+    check('Return after ignore session',['Escape'],'runn runn',selection=True,invert=[0,4])
+    source=('cat cat cat cat cat\r')*40
+    check('Long source scanning',['File 7','End'],source,fixture=dict(slot=7,text=source),screen=('cat cat cat cat cat\n')*(4 if args.font=='sans'else 7),caret=800)
+    check('Long correct file completes',['Spell Check'],source,mode=12,word_phase=10,screen=complete)
+    check('Empty cursor word is rejected',['Escape','File 8',['Command','Spell Check']],'',mode=12,word_phase=10,screen='Spell Check\nPosition cursor inside a word\n\nEnter:continue  Escape:back')
+    check('Leave empty word notice',['Escape'],'')
+    check('Prepare pressure source',typing('runn'),'runn')
+    checks.append(dict(name='Reject spelling before native low-memory fallback',keys=['Spell Check'],text='runn',mode=5,error=0x01000001,preserve_from=len(checks),fixture=dict(pressure=True),screen='BetaWriter\nNot enough file memory\n\nEscape:back  File keys:switch'))
+    check('Release spelling pressure',[],'runn',mode=5,fixture=dict(release_pressure=True),screen='BetaWriter\nNot enough file memory\n\nEscape:back  File keys:switch')
+    check('Retry after pressure is released',['Escape','Spell Check'],'runn',mode=12,word_phase=2,screen=prompt)
+    check('Cancel retry',['Escape'],'runn',selection=True,invert=[0,4])
+
+
+
+
+
+elif args.case == 'thesaurus-spanish':
+    if args.dictionary!='spanish':parser.error('thesaurus-spanish requires --dictionary spanish')
+    source='feliz'
+    check('Spanish provider source',typing(source)+['Home'],source)
+    check('Spanish category',[['Left Ctrl','T'],'Enter'],source,mode=12,word_phase=7,screen='Category: feliz\n> feliz (adjective)\n\nEnter:category  Escape:back')
+    check('English equivalent',['Enter'],source,mode=12,word_phase=8,screen='English words: feliz\n> feliz\nhappy\nEnter:use L:lookup A:opposite C:category')
+    check('Spanish provider has no antonym',typing('a'),source,mode=12,word_phase=10,screen='Spanish-English\nNo antonyms for this category\n\nEnter:continue  Escape:back')
+    check('Return to translation list',['Enter'],source,mode=12,word_phase=8,screen='English words: feliz\n> feliz\nhappy\nEnter:use L:lookup A:opposite C:category')
+    check('Replace with English equivalent',['Down','Enter','Enter'],'happy')
+    check('Undo translation',[['Left Ctrl','Z']],source,selection=True,invert=[0,5])
+    check('Redo translation',[['Left Ctrl','Y']],'happy')
+elif args.case == 'thesaurus':
+    source='happy tail'
+    query='Thesaurus\nWord:[happy                            ]\n\nEnter:accept  Escape:cancel'
+    categories='Category: happy\n> pleasant (adjective)\ncheerful (adjective)\nEnter:category  Escape:back'
+    related='Synonyms: happy\n> pleasant\nhappy\nEnter:use L:lookup A:opposite C:category'
+    check('Thesaurus source',typing(source)+['Home'],source,caret=0)
+    check('Prefill word at cursor',[['Left Ctrl','T']],source,mode=12,word_phase=6,screen=query)
+    check('Choose word category',['Enter'],source,mode=12,word_phase=7,screen=categories)
+    check('Native synonym list',['Enter'],source,mode=12,word_phase=8,screen=related)
+    check('Choose second related term',['Down','Enter'],source,mode=12,word_phase=9,screen='Use selected word\n> Replace original word\nhappy\nEnter:accept  Escape:back')
+    check('Cancel retains related choice',['Escape'],source,mode=12,word_phase=8,screen='Synonyms: happy\n> happy\necstatic\nEnter:use L:lookup A:opposite C:category')
+    check('Return to first related term',['Up'],source,mode=12,word_phase=8,screen=related)
+    check('Word action menu',['Enter'],source,mode=12,word_phase=9,screen='Use selected word\n> Replace original word\npleasant\nEnter:accept  Escape:back')
+    check('Replace original word',['Enter'],'pleasant tail',caret=8)
+    check('Undo thesaurus replacement',[['Left Ctrl','Z']],source,selection=True,invert=[0,5])
+    check('Redo thesaurus replacement',[['Left Ctrl','Y']],'pleasant tail')
+    check('Prepare clipboard choice',['File 2']+typing(source)+['Home'],source)
+    check('Copy selected synonym',[['Left Ctrl','T'],'Enter','Enter','Enter','Down','Enter'],source,clipboard='pleasant')
+    check('Cancel preserves source',[['Left Ctrl','T'],'Escape'],source,clipboard='pleasant')
+    check('Native antonyms',[['Left Ctrl','T'],'Enter','Enter']+typing('a'),source,mode=12,word_phase=8,screen='Antonyms: happy\n> disagreeable\nnasty\nEnter:use L:lookup A:opposite C:category')
+    check('Back to synonyms',typing('a'),source,mode=12,word_phase=8,screen=related)
+    check('Return to categories',typing('c'),source,mode=12,word_phase=7,screen=categories)
+    check('Choose second category',['Down','Enter'],source,mode=12,word_phase=8,screen='Synonyms: happy\n> cheerful\ngay\nEnter:use L:lookup A:opposite C:category')
+    check('Follow selected word',typing('l'),source,mode=12,word_phase=7,screen='Category: cheerful\n> pleasant (adjective)\ncheerful (adjective)\nEnter:category  Escape:back')
+    check('Cancel follow-up lookup',['Escape'],source,clipboard='pleasant')
+    check('Look up absent word',[['Left Ctrl','T'],'Clear File']+typing('qzxqzx')+['Enter'],source,mode=12,word_phase=10,screen='Thesaurus\nNo matching word\n\nEnter:continue  Escape:back')
+    check('Return to query',['Enter'],source,mode=12,word_phase=6,screen='Thesaurus\nWord:[qzxqzx                           ]\n\nEnter:accept  Escape:cancel')
+    check('Cancel absent query',['Escape'],source)
+    check('Follow-up through action menu',[['Left Ctrl','T'],'Enter','Enter','Enter','Down','Down','Enter'],source,mode=12,word_phase=7,screen='Category: pleasant\n> good (adjective)\npleasant (adjective)\nEnter:category  Escape:back')
+    check('Cancel action lookup',['Escape'],source)
+    check('Prepare styled synonym source',['File 3']+typing('**happy**')+['Home','Right','Right'],'**happy**',render=[('**',0),('happy',1),('**',0)])
+    check('Replace styled original',[['Left Ctrl','T'],'Enter','Enter','Enter','Enter'],'**pleasant**',render=[('**',0),('pleasant',1),('**',0)])
+    check('Undo styled synonym',[['Left Ctrl','Z']],'**happy**',render=[('**',0),('happy',1),('**',0)],selection=True,invert=[2,7])
+    check('Uppercase query source',['File 4']+typing('Happy')+['Home'],'Happy')
+    check('Case-insensitive native lookup',[['Left Ctrl','T'],'Enter'],'Happy',mode=12,word_phase=7,screen='Category: Happy\n> pleasant (adjective)\ncheerful (adjective)\nEnter:category  Escape:back')
+    check('Return from uppercase query',['Escape'],'Happy')
+
+
+elif args.case == 'word-services':
+    check('Native provider contract source',typing('cat'),'cat')
+    check('Explicit fixture master password',[],'cat',fixture=dict(master_password='secret',transport=[dict(master_check=True,native=0xa24c,expected_low_byte=1)]))
+    for name,selector,word,value in [('Correct spelling',1,'cat',0),('Incorrect spelling',1,'runn',255),('Native suggestions',2,'runn',None),('Add user word',3,'qzxqzx',9),('User word is recognized',1,'qzxqzx',0),('Add permission flag',7,'',1),('Disable dictionary additions',6,'',None),('Read disabled additions',7,'',0),('Cannot add when prohibited',3,'qazplm',12),('Reenable additions',5,'',None),('Restore addition permission',7,'',1),('Clear user dictionary',4,'',None),('Cleared user word is unknown',1,'qzxqzx',255)]:
+        check(name,[],'cat',fixture=dict(transport=[dict(spell=True,selector=selector,word=word,value=value,reply=13 if selector==4 else 0)]))
+    import struct
+    def packet(op,arg=0,word=0):
+        body=struct.pack('>BIH',op,arg,word)
+        return (body+bytes([sum(body)&255])).decode('latin1')
+    def command(op,status,arg=0,word=0):return dict(manager=True,native=0x410c82,packet=packet(op,arg,word),status=status)
+    # Native user dictionary buckets contain fixed-length words of lengths 2..20.
+    # Each BE16 offset marks the start of that length's bucket.
+    incoming='qazplm'
+    payload=struct.pack('>19H',*[38 if length<=6 else 44 for length in range(2,21)])+incoming.encode()
+    events=[dict(message=0x1a,reply=0),dict(native=0x412c82,args=[]),command(0x12,0x53,1,0xa005),command(0x1f,0x50,(1<<24)|len(payload),0xa005),command(0x02,0x42,len(payload),sum(payload)),dict(manager=True,native=0x412b20,packet=payload.decode('latin1'),status=0x43),command(0x15,0x51),dict(owner_folder=True),dict(message=0x19,reply=0)]
+    check('Manager replaces native user dictionary',[],'cat',fixture=dict(transport=events))
+    check('Manager dictionary word recognized',[],'cat',fixture=dict(transport=[dict(spell=True,selector=1,word=incoming,value=0,reply=0)]))
+    check('Old dictionary word remains absent',[],'cat',fixture=dict(transport=[dict(spell=True,selector=1,word='qzxqzx',value=255,reply=0)]))
+
 elif args.case == 'history':
     check('Grouped typing',typing('hello'),'hello',caret=5)
     check('Undo typing group',[['Left Ctrl','Z']],'',caret=0)
@@ -799,6 +959,7 @@ elif args.case == 'viewport':
 
 (out/'checks.json').write_text(json.dumps(checks,indent=2)+'\n')
 def lua(v):
+    if v is None:return "nil"
     if isinstance(v,str): return '"'+''.join('\\%03d'%c for c in v.encode('latin1'))+'"'
     if isinstance(v,bool): return 'true' if v else 'false'
     if isinstance(v,(int,float)): return str(v)

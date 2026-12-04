@@ -5,6 +5,7 @@
 #include "Dialogs.h"
 #include "Search.h"
 #include "History.h"
+#include "WordTools.h"
 #if WRITER_HISTORY_TEST
 #include "HistoryTest.h"
 #endif
@@ -45,7 +46,8 @@ APPLET_FLAGS(APPLET_FLAG_ALLOW_FONT_DIALOG | 0x40)
         REPLACE_FIELDS,
         SEARCH_ACTIONS,
         SEARCH_NOTICE,
-        SEARCH_BUSY
+        SEARCH_BUSY,
+        WORD_TOOLS
     };
 /* Named app-owned state is read by deterministic tests, never used as an
  * injected command mailbox. No borrowed AlphaWord state or exception hooks. */
@@ -72,6 +74,10 @@ static void Row(uint8_t row, const char* text) {
 static void Redraw(void) {
     int32_t status;
     ClearScreen();
+    if(g_mode == WORD_TOOLS) {
+        WordToolsDraw();
+        return;
+    }
     if(g_mode == EDIT && g_ready) {
         TextEditorHandleMessage(DocumentsEditor(), MSG_REFRESH, MSG_REFRESH_REDRAW, 0, &status);
         return;
@@ -122,6 +128,7 @@ static void Redraw(void) {
 
 static void Complete(int32_t result) {
     if(g_mode == SEARCH_BUSY) SearchCancel();
+    if(g_mode == WORD_TOOLS) WordToolsCancel();
     g_error = result;
     g_mode = result && result != -1 ? NOTICE : EDIT;
     if(result && g_ready && FileGetCurrentId() != DocumentsEditor()->file_id) {
@@ -242,7 +249,10 @@ static void Dispatch(Message_e message, uint32_t param, uint32_t* status) {
         return;
     }
     if(WriterTransfer(message, (UsbRequest_t*)param, status)) {
-        if(g_usb_connected) SearchCancel();
+        if(g_usb_connected) {
+            SearchCancel();
+            WordToolsCancel();
+        }
         return;
     }
     if(!g_usb_connected &&
@@ -262,11 +272,13 @@ static void Dispatch(Message_e message, uint32_t param, uint32_t* status) {
     }
     if(message == MSG_SETFOCUS) {
         ++g_focus_count;
+        WordToolsCancel();
         SearchCancel();
         Complete(DocumentsStart());
         return;
     }
     if(message == MSG_KILLFOCUS) {
+        WordToolsCancel();
         SearchCancel();
         HistoryBreakGroup();
         DocumentsReconcile();
@@ -274,6 +286,13 @@ static void Dispatch(Message_e message, uint32_t param, uint32_t* status) {
         DocumentsCheckpoint();
         WriterTransferReset();
         SetCursorMode(CURSOR_MODE_HIDE);
+        return;
+    }
+    if(g_mode == WORD_TOOLS && (message == MSG_KEY || message == MSG_CHAR || message == MSG_IDLE ||
+                                message == MSG_REFRESH)) {
+        operation = WordToolsHandle(message, param);
+        if(message == MSG_KEY && (param & 0xff) == KEY_ENTER) ignore_char = 13;
+        if(operation || !WordToolsActive()) Complete(operation);
         return;
     }
     if(message == MSG_REFRESH && g_mode == SEARCH_BUSY && !param) {
@@ -384,6 +403,24 @@ static void Dispatch(Message_e message, uint32_t param, uint32_t* status) {
             return;
         }
         if(!g_ready) return;
+        if(key == KEY_SPELL_CHECK) {
+            WordToolsStartSpelling(modifiers);
+            if(WordToolsActive()) {
+                g_mode = WORD_TOOLS;
+                Redraw();
+            } else
+                Complete(0);
+            return;
+        }
+        if(key == KEY_T && modifiers == KEY_MOD_CTRL) {
+            WordToolsStartThesaurus();
+            if(WordToolsActive()) {
+                g_mode = WORD_TOOLS;
+                Redraw();
+            } else
+                Complete(0);
+            return;
+        }
         if((key == KEY_FIND && !modifiers) || (key == KEY_F && modifiers == KEY_MOD_CTRL)) {
             OpenFind(false);
             return;

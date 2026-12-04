@@ -1,4 +1,4 @@
-# BetaWriter native-editor foundation
+# BetaWriter native editor
 
 Development implementation of the native editor, files, transfers and initial
 Markdown/editing and journal stages of the
@@ -13,17 +13,19 @@ From the workspace root:
 
 ```sh
 make -C betawise/applets/BetaWriter
-make -C betawise/applets/BetaWriter PRODUCTION=1
+make -C betawise/applets/BetaWriter PRODUCTION=0 # optional private comparison
 make -C betawise/applets/BetaWriter AS3000=1
 ```
 
-The default development image uses local private ID `0xFF60`, with its own
-file folder, and can coexist with AlphaWord. The opt-in A000 image replaces
-AlphaWord and cannot coexist with it under that identity. Outputs are
-`build/private/BetaWriter.OS3KApp` and `build/a000/BetaWriter.OS3KApp`.
-AS3000 outputs use `build/as3000-private` or `build/as3000-a000`; that build
-excludes Markdown rendering and Neo direct-ROM references, retaining list
-assistance and the shared native editor, files and dialogs.
+The default A000 image is the primary development and acceptance target. It
+replaces AlphaWord and uses its native file namespace and Manager routing.
+`make AS3000=1` also defaults to A000. Explicit `PRODUCTION=0` selects the
+optional private ID `0xFF60` for isolated comparisons beside AlphaWord, with
+separate files. `PRODUCTION` selects identity, not release qualification.
+Outputs are `build/a000/BetaWriter.OS3KApp`, optionally `build/private`, and
+`build/as3000-a000` (optionally `build/as3000-private`) on AS3000. AS3000 excludes
+Markdown rendering and Neo direct-ROM references while retaining list
+assistance and the shared native editor, files, dialogs and word tools.
 Both use the normal packaging path. This is not an installer
 or a device-ready release; use disposable test sessions.
 
@@ -45,6 +47,8 @@ headers:
 | `Search.c` | Source-aware Find and Replace controllers |
 | `History.c` | Transaction capture, grouping, retirement and replay |
 | `HistoryStorage.c` | Opaque packet storage and validation |
+| `WordServices.c` | Native SpellCheck and Thesaurus provider requests |
+| `WordTools.c` | Spelling sessions and thesaurus lookup/replacement UI |
 
 `EditorFeatures.h` remains the applet-facing interface. `EditorInternal.h`
 defines the private active-editor, preview and Markdown state. Small source
@@ -267,6 +271,35 @@ checkpoint rather than complete AlphaWord or CoWriter-environment parity.
 CoWriter's session punctuation-toggle commands are not exposed yet; its
 Ctrl-Alt-D chord is used for BetaWriter's document deletion. An owned font
 picker, persistent shortcut/layout preferences and physical USB/desktop Manager
-qualification remain subsequent work. Original AlphaWord services such as
-spelling and printing are outside the current replacement scope. BWJ5 companion
-history is not migrated to BWJ6 automatically.
+qualification remain subsequent work. Printing remains outside the current
+replacement scope. Spelling and thesaurus now use the original installed
+providers through the shared word-tool controller. BWJ5 companion history is
+not migrated to BWJ6 automatically.
+
+
+## Spell check and thesaurus
+
+The original SpellCheck (A005) and Thesaurus/Spanish-English (A017) SmartApplets
+must be installed. BetaWriter uses their engines and user dictionary, with no
+replacement word corpus or private AlphaWord callbacks. Missing/disabled
+providers produce notices without changing the document.
+
+| Command | Behavior |
+| --- | --- |
+| Spell Check | Check the entire current file |
+| Ctrl-Spell Check | Check only the selected source range |
+| Command-Spell Check | Check the word at the cursor |
+| Option-Command-Spell Check | Native protected enable/disable workflow |
+| Enter / Ctrl-Enter at suggestions | Replace one / confirm all matching whole words |
+| I / Ctrl-I | Ignore one / all occurrences for this session |
+| E, C, A | Edit spelling, read-only context, add to native user dictionary |
+| Ctrl-T | Thesaurus query, prefilled from the word at the cursor |
+| L, A, C in related words | Follow selected word, antonyms/synonyms, categories |
+| Enter in related words | Replace original, copy plain word, or look it up |
+| Escape | Cancel / return from the current word-tool screen |
+
+Text replacements go through journal transactions and recompute derived styles;
+clipboard-only operations and dictionary additions do not become document edits.
+The same system-font dialogs work on Neo and AS3000, independently of document
+fonts. See [word-tool parity and acceptance](../../research/markdown/BETAWRITER-WORD-TOOLS.md)
+for source-range, policy and provider contracts, fixture requirements and tests.

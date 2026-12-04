@@ -35,7 +35,7 @@ end
 local stages={
  {contains='lithium',text='y'},
  {contains='Press the enter',text='\r'},
- {contains='Select a SmartApplet',text='\r'},
+ {lines={},ready=true},
  {lines={},text='- first\rsecond'},
  {lines={'- first','- second'},source='- first\r- second',keys={'Left Ctrl','f  F'}},
  {lines={'Find  Case:off Word:off','Find:[                                 ]','Ctrl-T:case  Ctrl-W:whole word','Enter:find Tab:field Esc:cancel'},text='second\r'},
@@ -59,12 +59,35 @@ local stages={
  {lines={'- first','- last'},source='- first\r- last',keys={'Left Ctrl','z  Z'}},
  {lines={'- first','- '..string.rep(string.char(255),6)..string.char(235)},source='- first\r- second'}
 }
+if case_name=='spelling' then
+ stages={stages[1],stages[2],stages[3],
+  {lines={},text='runn'},
+  {lines={'runn'},source='runn',keys={'Spell Check'}},
+  {lines={'Spelling: runn','> run','ruin','I:ignore E:edit C:context A:add'},source='runn',text='\r'},
+  {lines={'Spell Check','Spell check complete','','Enter:continue  Escape:back'},source='run',keys={'Esc'}},
+  {lines={'run'},source='run',keys={'Left Ctrl','z  Z'}},
+  {lines={string.rep(string.char(255),4)..string.char(235)},source='runn',keys={'Left Ctrl','y  Y'}},
+  {lines={'run'},source='run',keys={'Left Ctrl','t  T'}},
+  {lines={'Thesaurus','Word:[run                              ]','','Enter:accept  Escape:cancel'},source='run',keys={'Esc'}},
+  {lines={'run'},source='run'}}
+elseif case_name=='thesaurus' then
+ stages={stages[1],stages[2],stages[3],
+  {lines={},text='happy'},
+  {lines={'happy'},source='happy',keys={'Home'}},
+  {lines={'happy'},source='happy',keys={'Left Ctrl','t  T'}},
+  {lines={'Thesaurus','Word:[happy                            ]','','Enter:accept  Escape:cancel'},text='\r'},
+  {lines={'Category: happy','> pleasant (adjective)','cheerful (adjective)','Enter:category  Escape:back'},text='\r'},
+  {lines={'Synonyms: happy','> pleasant','happy','Enter:use L:lookup A:opposite C:category'},text='\r'},
+  {lines={'Use selected word','> Replace original word','pleasant','Enter:accept  Escape:back'},text='\r'},
+  {lines={'pleasant'},source='pleasant',keys={'Left Ctrl','z  Z'}},
+  {lines={string.rep(string.char(255),5)..string.char(235)},source='happy'}}
+end
 emu.register_frame_done(function()
  if failed then return end
  frame=frame+1
  local ok,err=pcall(function()
   if release_at and frame>=release_at then for _,field in ipairs(held)do field:clear_value()end;held=nil;release_at=nil;stable=0;return end
-  if index>=4 and not ram_base then
+  if index>=3 and not ram_base then
    for address=0x1000,0x3e000,2 do if memory:read_u32(address)==0x57524954 then ram_base=address-symbols.g_writer_magic;break end end
   end
   if ram_base and frame%300==0 then print('AS STATE',index,frame,string.format('%x',cpu.state.PC.value),memory:read_u32(ram_base+symbols.g_events),memory:read_u32(ram_base+symbols.g_event_message),memory:read_u16(ram_base+symbols.g_mode),memory:read_u8(0x43d1))end
@@ -80,6 +103,7 @@ emu.register_frame_done(function()
    return
   end
   local stage=stages[index]
+  if stage.ready and(not ram_base or memory:read_u16(ram_base+symbols.g_ready)~=1 or(cpu.state.PC.value~=0x4d12c4 and cpu.state.PC.value~=0x4d12c2))then return end
   if stage.lines and actual~=exact(stage.lines)then return end
   if stage.contains and not actual:find(stage.contains,1,true)then return end
   -- The ROM's input wait proves completed drawing rather than transient DDRAM.
