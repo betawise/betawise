@@ -78,7 +78,7 @@ def candidate(assembly, match, hints, proof_assembly):
     register = match[2].strip()
     if not re.fullmatch(r"%a[0-46]", register):
         return None
-    line = assembly[: match.end()].count("\n") + 1
+    line = assembly.count("\n", 0, match.end()) + 1
     start = match.end() + 1
     end = assembly.find("\n", start)
     if end < 0:

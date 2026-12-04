@@ -8,6 +8,8 @@ TST sweep masks every candidate helper, preventing circular flag proofs.
 
 import os
 import re
+from types import MappingProxyType
+from functools import lru_cache
 import asm_liveness as live
 import assembly_analysis as analysis
 import operand_folding
@@ -15,6 +17,15 @@ import flag_cleanup
 
 REPORTS = {}
 TST_MARK = "| __bw_generated_tst "
+
+
+_A5_MARKER = re.compile(r"__bw_a5_[0-9a-f]{24}")
+_VISIBILITY = re.compile(r"\.(?:globl|hidden) __bw_(?:call_\w+|a5_[0-9a-f]{24})")
+_DESTINATION = re.compile(r"%a[0-6]")
+_STACK_SLOT = re.compile(r"(-?\d+)?\(%(sp|fp)\)")
+_DATA_REGISTER = re.compile(r"%d[0-7]")
+_FRAME_LINK = re.compile(r"\s*link(?:\.w)? %fp,#-?\d+")
+_FOLD_REGISTER = re.compile(r"%a[0-46]")
 
 
 def enabled():
@@ -25,8 +36,14 @@ def enabled():
 
 
 def nodes(record, text):
+    return _nodes(text, frozenset(s["label"] for s in record["sites"]))
+
+
+@lru_cache(maxsize=2)
+def _nodes(text, sites):
+    # Adjacent cleanup passes commonly inspect the same text. Keep only a few
+    # immutable views, rather than retaining every rendered instruction graph.
     facts = analysis.analyze(text)
-    sites = {s["label"]: s for s in record["sites"]}
     result = []
     boundary = True
     owner = None
@@ -42,13 +59,13 @@ def nodes(record, text):
             name = line[:-1]
             if name in sites:
                 owner = name
-            elif re.fullmatch(r"__bw_a5_[0-9a-f]{24}", name):
+            elif _A5_MARKER.fullmatch(name):
                 pass
             else:
                 boundary = True
                 owner = None
             continue
-        if re.fullmatch(r"\.(?:globl|hidden) __bw_(?:call_\w+|a5_[0-9a-f]{24})", line):
+        if _VISIBILITY.fullmatch(line):
             continue
         if (
             line.startswith((".reloc ", ".set "))
@@ -57,21 +74,18 @@ def nodes(record, text):
             if result and line.startswith(".reloc .-2,"):
                 result[-1]["reloc"] = (i, line)
             continue
-        match = re.fullmatch(r"([a-z][a-z0-9]*(?:\.[bwl])?)(?:\s+(.+))?", line)
-        if not match:
+        parsed = analysis.instruction(line)
+        if parsed is None:
             boundary = True
             owner = None
             continue
-        args = live.operands(match[2]) if match[2] else []
-        if args is None:
-            boundary = True
-            owner = None
-            continue
+        operation, operands = parsed
+        args = operands
         result.append(
             dict(
                 line=i,
                 text=line,
-                op=match[1],
+                op=operation,
                 args=args,
                 boundary=boundary,
                 owner=owner,
@@ -80,6 +94,7 @@ def nodes(record, text):
         )
         boundary = False
         owner = None
+    result = tuple(MappingProxyType(node) for node in result)
     return result
 
 
@@ -100,7 +115,7 @@ def material(node, sites, disabled):
 
 def forward(record, text, disabled, details):
     code = nodes(record, text)
-    lines = text.splitlines()
+    lines = analysis.analyze(text).lines
     edits = {}
     sites = {s["label"]: s for s in record["sites"]}
     for i, node in enumerate(code[:-2]):
@@ -125,11 +140,11 @@ def forward(record, text, disabled, details):
         if (
             store["args"][0] != source
             or load["args"][0] != slot
-            or not re.fullmatch(r"%a[0-6]", dest)
+            or not _DESTINATION.fullmatch(dest)
         ):
             continue
-        stack = re.fullmatch(r"(-?\d+)?\(%(sp|fp)\)", slot)
-        data = re.fullmatch(r"%d[0-7]", slot)
+        stack = _STACK_SLOT.fullmatch(slot)
+        data = _DATA_REGISTER.fullmatch(slot)
         if not stack and not data:
             continue
         if stack:
@@ -137,7 +152,7 @@ def forward(record, text, disabled, details):
             if stack[2] == "sp" and displacement < 0:
                 continue
             if stack[2] == "fp" and not any(
-                re.fullmatch(r"\s*link(?:\.w)? %fp,#-?\d+", s)
+                _FRAME_LINK.fullmatch(s)
                 for s in lines[node["scope"][0] : node["line"]]
             ):
                 continue
@@ -157,7 +172,11 @@ def forward(record, text, disabled, details):
                 bytes=saving,
             )
         )
-    return "\n".join(edits.get(i, line) for i, line in enumerate(lines)) + "\n"
+    if edits:
+        lines = list(lines)
+        for index, replacement in edits.items():
+            lines[index] = replacement
+    return "\n".join(lines) + "\n"
 
 
 def fold_memory(record, text, disabled, details):
@@ -169,18 +188,16 @@ def fold_memory(record, text, disabled, details):
     for _ in range(len(sites)):
         code = nodes(record, text)
         edit = None
-        offsets = []
-        offset = 0
-        for line in text.splitlines():
-            offsets.append(offset)
-            offset += len(line) + 1
+        offsets = None
         for i, node in enumerate(code):
             site = material(node, sites, disabled)
             if not site or node["op"] != "lea":
                 continue
             reg = node["args"][1]
-            if not re.fullmatch(r"%a[0-46]", reg):
+            if not _FOLD_REGISTER.fullmatch(reg):
                 continue
+            if offsets is None:
+                offsets = analysis.analyze(text).line_offsets
             for use in code[i + 1 : i + 17]:
                 if use["boundary"] or use["scope"] != node["scope"]:
                     break
@@ -202,7 +219,7 @@ def fold_memory(record, text, disabled, details):
             break
         node, use, site, fold, rom = edit
         replacement = operand_folding.render(dict(site, fold=fold), rom)
-        lines = text.splitlines()
+        lines = list(analysis.analyze(text).lines)
         lines[node["line"]] = ""
         lines[node["reloc"][0]] = ""
         lines[use["line"]] = replacement
@@ -219,17 +236,19 @@ def fold_memory(record, text, disabled, details):
 
 
 def remove_tst(record, text, disabled, details):
-    if not flag_cleanup.enabled():
+    if not flag_cleanup.enabled() or TST_MARK not in text:
         return text
     facts = analysis.analyze(text)
     lines = facts.lines
     allowed = {s["label"] for s in record["sites"] if s["label"] not in disabled}
     candidates = {}
     for i, line in enumerate(lines[:-1]):
-        label = line.strip().removeprefix(TST_MARK)
+        stripped = line.strip()
+        if not stripped.startswith(TST_MARK):
+            continue
+        label = stripped[len(TST_MARK):]
         if (
-            line.strip().startswith(TST_MARK)
-            and label in allowed
+            label in allowed
             and lines[i + 1].strip() == "tst.l (%sp)"
             and i + 1 in facts.scopes
             and i not in facts.inline
@@ -266,12 +285,21 @@ def remove_tst(record, text, disabled, details):
 def transform(record, text, disabled):
     details = []
     if enabled():
-        text = forward(record, text, disabled, details)
-        text = fold_memory(record, text, disabled, details)
+        material = any(s.get("kind") == "address" and s["label"] not in disabled
+                       for s in record["sites"])
+        if material:
+            text = forward(record, text, disabled, details)
+            text = fold_memory(record, text, disabled, details)
+        else:
+            # Neither pass can edit without an enabled address owner. Preserve
+            # forward's newline normalization, and still run the TST proof.
+            text = "\n".join(text.splitlines()) + "\n"
         text = remove_tst(record, text, disabled, details)
     REPORTS[record["object"]] = details
     # This is internal provenance, not assembler input: GCC invokes m68k gas
     # with --bitwise-or, where a standalone | is not a comment delimiter.
+    if TST_MARK not in text:
+        return "\n".join(text.splitlines()) + "\n"
     markers = {TST_MARK + s["label"] for s in record["sites"]}
     return (
         "\n".join(line for line in text.splitlines() if line.strip() not in markers)

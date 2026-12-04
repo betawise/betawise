@@ -58,7 +58,7 @@ def read_model(elf, records, got_kinds=GOT_OFFSETS):
         rom=rom,
         deltas=deltas,
         slots=slots,
-        values=values,
+        values=dict(values),
         pc_offsets={label: values[site['label'].replace('__bw_call_', '__bw_targetpc_')] - addresses[label] - site['call_saved']
                     for label, site in sites.items() if site.get('call_proof') and label in addresses},
     )

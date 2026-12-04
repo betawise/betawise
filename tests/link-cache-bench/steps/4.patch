@@ -1,0 +1,107 @@
+--- a/full_search.py
++++ b/full_search.py
+@@ -26,7 +26,25 @@
+ from elftools.elf.elffile import ELFFile
+ from elf_reader import Image, GOT_OFFSETS, R_68K_PC16
+ 
++_NATIVE = ContextVar("os3k_native_scorers", default=None)
++
+ _ACTIVE = ContextVar('os3k_original_search', default=None)
++
++
++@contextmanager
++def native_scope():
++    existing = _NATIVE.get()
++    if existing is not None:
++        yield
++        return
++    libraries = {}
++    token = _NATIVE.set(libraries)
++    try:
++        yield
++    finally:
++        _NATIVE.reset(token)
++        for _, work in libraries.values():
++            work.cleanup()
+ 
+ 
+ def current():
+@@ -238,17 +256,28 @@
+ class Scorer:
+     """A small host-C loop; no compiler/runtime package is installed or fetched."""
+     def __init__(self, model, ram_first=False):
+-        self.work = tempfile.TemporaryDirectory(prefix='os3k-search-')
+-        output = Path(self.work.name)/'score.so'
+         source = Path(__file__).with_name('search_score.c')
+-        command = [*shlex.split(os.environ.get('HOSTCC','cc')),'-O2','-std=c99','-shared','-fPIC',str(source),'-o',str(output)]
+-        try:
+-            subprocess.run(command,check=True,capture_output=True,text=True)
+-            self.library = ctypes.CDLL(str(output))
+-        except (OSError,subprocess.CalledProcessError) as error:
+-            self.work.cleanup()
+-            detail = getattr(error,'stderr',None) or str(error)
+-            raise RuntimeError('full search needs a working host C compiler (HOSTCC): '+detail) from error
++        compiler = shlex.split(os.environ.get('HOSTCC','cc'))
++        libraries = _NATIVE.get()
++        key = (tuple(compiler), source.read_bytes(), str(Path.cwd()), tuple(sorted(os.environ.items())))
++        self.work = None
++        if libraries is not None and key in libraries:
++            self.library = libraries[key][0]
++        else:
++            work = tempfile.TemporaryDirectory(prefix='os3k-search-')
++            output = Path(work.name)/'score.so'
++            command = [*compiler,'-O2','-std=c99','-shared','-fPIC',str(source),'-o',str(output)]
++            try:
++                subprocess.run(command,check=True,capture_output=True,text=True)
++                self.library = ctypes.CDLL(str(output))
++            except (OSError,subprocess.CalledProcessError) as error:
++                work.cleanup()
++                detail = getattr(error,'stderr',None) or str(error)
++                raise RuntimeError('full search needs a working host C compiler (HOSTCC): '+detail) from error
++            if libraries is None:
++                self.work = work
++            else:
++                libraries[key] = (self.library, work)
+         function = self.library.os3k_ram_score if ram_first else self.library.os3k_search_score
+         I32,I64 = ctypes.c_int32,ctypes.c_int64
+         function.argtypes = [ctypes.POINTER(I32),I32,ctypes.POINTER(I64),I64,ctypes.POINTER(I64),
+@@ -265,19 +294,21 @@
+         self.nhard = len(hard)
+         self.counts = (I32*len(model.targets))()
+         self.protected = (ctypes.c_uint8*len(model.targets))(*model.protected)
++        self.order_type = I32*len(model.sections)
++        self.arguments = (self.strides,model.origin,self.bases,self.calls,len(model.call_rows),
++                          self.counts,self.protected,len(model.targets),self.hard,self.nhard,model.constant)
+         if array('i').itemsize != 4:
+             raise RuntimeError('host search requires a 32-bit array integer')
+ 
+     def __call__(self, order):
+         packed = array('i',order)
+-        pointer = (ctypes.c_int32*len(packed)).from_buffer(packed)
+-        model = self.model
+-        return self.function(pointer,len(order),self.strides,model.origin,self.bases,
+-                             self.calls,len(model.call_rows),self.counts,self.protected,len(model.targets),
+-                             self.hard,self.nhard,model.constant)
++        kind = self.order_type if len(packed) == len(self.model.sections) else ctypes.c_int32*len(packed)
++        pointer = kind.from_buffer(packed)
++        return self.function(pointer,len(order),*self.arguments)
+ 
+     def close(self):
+-        self.work.cleanup()
++        if self.work is not None:
++            self.work.cleanup()
+ 
+ 
+ def search(model, scorer=None, trace=None):
+@@ -358,6 +389,11 @@
+ 
+ 
+ def optimize(args, callback):
++    with native_scope():
++        return _optimize(args, callback)
++
++
++def _optimize(args, callback):
+     """Build the baseline used by the original experiment, then search/relink."""
+     output = Path(args[args.index('-o')+1]).resolve()
+     output.parent.mkdir(parents=True,exist_ok=True)

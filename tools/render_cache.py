@@ -77,3 +77,16 @@ def scope():
     finally:
         _ACTIVE.reset(token)
         cache.entries.clear()
+        import post_cleanup
+        post_cleanup._nodes.cache_clear()
+        import a5_cleanup
+        a5_cleanup._function_outcome.cache_clear()
+        import assembly_analysis
+        assembly_analysis.analyze.cache_clear()
+        assembly_analysis.context.cache_clear()
+        assembly_analysis.line_context.cache_clear()
+        assembly_analysis.instruction.cache_clear()
+        import instruction_facts
+        instruction_facts._operands.cache_clear()
+        instruction_facts.register_effect.cache_clear()
+        instruction_facts.flag_effect.cache_clear()

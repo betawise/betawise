@@ -42,6 +42,17 @@ No candidate layout is assembled to score it. `OS3K_LAYOUT_CACHE=0` and
 `OS3K_RENDER_CACHE=0` independently disable these caches for profiling; they do
 not change placement policy. The calls report records cache requests and hits.
 
+Successful reassemblies and ordered archive member bytes are shared within the
+same invocation as well. Object keys include the assembler identity, rendered
+text, original object hash, working directory and environment. Rendering still
+runs to restore cleanup reports; failed or diagnostic-producing assemblies and
+text with external includes or inline assembly are not memoized. Archive keys
+use current content hashes, so private archive updates invalidate them. Regular
+archives with unique flat member names are bulk-extracted once on a miss;
+unsupported forms retain member-by-member handling. All checked links still run.
+`OS3K_LINK_CACHE=0` disables both byte caches. They leave no persistent files and
+are cleared on success or failure; `link_cache` in the calls report gives counts.
+
 Automatic ordering applies only to the supplied OS3K linker templates. Custom
 linker scripts retain their layout. Explicit `OBJECT_ORDER` remains available
 for existing experiment commands.
@@ -285,7 +296,22 @@ then prunes whole networks on predicted range conflicts instead of adding GOT
 references elsewhere. The checked final link verifies every hop and the chain
 depth, preserves providers/table sizing, and rejects a linked RAM increase
 against the PIC layout prediction. The normal path remains two linker calls;
-failed predictions retain the plain-PIC/GOT retry.
+failed predictions retain the plain-PIC/GOT retry. Island links freeze each
+archive's discovered member selection and extraction order. Only those members
+are rebuilt into the private archive and linked with `--whole-archive`; unused
+members are excluded. This prevents new island symbols from changing which
+copy of a merged string survives. Original archive paths preserve selectors
+and provider checks, and archives are restored before another trial/fallback.
+
+A rejected island link may
+first receive up to two selective data repairs: a separate diagnostic-only
+`--noinhibit-exec` ELF identifies overflowing adapter data references, which
+return to GOT form while the island plan stays intact. This handles changes
+in merged-string representatives that numeric projection cannot predict.
+Diagnostic ELFs are never packaged or executed. Every repaired result must
+pass a fresh ordinary link and all existing checks; broken island hops or
+unidentified failures fall back to plain PIC. Reports retain failed-link
+messages, repaired labels and every diagnostic/checked link pass.
 
 Range pruning checks direct references in source-address, target-address and
 label order. This keeps network selection independent of Python hash seeds.
@@ -368,3 +394,250 @@ Validation included 93 tool tests, independent tiny-graph ranking checks,
 136 native Neo assertions, 19 fonts at both QEMU placements, HelloWorld,
 and 69 additional native assertions for changed comparison images. Generated
 benchmark outputs, replay snapshots and downloaded LLVM sources are disposable.
+
+## Invocation byte-cache measurement
+
+One paired GCC 12.2.0 run on 33 frozen images, with canonical inputs compiled
+once, fresh output paths, alternating before/after order, and the existing
+render/layout caches enabled in both runs. These are link/package seconds,
+excluding C compilation and profiler overhead.
+
+| Image | Before | Cached |
+| --- | ---: | ---: |
+| BetaWriter a000 | 6.09 | 4.66 |
+| BetaWriter private | 6.97 | 4.72 |
+| BibleWise KJV | 2.38 | 1.95 |
+| BibleWise NASB | 2.31 | 1.96 |
+| BibleWise NKJV | 2.25 | 1.96 |
+| CoWriterBetaWise | 5.24 | 3.68 |
+| DebugTool | 4.49 | 2.87 |
+| FileManager | 4.04 | 2.61 |
+| HelloWorld | 3.96 | 2.28 |
+| MicroPython basic | 65.72 | 48.30 |
+| MicroPython core | 50.80 | 40.68 |
+| MicroPython extra | 72.04 | 51.83 |
+| MicroPython minimal | 50.07 | 34.21 |
+| UCBLogo | 24.87 | 22.74 |
+| All 19 fonts | 24.37 | 15.85 |
+| **Total** | **325.62** | **240.30** |
+
+Total time fell 26.2%. All 33 final ELF/app images, candidate order hashes,
+selected section orders, and all 44 candidate entries (including 12 duplicate
+orders) matched. ROM, RAM and GOT deltas were zero. There were 9,375 object-cache
+hits and 92 archive-cache hits. The search/model/island sources were unchanged.
+Unavailable Bible translations and unfinished EhBASIC remain outside this
+33-image corpus. Reproduction and cleanup: `tests/link-cache-bench/README.md`.
+
+Separate cProfile runs and 20 ms live stack samples reproduced the timed
+HelloWorld, MicroPython extra and terminal-font outputs. Extra's GCC-driver
+launches fell from 2,270 to 706 (including identity queries); 2,410 `ar p`
+launches became 12 bulk extractions. Both runs still performed 10 checked ld
+calls. Remaining cached Extra hotspots were assembly cleanup/rendering
+(`_render_uncached`, 41.9 profiled seconds), ELF parsing (`Image.__init__`, 27.2),
+GOT marking/repair (12.9/11.4), and scoring (8.6). These cumulative figures overlap;
+profiler overhead is substantial, so only the unprofiled table measures speedup.
+All 98 tool unit tests passed, including cache lifetime, failed/warning assemblies,
+archive mutation/order, thin external members, and rejected-link restoration.
+Generated inputs, outputs and raw profiles were removed after this summary.
+
+## Cumulative hotspot improvements
+
+A fresh GCC 12.2.0 run used the existing object/archive caches in its baseline.
+Each row adds one implementation change, using the same once-compiled 33-image
+corpus (all 19 fonts), flags, search and cold output paths. These are separate,
+unprofiled full-pass link/package totals; small per-image variations are noisy.
+
+| Cumulative implementation | Seconds | Reduction from preceding step |
+| --- | ---: | ---: |
+| Existing byte caches | 268.89 | — |
+| Reuse assembly syntax/effects and index function boundaries | 224.83 | 16.4% |
+| Reuse immutable ELF snapshots | 203.53 | 9.5% |
+| Share GOT tables and narrow marker scanning | 192.26 | 5.5% |
+| Reuse native scorer helper and reduce call setup | 183.97 | 4.3% |
+
+Total time fell 31.6%. All 132 changed-stage image comparisons matched the
+baseline's candidate entries/orders, selected sections and final ELF/app bytes.
+ROM/RAM/GOT deltas were zero. The RNG, model, proposal/acceptance policy,
+clustering and C scoring code were unchanged. Full search trajectory tests also
+matched the reference. Source fixtures reconstruct every measured step without
+keeping generated builds or saved winning layouts.
+
+Assembly caches share only text-local syntax, operands and register/flag
+effects. Changed text still gets fresh scopes and proofs; returned operand lists
+cannot mutate cached tuples. These bounded caches are cleared at invocation
+exit. ELF snapshots are keyed by exact bytes, expose immutable metadata, and
+retain at most 32 versions / 64 MiB of input bytes per invocation. Mutable layout
+models copy their value dictionaries. GOT repair reuses snapshot tables but
+still performs all relocation, bounds, alignment and overflow checks before
+writing. Scorer instances retain independent scratch arrays and use the same
+native function; only their compiled library is shared within the invocation.
+
+The maximum measured logical object/archive/key-text payload was 25.3 MiB;
+retained ELF input bytes peaked at 9.1 MiB. Those counts exclude parsed metadata
+and Python container overhead. Maximum worker RSS was 319.6 MiB, versus
+282.9 MiB for the baseline. These are per-process peaks, not corpus disk sizes.
+
+The final Extra cProfile/live-sampling run reproduced the timed binaries and
+candidates. It recorded 14 ELF cache hits / 12 parses and one host-C helper
+compilation instead of two; all 10 checked ld calls remained. Remaining costs
+were unique assembly rendering (23.7 profiled seconds), ELF metadata parsing
+(15.1), native scoring/call setup (8.7), and provider lookup (6.6). These figures
+overlap and include profiler overhead. All 102 tool unit tests passed. Generated
+corpus builds, stage copies, outputs, raw profiles and logs were removed;
+`tests/link-cache-bench/README.md` and its small source fixtures reproduce the run.
+
+## Rendering and ELF entry-decoding follow-up
+
+Three further changes preserve the same output and eligibility:
+
+- Substitute ordinary, disjoint compiler tokens in one assembly pass instead of
+  copying the entire text per site. Custom/duplicate tokens and cascading
+  replacements retain sequential substitution semantics.
+- Cache exact A5 function-body outcomes, including rejection reasons. Reports
+  receive fresh dictionaries; surrounding inline/type checks still run. This
+  bounded 2,048-entry cache is cleared when the invocation ends.
+- Keep pyelftools for ELF/section handling, but bulk-decode standard big-endian
+  ELF32 symbol and RELA entries with `struct`. Symbol kinds, reserved indexes,
+  signed addends, ordering and identities are unchanged. Nonstandard strides,
+  compressed tables, unusual strings and truncated tables retain library
+  handling. Section objects and string-table bytes are read once per parse.
+
+On 21 real assemblies / 63 render variants, assembly and cleanup-report hashes
+matched exactly. Eight real ELF snapshots also matched every metadata field.
+Two opposite-order component repetitions averaged 3.44 → 0.39 seconds for three
+cold decodes per ELF, and 4.57 → 3.97 seconds for rendering. These component
+measurements do not represent whole-link speedups.
+
+A fresh GCC 12.2.0 comparison covered all 33 images / 19 fonts. Initial full-pass
+totals were 224.19 → 158.34 seconds, but Basic's first baseline was an outlier
+(60.52 seconds). Two alternating-order repeats measured 31.63/31.81 before and
+28.59/28.63 after, with identical candidates/binaries. Using each mode's
+three-run Basic median gives **195.48 → 158.39 seconds, 19.0% less time**; other
+images retain their single-pass measurements. Every candidate/order and final
+ELF/app hash matched; ROM/RAM/GOT deltas were zero. Two BetaWriter variants were
+rebuilt from a refreshed private snapshot after an unrelated in-progress
+TextAtom field rename; other canonical inputs were checked unchanged.
+
+The final Extra live/cProfile run reproduced its timed outputs. Twelve ELF
+parses took 1.1 profiled seconds, versus 15.1 in the preceding profile. Unique
+rendering remained 18.6 seconds, including post-cleanup (10.1) and A5 cleanup
+(6.2). Scoring (7.5) and provider lookup (5.7) remain substantial. Cumulative
+profile figures overlap and are diagnostic, not controlled wall-time speedups.
+Peak worker RSS measured 324.3 MiB, versus 319.7 before. All 107 tool tests passed,
+including enum/index equivalence, fallback/truncation handling, token cascades
+and cached rejection/report isolation. Source step `5-render-elf` and the
+component scripts reproduce the comparison; generated inputs/builds, raw
+measurements, profiles and logs are disposable and were removed.
+
+## Post-cleanup and A5 scan follow-up
+
+A5 cleanup now uses module-level compiled patterns instead of constructing a
+function-specific `.size` expression while walking every body line. One scan
+indexes types, sizes and exact entry labels; prefix counts preserve inline-asm
+and nested-type rejection checks. Allowed register names are constructed once,
+and a C-level set-superset check replaces rebuilding the set per instruction.
+The stack/CFG algorithm, instruction whitelist and rejection ordering remain.
+
+Post-cleanup compiles its remaining repeated patterns and shares immutable
+instruction-node views for identical text and owner-label sets. This cache holds
+only two snapshots and is cleared at invocation exit. Rewrites still force fresh
+analysis. Line offsets are lazy per snapshot, and prefix newline counts use
+`str.count` bounds instead of allocating a substring. Edits are applied to a
+copied line list, avoiding a Python dictionary lookup for every unchanged line.
+Forwarding/folding are bypassed when no enabled address owner exists; the same
+newline normalization, TST proofs and marker removal still run.
+
+A first pair of sequential corpus passes measured 180.61 → 194.78 seconds, so it
+was not accepted as evidence of a speedup. Paired Basic and Extra rechecks showed
+roughly 6% lower CPU time. A full alternating-order comparison then measured:
+
+| All 33 images / 19 fonts | Before | After | Reduction |
+| --- | ---: | ---: | ---: |
+| Wall seconds | 178.25 | 168.14 | 5.7% |
+| Self + child CPU seconds | 176.87 | 166.16 | 6.1% |
+| Peak worker RSS, MiB | 323.9 | 327.7 | — |
+
+Every candidate entry/order, selected section order and final ELF/app image
+matched. ROM/RAM/GOT deltas were zero, and optimization eligibility, RNG, search,
+clustering and scoring policy were unchanged. The frozen corpus built all 33
+images in one cohort. Component checks also matched assembly and reports across
+31 real assemblies / 93 rendering variants. `paired.py` and source step
+`6-cleanup-scans` reproduce the paired measurement.
+
+The final Extra live/cProfile run matched its timed candidates and binaries.
+A5 transformation took 3.0 profiled seconds and post-cleanup 8.0, versus 6.2/10.1
+in the preceding profile. Unique rendering was 13.9 seconds; these overlapping,
+separately instrumented figures are diagnostic only. The profile retained all
+10 GNU ld calls. All 112 tool tests passed, including exact-label/size boundaries,
+inline/nested rejection ordering, immutable node views and ownership keys,
+cache eviction, newline-count equivalence, and TST proofs on the no-material
+path. All six source fixtures replayed exactly. Generated builds, measurements,
+profiles and logs were removed after recording this summary.
+
+## Nested profiling investigation
+
+A diagnostic-only follow-up rebuilt SDK, HelloWorld and MicroPython extra in a
+private frozen workspace. Normal, cProfile/full-call-graph, nested CPU-span and
+split-scorer runs produced identical candidate orders and final binaries. Exact
+cache-miss capture recorded 57 HelloWorld and 682 Extra render invocations.
+Replaying Extra preserved all assembly and cleanup-report hashes; selective
+line tracing covered its three most expensive render cases. Trace timings are
+inclusive and distorted by instrumentation, so their use is source-line/hit
+ranking, not a wall-time budget.
+
+Extra's normal package run measured 41.14 wall seconds, 32.74 process CPU seconds
+and 7.59 waited-child CPU seconds. Nested-span CPU measurements were approximately:
+
+| Region | CPU seconds | What consumes it |
+| --- | ---: | --- |
+| Cluster/refinement | 10.13 | Repeated edge scans, exact-fraction heap comparisons, position-map rebuilds, scoring |
+| Original search | 3.98 | Proposal/RNG handling, packing and native scoring |
+| Unique rendering | 6.41 | Post-cleanup 3.65; A5 1.30; scratch/liveness 1.26; token substitution 0.09 |
+| Provider description | 2.53 | Mostly linear interval ownership lookup, about 2.39 excluding map parsing |
+| GOT marking | 1.38 | Input hashing, ELF/RELA entry decoding and marker validation |
+
+These nested rows overlap; scoring belongs to the search regions. Within
+rendering, context construction consumed 2.17 CPU seconds across all consumers;
+post-node work consumed 1.28 excluding nested context construction. A5 CFG/body
+proofs consumed only 0.29 of its 1.30 seconds. Flag-proof and register-proof
+logic was similarly much smaller than context/view preparation. Line traces
+confirmed repeated full-text classification, scope-dictionary population and
+instruction-view construction. Token replacement and the replacement-builder's
+own Python work were each around 0.1 seconds. Generic deepcopy also needs correct
+attribution: cProfile charged 3.98 seconds to the ten LayoutResults model/state
+initialization copies, versus 0.52 to render-report copies; these are profiled,
+not uninstrumented CPU times.
+
+Isolated, output-checked prototypes identified these next opportunities:
+
+- **Provider interval index:** 1,416 nonoverlapping intervals, 14,846 addresses
+  including all boundaries; three lookup passes fell from 1.821 to 0.021 CPU
+  seconds with identical results. Production must retain first-match linear
+  behavior for overlapping intervals.
+- **Chain orientation:** the eight orientations of a merge share one member
+  set, yet each scans every call/hard edge. Filtering internal edges once per
+  merge reduced clustering from 3.918 to 2.306 CPU seconds on an Extra-derived
+  model. Exact cross-product ratio comparisons instead of Fraction object
+  machinery measured 2.794; both changes together measured 1.213. Chain order,
+  merges and report values matched exactly. These retain exact rational ranking.
+- **Refinement positions:** rebuild the node-position dictionary only after an
+  accepted order change. A separate combined prototype measured refinement
+  4.571 to 3.770 CPU seconds with identical order, 65,378 evaluations, 365
+  accepted moves and score. No proposal/evaluation budget was changed.
+- **Scorer packing:** a 12,000-evaluation probe on a real ELF-derived 1,418-section,
+  3,153-call-row model measured array packing 0.297 CPU seconds, prepacked
+  native evaluation 0.168, and the full path 0.479. Per-call diagnostic timers
+  agreed that packing dominates. Keeping synchronized packed candidate buffers
+  could avoid conversion, but needs full trajectory/order verification; this
+  probe does not establish an end-to-end speedup.
+- **Rendering:** sharing a scope tuple within each function and avoiding an
+  empty-token scan in explicit flag queries were inconclusive across opposite
+  repetitions (5.995/6.083 and 5.631/5.244 CPU seconds, baseline/prototype).
+  Every replay hash matched. Bigger rendering gains need reusable immutable
+  per-function context/IR with exact edit invalidation, not relaxed proofs.
+
+Provider indexing and chain bookkeeping are the strongest low-risk next steps;
+packing is potentially larger but changes representation and needs more care.
+The prototypes were not applied to production. Component/model timings do not
+claim full-corpus savings. The diagnostic scripts reproduce the investigation;
+generated snapshots, captures, binaries, raw profiles and logs were removed.

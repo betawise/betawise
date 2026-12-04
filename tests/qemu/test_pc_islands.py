@@ -69,6 +69,23 @@ class Projection(unittest.TestCase):
         kept,removed=pc_islands._prune_ranges(image,dict(groups=groups),[node],512)
         self.assertFalse(kept);self.assertEqual(removed,['network'])
 
+    def test_existing_near_limit_references_must_not_get_worse(self):
+        groups=[dict(id='a',start=0,end=10000,size=10000),
+                dict(id='m',start=10000,end=20000,size=10000),
+                dict(id='b',start=20000,end=80000,size=60000)]
+        node=dict(name='island',network='network',network_score=18,labels=['call'],
+            boundary=dict(group='m',side='start',address=10000),target=26000,
+            target_name='target',call_pc_offsets={'call':2})
+        for source,target in [(4000,36766),(36766,4000)]:
+            image=NS(values={'call':40000},direct_ranges=[dict(source=source,target=target)])
+            kept,removed=pc_islands._prune_ranges(image,dict(groups=groups),[node],512)
+            self.assertFalse(kept);self.assertEqual(removed,['network'])
+        # A reference wholly after the new stub stays valid even though it
+        # starts with less than the usual planning headroom.
+        image=NS(values={'call':40000},direct_ranges=[dict(source=45000,target=77766)])
+        kept,removed=pc_islands._prune_ranges(image,dict(groups=groups),[node],512)
+        self.assertEqual(kept,[node]);self.assertFalse(removed)
+
     def test_pruning_is_independent_of_reference_order(self):
         # A affects only the first span; B affects both. Address-order pruning
         # removes A then B. Visiting the second span first would remove only B.

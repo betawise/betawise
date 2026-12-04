@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import struct
 from elf_reader import Image
+from got_addends import repair as repair_got_addends
 
 
 def package_image(args, *, linker, run, prefix, fixup_module):
@@ -53,6 +54,7 @@ def package_image(args, *, linker, run, prefix, fixup_module):
             if retry_report.exists()
             else 1
         )
+    got_addends = repair_got_addends(output)
     table = Path(str(output) + ".reloc")
     table.write_bytes(b"".join(struct.pack(">I", offset) for offset in offsets))
     # ld reserves the table as NOBITS; materialize only nonempty tables.
@@ -71,6 +73,7 @@ def package_image(args, *, linker, run, prefix, fixup_module):
                 "total_link_calls": calls,
                 "relocation_count": len(offsets),
                 "sizing_retry": resized,
+                "got_addends": got_addends,
             }
         )
         + "\n"

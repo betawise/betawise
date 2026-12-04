@@ -13,17 +13,22 @@ import tempfile
 import time
 import importlib.util
 from elf_reader import Image, R_68K_16, R_68K_PC16, R_68K_GOT16O
+from elftools.common.exceptions import ELFError
 import flag_cleanup
 import a5_cleanup
 import asm_liveness
 import operand_folding
 import push_math
 import compiler_driver
+import got_addends
 from compiler_records import make_record
 import image_package
 import toolchain
 import post_cleanup
 import pc_islands
+import elf_snapshot
+import link_cache
+import archive_order
 import render_cache
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,15 +40,51 @@ AR = PREFIX + "ar"
 
 
 def run(args, **kwargs):
-    return subprocess.run([str(a) for a in args], **kwargs)
+    result = subprocess.run([str(a) for a in args], **kwargs)
+    if result.returncode == 0 and str(args[0]) == CC and "-c" in args and "-o" in args:
+        got_addends.mark(args[args.index("-o") + 1], PREFIX + "objcopy")
+    return result
 
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+_TOKEN = re.compile(r"__BW_TOKEN_[0-9]+__")
+
+
+def _substitute(text, replacements):
+    # Ordinary compiler tokens are disjoint; retain sequential semantics for
+    # custom tokens, duplicates, or replacements containing another token.
+    if not replacements:
+        return text
+    table = dict(replacements)
+    if (len(table) == len(replacements)
+            and all(_TOKEN.fullmatch(token) for token in table)
+            and not any(_TOKEN.search(value) for value in table.values())):
+        class Sequential(Exception):
+            pass
+        def replace(match):
+            if match[0] not in table:
+                return match[0]
+            # Whole-line compiler tokens cannot create a new token by joining
+            # a replacement to neighboring text. Inline/custom uses can.
+            if ((match.start() and text[match.start()-1] != "\n")
+                    or (match.end() < len(text) and text[match.end()] != "\n")):
+                raise Sequential
+            return table[match[0]]
+        try:
+            return _TOKEN.sub(replace, text)
+        except Sequential:
+            pass
+    for token, value in replacements:
+        text = text.replace(token, value)
+    return text
+
+
 def _render_uncached(record, disabled, rom_labels=()):
     text = record["assembly"]
+    replacements = []
     for site in record["sites"]:
         if site["label"] in record.get("pc_island_calls", {}):
             replacement = ("\tbra.w " if site.get("tail") else "\tbsr.w ") + record[
@@ -138,7 +179,7 @@ def _render_uncached(record, disabled, rom_labels=()):
             else:
                 replacement = '\n'.join(site['call_gap'] + [declaration + replacement])
                 replacement += '\n.set ' + site['label'] + '__ea,.-2'
-        text = text.replace(
+        replacements.append((
             site["token"],
             ".globl "
             + site["label"]
@@ -148,7 +189,8 @@ def _render_uncached(record, disabled, rom_labels=()):
             + site["label"]
             + ":\n"
             + replacement,
-        )
+        ))
+    text = _substitute(text, replacements)
     if a5_cleanup.enabled() and "input_sha256" in record:
         text = a5_cleanup.transform(text, record["object"])
     text = asm_liveness.transform(record, text, disabled)
@@ -174,6 +216,15 @@ def compile_record(record, output, disabled, rom_labels=()):
     asm = Path(str(output) + ".s")
     text = render(record, disabled, rom_labels)
     asm.write_text(text)
+    invocation = link_cache.current()
+    object_key = link_cache.object_key(toolchain.assembler_identity(CC), text,
+                                       record.get("input_sha256", "")) if link_cache.enabled() else None
+    if object_key is not None:
+        if object_key in invocation.objects:
+            invocation.stats["object_hits"] += 1
+            output.write_bytes(invocation.objects[object_key])
+            return subprocess.CompletedProcess([], 0, "", "")
+        invocation.stats["object_misses"] += 1
     cache = os.environ.get("ORDER_ASM_CACHE")
     cache_file = None
     if cache:
@@ -186,10 +237,18 @@ def compile_record(record, output, disabled, rom_labels=()):
         cache_file = Path(cache) / (key + ".o")
         if cache_file.exists():
             output.write_bytes(cache_file.read_bytes())
+            if got_addends.mark(output, PREFIX + "objcopy"):
+                temporary = cache_file.with_suffix("." + str(os.getpid()) + ".tmp")
+                temporary.write_bytes(output.read_bytes())
+                temporary.replace(cache_file)
+            if object_key is not None:
+                invocation.remember_object(object_key, output.read_bytes())
             return subprocess.CompletedProcess([], 0, "", "")
     result = run(
         [CC, "-m68000", "-c", asm, "-o", output], capture_output=True, text=True
     )
+    if object_key is not None and result.returncode == 0 and not result.stdout and not result.stderr:
+        invocation.remember_object(object_key, output.read_bytes())
     if cache_file and result.returncode == 0:
         cache_file.parent.mkdir(parents=True, exist_ok=True)
         temporary = cache_file.with_suffix("." + str(os.getpid()) + ".tmp")
@@ -318,16 +377,14 @@ def _linker(args):
                     }
                 )
             else:
-                members = subprocess.check_output(
-                    [AR, "t", str(source)], text=True
-                ).splitlines()
+                contents = link_cache.members(source, AR)
+                members = [member for member, _ in contents]
                 archive_dir = work / str(index)
                 archive_dir.mkdir()
                 archive = target
-                for ordinal, member in enumerate(members):
+                for ordinal, (member, data) in enumerate(contents):
                     if not re.fullmatch(r"[\w.+-]+", member):
                         raise ValueError("Unsupported archive member name: " + member)
-                    data = subprocess.check_output([AR, "p", str(source), member])
                     member_file = archive_dir / member
                     member_file.write_bytes(data)
                     key = REGISTRY / (digest(data) + ".json")
@@ -519,16 +576,22 @@ def _linker(args):
                         history=[],
                     )
                     fast_attempt["pc_islands"] = island_report
-                # The normal case is discovery + checked final. On a rejected
-                # island prediction, retry the original PIC plan once, retaining
-                # the selected order and original symbol-provider constraints.
-                trials = [island_plans] + ([[]] if island_plans else [])
-                for active_islands in trials:
+                # Merged strings can change representatives when islands alter
+                # the link. Repair only diagnosed data references, with bounded
+                # retries, before abandoning the entire island plan for PIC.
+                archive_selection = archive_order.selected(discovery_map, command) if island_plans else {}
+                trials = [(island_plans, set())] + ([([], set())] if island_plans else [])
+                repairs = 0
+                data_labels = {
+                    site["label"] for record, _, _ in records
+                    for site in record["sites"] if site["kind"] == "address"
+                }
+                for trial_index, (active_islands, retained_got) in enumerate(trials):
                     pc_islands.configure(records, active_islands)
                     chosen = {label for p in active_islands for label in p["labels"]}
                     predicted_disabled, predicted_rom = (
-                        base_disabled - chosen,
-                        base_rom | chosen,
+                        (base_disabled | retained_got) - chosen,
+                        (base_rom - retained_got) | chosen,
                     )
                     if base_script is not None:
                         command[command.index("-T") + 1] = base_script
@@ -569,11 +632,14 @@ def _linker(args):
                             stdout=subprocess.DEVNULL,
                         )
                     map_file = Path(str(output) + ".map")
-                    final = run(
-                        [LD, *command, "--cref", "-Map", map_file],
-                        capture_output=True,
-                        text=True,
-                    )
+                    with archive_order.frozen(
+                        command, archive_selection if active_islands else {}, AR, run, work
+                    ) as checked_command:
+                        final = run(
+                            [LD, *checked_command, "--cref", "-Map", map_file],
+                            capture_output=True,
+                            text=True,
+                        )
                     fast_attempt["link_calls"] += 1
                     # Reuse this immutable snapshot until the next ld/objcopy write.
                     final_metadata = Image(output) if final.returncode == 0 else None
@@ -626,6 +692,8 @@ def _linker(args):
                                 link_returncode=final.returncode,
                                 bad_sites=sorted(final_bad),
                                 bad_islands=bad_islands,
+                                retained_got=sorted(retained_got),
+                                diagnostic=final.stderr[-3000:] if final.returncode else "",
                             )
                         )
                     if (
@@ -645,6 +713,9 @@ def _linker(args):
                                 both_hops_checked=True,
                                 actual_sizes=pc_islands.sizes(final_metadata),
                                 PIC_retry=bool(island_plans and not active_islands),
+                                archive_order_frozen=bool(active_islands and archive_selection),
+                                data_repair_attempts=repairs,
+                                retained_got=sorted(retained_got),
                             )
                         import object_order
 
@@ -679,10 +750,18 @@ def _linker(args):
                             "cwd": str(Path.cwd()),
                             "object_order": ordering or "incumbent",
                         }
-                        if fast_attempt["link_calls"] > 2:
-                            report["pass_history"].append(
-                                {"pass": 3, "phase": "PIC-fallback"}
-                            )
+                        if island_report is not None:
+                            report["pass_history"] = [{"pass": 1, "phase": "discovery"}]
+                            for entry in island_report["history"]:
+                                report["pass_history"].append({
+                                    "pass": len(report["pass_history"]) + 1,
+                                    "phase": "checked-" + entry["phase"],
+                                })
+                                if "diagnostic_link_returncode" in entry:
+                                    report["pass_history"].append({
+                                        "pass": len(report["pass_history"]) + 1,
+                                        "phase": "diagnostic-only",
+                                    })
                         report["render_cache"] = _render_stats()
                         report["tst_cleanup"] = cleanup_stats(
                             records, predicted_disabled, final_metadata
@@ -705,6 +784,41 @@ def _linker(args):
                         shutil.copy2(discovery, str(output) + ".fast-discovery")
                     fast_attempt["diagnostic"] = final.stderr[-3000:]
                     fast_attempt["final_returncode"] = final.returncode
+                    if active_islands and repairs < 2:
+                        diagnostic_metadata = final_metadata
+                        if final.returncode:
+                            # Never package or execute this possibly truncated ELF.
+                            # It exists only to inspect resolved relocation targets.
+                            diagnostic_path = work / "island-diagnostic.elf"
+                            diagnostic_command = command.copy()
+                            diagnostic_command[diagnostic_command.index("-o") + 1] = str(diagnostic_path)
+                            with archive_order.frozen(
+                                diagnostic_command, archive_selection, AR, run, work
+                            ) as checked_command:
+                                diagnostic = run(
+                                    [LD, *checked_command, "--noinhibit-exec"],
+                                    capture_output=True, text=True,
+                                )
+                            fast_attempt["link_calls"] += 1
+                            island_report["history"][-1]["diagnostic_link_returncode"] = diagnostic.returncode
+                            if diagnostic.returncode == 0 and diagnostic_path.exists():
+                                try:
+                                    diagnostic_metadata = Image(diagnostic_path)
+                                except (OSError, ValueError, KeyError, ELFError):
+                                    diagnostic_metadata = None
+                        if diagnostic_metadata is not None:
+                            bad_data = overflow_sites(diagnostic_metadata, labels)
+                            # Calls/hops and unknown linker failures retain the
+                            # established whole-PIC fallback. No semantic proof
+                            # or optimization eligibility is relaxed here.
+                            if (
+                                bad_data and bad_data <= data_labels
+                                and not bad_data & (predicted_disabled | chosen)
+                                and not pc_islands.validate(diagnostic_metadata, active_islands)
+                            ):
+                                repairs += 1
+                                trials.insert(trial_index + 1, (active_islands, retained_got | bad_data))
+                                island_report["history"][-1]["repair_data_sites"] = sorted(bad_data)
                 # No island symbols/sections may leak into the established
                 # iterative fallback after a failed fast prediction.
                 pc_islands.configure(records, [])
@@ -833,7 +947,7 @@ def _dispatch_full(args, callback):
 
 
 def linker(args):
-    with render_cache.scope():
+    with render_cache.scope(), link_cache.scope(), elf_snapshot.scope():
         return _dispatch_full(args,_linker)
 
 
@@ -886,8 +1000,16 @@ def _package_once(args):
 
 
 def package(args):
-    with render_cache.scope():
-        return _dispatch_full(args,_package_once)
+    with render_cache.scope(), link_cache.scope() as cache, elf_snapshot.scope() as elf_cache:
+        status = _dispatch_full(args,_package_once)
+        if status == 0:
+            report = Path(str(args[args.index("-o") + 1]) + ".calls.json")
+            if report.exists():
+                linked = json.loads(report.read_text())
+                linked["link_cache"] = dict(cache.stats)
+                linked["elf_cache"] = dict(elf_cache.stats)
+                report.write_text(json.dumps(linked) + "\n")
+        return status
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ import hashlib, os, re
 import flag_cleanup
 from collections import deque
 from functools import lru_cache
+from bisect import bisect_left, bisect_right
 
 REPORTS = {}
 
@@ -23,6 +24,23 @@ def enabled():
         os.environ.get("OS3K_CLEANUP", "1") == "1"
         and os.environ.get("OS3K_A5_CLEANUP", "1") == "1"
     )
+
+
+_IMMEDIATE = re.compile(r"#[-+]?(?:0x[0-9a-fA-F]+|\d+)")
+_DISPLACEMENT = re.compile(r"([-+]?\d+)\(%sp\)")
+_PAREN_DISPLACEMENT = re.compile(r"\(([-+]?\d+),%sp\)")
+_LABEL = re.compile(r"[\w.$]+:")
+_EA_SET = re.compile(r"\.set (__bw_call_[0-9a-f]{16}_\d+)__ea,(?:\1\+2|\.(?:[+]2|-[12]))")
+_DIRECTIVE = re.compile(r"\.(?:type|size|globl|global|hidden|local|align|p2align|reloc)\b")
+_FRAME_POINTER = re.compile(r"%(?:fp|a6)\b")
+_REGISTERS = re.compile(r"%([a-z][a-z0-9]*)")
+_ALLOWED_REGISTERS = frozenset([*(f"d{i}" for i in range(8)), *(f"a{i}" for i in range(6)), "sp", "pc"])
+_DATA_REGISTER = re.compile(r"%d[0-7]")
+_ADDRESS_REGISTER = re.compile(r"%(?:a[0-7]|sp|fp)")
+_A5_UPDATE = re.compile(r"\(%a5\)\+|-\(%a5\)")
+_TYPE = re.compile(r"\s*\.type\s+([\w.$]+),\s*@function\s*$")
+_SIZE = re.compile(r"\s*\.size\s+([\w.$]+)\s*,")
+_NESTED_TYPE = re.compile(r"\s*\.type\s")
 
 
 def operands(text):
@@ -42,7 +60,7 @@ def operands(text):
 
 
 def immediate(text):
-    if not re.fullmatch(r"#[-+]?(?:0x[0-9a-fA-F]+|\d+)", text):
+    if not _IMMEDIATE.fullmatch(text):
         raise Unsafe("nonconstant-stack-motion")
     return int(text[1:], 0) if "x" in text.lower() else int(text[1:], 10)
 
@@ -50,9 +68,7 @@ def immediate(text):
 def displacement(text):
     if text == "(%sp)":
         return 0
-    match = re.fullmatch(r"([-+]?\d+)\(%sp\)", text) or re.fullmatch(
-        r"\(([-+]?\d+),%sp\)", text
-    )
+    match = _DISPLACEMENT.fullmatch(text) or _PAREN_DISPLACEMENT.fullmatch(text)
     if not match:
         raise Unsafe("unsupported-SP-address")
     return int(match[1])
@@ -67,7 +83,23 @@ _PLAIN = re.compile(
 )
 
 
+@lru_cache(maxsize=2048)
+def _function_outcome(body):
+    try:
+        text, stats = _function(body)
+        return text, tuple(stats.items()), None
+    except Unsafe as error:
+        return None, (), str(error)
+
+
 def function(body):
+    text, stats, reason = _function_outcome(body)
+    if reason is not None:
+        raise Unsafe(reason)
+    return text, dict(stats)
+
+
+def _function(body):
     lines = body.splitlines()
     nodes = []
     labels = {}
@@ -79,17 +111,13 @@ def function(body):
             continue
         if ";" in text or "/*" in text or "*/" in text:
             raise Unsafe("compound-assembly")
-        if re.fullmatch(r"[\w.$]+:", text):
+        if _LABEL.fullmatch(text):
             labels[text[:-1]] = len(nodes)
             continue
-        if re.fullmatch(
-            r"\.set (__bw_call_[0-9a-f]{16}_\d+)__ea,(?:\1\+2|\.(?:[+]2|-[12]))", text
-        ):
+        if _EA_SET.fullmatch(text):
             continue
         if text.startswith("."):
-            if re.match(
-                r"\.(?:type|size|globl|global|hidden|local|align|p2align|reloc)\b", text
-            ):
+            if _DIRECTIVE.match(text):
                 continue
             raise Unsafe("directive:" + text.split()[0])
         words = text.split(None, 1)
@@ -97,14 +125,9 @@ def function(body):
         args = operands(words[1]) if len(words) > 1 else []
         if op.startswith("movem"):
             raise Unsafe("MOVEM-frame")
-        if op.startswith(("link", "unlk")) or re.search(r"%(?:fp|a6)\b", text):
+        if op.startswith(("link", "unlk")) or _FRAME_POINTER.search(text):
             raise Unsafe("frame-pointer")
-        if set(re.findall(r"%([a-z][a-z0-9]*)", text)) - {
-            *(f"d{i}" for i in range(8)),
-            *(f"a{i}" for i in range(6)),
-            "sp",
-            "pc",
-        }:
+        if not _ALLOWED_REGISTERS.issuperset(_REGISTERS.findall(text)):
             raise Unsafe("special-register")
         nodes.append((pos, op, args))
     if not nodes or nodes[0][1:] != ("move.l", ["%a5", "-(%sp)"]):
@@ -174,7 +197,7 @@ def function(body):
                 continue
             target = args[-1] if args else ""
             if op in {"dbra", "dbf"} and (
-                len(args) != 2 or not re.fullmatch(r"%d[0-7]", args[0])
+                len(args) != 2 or not _DATA_REGISTER.fullmatch(args[0])
             ):
                 raise Unsafe("unknown-loop")
             if target in labels:
@@ -193,7 +216,7 @@ def function(body):
             continue
         if not _PLAIN.fullmatch(op):
             raise Unsafe("opcode:" + op)
-        if re.search(r"\(%a5\)\+|-\(%a5\)", ",".join(args)):
+        if _A5_UPDATE.search(",".join(args)):
             raise Unsafe("A5-written")
         if "%a5" in args:
             if op == "exg" or (
@@ -220,7 +243,7 @@ def function(body):
                 "subq.w",
                 "subq.b",
             }:
-                if not re.fullmatch(r"%(?:a[0-7]|sp|fp)", args[-1]):
+                if not _ADDRESS_REGISTER.fullmatch(args[-1]):
                     flags_dead = True
             else:
                 raise Unsafe("entry-CCR-unknown:" + op)
@@ -302,44 +325,55 @@ def _transform(assembly, identity):
     out = []
     reports = []
     i = 0
-    inline = set()
     inside = False
+    inline = [0]
+    nested = [0]
+    sizes = {}
+    labels = {}
+    types = []
     for pos, line in enumerate(lines):
-        if line.strip() == "#APP":
+        stripped = line.strip()
+        if stripped == "#APP":
             inside = True
-        if inside:
-            inline.add(pos)
-        if line.strip() in {"#NO_APP", "#NOAPP"}:
+        inline.append(inline[-1] + inside)
+        if stripped in {"#NO_APP", "#NOAPP"}:
             inside = False
+        nested.append(nested[-1] + bool(_NESTED_TYPE.match(line)))
+        types.append(_TYPE.match(line))
+        size = _SIZE.match(line)
+        if size:
+            sizes.setdefault(size[1], []).append(pos)
+        if stripped.endswith(":"):
+            labels.setdefault(stripped[:-1], []).append(pos)
     while i < len(lines):
-        match = re.match(r"\s*\.type\s+([\w.$]+),\s*@function\s*$", lines[i])
+        match = types[i]
         if not match:
             out.append(lines[i])
             i += 1
             continue
         name = match[1]
-        end = i + 1
-        while end < len(lines) and not re.match(
-            r"\s*\.size\s+" + re.escape(name) + r"\s*,", lines[end]
-        ):
-            end += 1
-        if end == len(lines):
+        ends = sizes.get(name, ())
+        slot = bisect_right(ends, i)
+        if slot == len(ends):
             out.extend(lines[i:])
             break
+        end = ends[slot]
         block = lines[i : end + 1]
-        entry = next((j for j, l in enumerate(block) if l.strip() == name + ":"), None)
+        entries = labels.get(name, ())
+        slot = bisect_left(entries, i)
+        entry = entries[slot]-i if slot < len(entries) and entries[slot] <= end else None
         marker = (
             "__bw_a5_"
             + hashlib.sha256((identity + "\0" + name).encode()).hexdigest()[:24]
         )
         report = {"function": name, "marker": marker, "accepted": False}
         try:
-            if any(pos in inline for pos in range(i, end + 1)):
+            if inline[end + 1] != inline[i]:
                 raise Unsafe("inline-assembly")
             if entry is None:
                 raise Unsafe("missing-entry-label")
             # Nested type declarations / data in a function are not supported.
-            if any(re.match(r"\s*\.type\s", l) for l in block[1:]):
+            if nested[end + 1] != nested[i + 1]:
                 raise Unsafe("nested-type")
             rewritten, stats = function("\n".join(block[entry + 1 : -1]))
             block = block[: entry + 1] + rewritten.splitlines() + [block[-1]]

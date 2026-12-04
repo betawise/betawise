@@ -6,11 +6,17 @@ include ../../Makefile.common
 .PHONY: check
 check:
 	python3 test_build_tools.py
+	python3 test_got_addends.py
 	python3 test_memory_caches.py
+	python3 test_link_cache.py
+	python3 test_elf_snapshot.py
+	python3 test_fast_paths.py
+	python3 test_render_scans.py
 	python3 test_full_search.py
 	python3 test_chain_layout.py
 	python3 test_linker_layout.py
 	python3 test_pc_islands.py
+	python3 test_archive_order.py
 	python3 pc-islands.py
 	python3 test_elf_reader.py
 	python3 test_post_cleanup.py

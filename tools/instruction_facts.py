@@ -1,6 +1,7 @@
 """Instruction syntax and conservative register/flag effects for bounded proofs."""
 
 import re
+from functools import lru_cache
 
 CALL = re.compile(r"^(?:jsr|bsr)(?:\.[bswl])?\s+")
 JUMP = re.compile(r"^(?:jra|bra(?:\.[bswl])?|jmp)\s+([\w.$]+)$")
@@ -63,6 +64,12 @@ _WRITE = {
 
 
 def operands(text):
+    result = _operands(text)
+    return None if result is None else list(result)
+
+
+@lru_cache(maxsize=65536)
+def _operands(text):
     parts = []
     depth = 0
     start = 0
@@ -77,7 +84,7 @@ def operands(text):
     if depth:
         return None
     parts.append(text[start:].strip())
-    return parts
+    return tuple(parts)
 
 
 def register_number(name):
@@ -118,6 +125,7 @@ def register_list(text, reverse=False):
     return result
 
 
+@lru_cache(maxsize=65536)
 def register_effect(text, register):
     """Return kill/preserve/read/unknown for the old complete address value."""
     text = text.strip().split("|", 1)[0].strip()
@@ -182,6 +190,7 @@ def register_effect(text, register):
     return "read" if register in REG.findall(" ".join(args)) else "preserve"
 
 
+@lru_cache(maxsize=65536)
 def flag_effect(line):
     """Return write/preserve/barrier for the four flags, or skip for metadata."""
     line = line.strip()

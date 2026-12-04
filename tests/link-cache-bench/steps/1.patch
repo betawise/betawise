@@ -1,0 +1,251 @@
+--- a/assembly_analysis.py
++++ b/assembly_analysis.py
+@@ -5,6 +5,7 @@
+ """
+ 
+ import re
++from bisect import bisect_right
+ from functools import lru_cache
+ 
+ import instruction_facts
+@@ -44,43 +45,70 @@
+     return Analysis(assembly)
+ 
+ 
++_LABEL_LINE = re.compile(r"\s*(" + LABEL + r"):\s*")
++_TYPE_LINE = re.compile(r"\s*\.type\s+(" + LABEL + r"),\s*@function\s*")
++_SIZE_LINE = re.compile(r"\s*\.size\s+(" + LABEL + r")\s*,")
++_OPAQUE_LINE = re.compile(r"\s*\.(?:type|cfi\w*)\b")
++
++
++@lru_cache(maxsize=65536)
++def line_context(line):
++    """Only text-local syntax is shared across edited assembly variants."""
++    label = _LABEL_LINE.fullmatch(line)
++    function = _TYPE_LINE.fullmatch(line)
++    size = _SIZE_LINE.match(line)
++    return (label[1] if label else None, function[1] if function else None,
++            size[1] if size else None, bool(_OPAQUE_LINE.match(line)))
++
++
++_INSTRUCTION = re.compile(r"([a-z][a-z0-9]*(?:\.[bwl])?)(?:\s+(.+))?")
++
++
++@lru_cache(maxsize=65536)
++def instruction(line):
++    match = _INSTRUCTION.fullmatch(line)
++    if not match:
++        return None
++    args = instruction_facts._operands(match[2]) if match[2] else ()
++    return None if args is None else (match[1], args)
++
++
+ @lru_cache(maxsize=256)
+ def context(assembly):
+     lines = assembly.splitlines()
+     inline = set()
+     inside = False
++    labels, sizes = {}, {}
++    facts = []
++    opaque = [0]
+     for i, line in enumerate(lines):
+-        if line.strip() == "#APP":
++        stripped = line.strip()
++        if stripped == "#APP":
+             inside = True
+         if inside:
+             inline.add(i)
+-        if line.strip() in {"#NO_APP", "#NOAPP"}:
++        if stripped in {"#NO_APP", "#NOAPP"}:
+             inside = False
++        fact = line_context(line)
++        facts.append(fact)
++        label, _, size, blocked = fact
++        if label is not None:
++            labels[label] = i
++        if size is not None:
++            sizes.setdefault(size, []).append(i)
++        opaque.append(opaque[-1] + blocked)
+     scopes = {}
+-    labels = {}
+-    for i, line in enumerate(lines):
+-        name = re.fullmatch(r"\s*(" + LABEL + r"):\s*", line)
+-        if name:
+-            labels[name[1]] = i
+-        match = re.fullmatch(r"\s*\.type\s+(" + LABEL + r"),\s*@function\s*", line)
+-        if not match:
++    for i, (_, name, _, _) in enumerate(facts):
++        if name is None:
+             continue
+-        name = match[1]
+-        end = i + 1
+-        while end < len(lines) and not re.match(
+-            r"\s*\.size\s+" + re.escape(name) + r"\s*,", lines[end]
+-        ):
+-            end += 1
+-        if end == len(lines):
++        ends = sizes.get(name, ())
++        index = bisect_right(ends, i)
++        if index == len(ends):
+             continue
+-        entry = next(
+-            (j for j in range(i + 1, end) if lines[j].strip() == name + ":"), None
+-        )
+-        if entry is None:
+-            continue
+-        block = lines[entry + 1 : end]
+-        # CFI can describe register uses that are invisible to machine operands.
+-        if any(re.match(r"\s*\.(?:type|cfi\w*)\b", s) for s in block):
++        end = ends[index]
++        entry = next((j for j in range(i + 1, end)
++                      if lines[j].strip() == name + ":"), None)
++        if entry is None or opaque[end] != opaque[entry + 1]:
+             continue
+         for j in range(entry + 1, end):
+             scopes[j] = (entry + 1, end)
+--- a/instruction_facts.py
++++ b/instruction_facts.py
+@@ -1,6 +1,7 @@
+ """Instruction syntax and conservative register/flag effects for bounded proofs."""
+ 
+ import re
++from functools import lru_cache
+ 
+ CALL = re.compile(r"^(?:jsr|bsr)(?:\.[bswl])?\s+")
+ JUMP = re.compile(r"^(?:jra|bra(?:\.[bswl])?|jmp)\s+([\w.$]+)$")
+@@ -63,6 +64,12 @@
+ 
+ 
+ def operands(text):
++    result = _operands(text)
++    return None if result is None else list(result)
++
++
++@lru_cache(maxsize=65536)
++def _operands(text):
+     parts = []
+     depth = 0
+     start = 0
+@@ -77,7 +84,7 @@
+     if depth:
+         return None
+     parts.append(text[start:].strip())
+-    return parts
++    return tuple(parts)
+ 
+ 
+ def register_number(name):
+@@ -118,6 +125,7 @@
+     return result
+ 
+ 
++@lru_cache(maxsize=65536)
+ def register_effect(text, register):
+     """Return kill/preserve/read/unknown for the old complete address value."""
+     text = text.strip().split("|", 1)[0].strip()
+@@ -182,6 +190,7 @@
+     return "read" if register in REG.findall(" ".join(args)) else "preserve"
+ 
+ 
++@lru_cache(maxsize=65536)
+ def flag_effect(line):
+     """Return write/preserve/barrier for the four flags, or skip for metadata."""
+     line = line.strip()
+--- a/link_cache.py
++++ b/link_cache.py
+@@ -16,7 +16,23 @@
+     def __init__(self):
+         self.objects = {}
+         self.archives = {}
+-        self.stats = dict(object_hits=0, object_misses=0, archive_hits=0, archive_misses=0)
++        self.stats = dict(object_hits=0, object_misses=0, archive_hits=0, archive_misses=0, object_bytes=0, archive_bytes=0, assembly_key_bytes=0, peak_payload_bytes=0)
++
++    def remember_object(self, key, data):
++        if key not in self.objects:
++            self.stats['object_bytes'] += len(data)
++            self.stats['assembly_key_bytes'] += len(key[3].encode())
++        self.objects[key] = data
++        self._peak()
++
++    def remember_archive(self, key, contents):
++        self.archives[key] = contents
++        self.stats['archive_bytes'] += sum(len(data) for _, data in contents)
++        self._peak()
++
++    def _peak(self):
++        self.stats['peak_payload_bytes'] = max(self.stats['peak_payload_bytes'],
++            sum(self.stats[k] for k in ('object_bytes', 'archive_bytes', 'assembly_key_bytes')))
+ 
+ 
+ def current():
+@@ -83,7 +99,7 @@
+         with tempfile.TemporaryDirectory(prefix='bw-archive-') as tmp:
+             run([ar, 'x', str(path)], cwd=tmp, check=True, capture_output=True)
+             result = tuple((name, (Path(tmp) / name).read_bytes()) for name in names)
+-        cache.archives[key] = result
++        cache.remember_archive(key, result)
+         return result
+     return tuple((name, run([ar, 'p', str(query), name], check=True,
+                             capture_output=True).stdout) for name in names)
+--- a/post_cleanup.py
++++ b/post_cleanup.py
+@@ -57,21 +57,18 @@
+             if result and line.startswith(".reloc .-2,"):
+                 result[-1]["reloc"] = (i, line)
+             continue
+-        match = re.fullmatch(r"([a-z][a-z0-9]*(?:\.[bwl])?)(?:\s+(.+))?", line)
+-        if not match:
++        parsed = analysis.instruction(line)
++        if parsed is None:
+             boundary = True
+             owner = None
+             continue
+-        args = live.operands(match[2]) if match[2] else []
+-        if args is None:
+-            boundary = True
+-            owner = None
+-            continue
++        operation, operands = parsed
++        args = list(operands)
+         result.append(
+             dict(
+                 line=i,
+                 text=line,
+-                op=match[1],
++                op=operation,
+                 args=args,
+                 boundary=boundary,
+                 owner=owner,
+--- a/relative_calls.py
++++ b/relative_calls.py
+@@ -207,13 +207,13 @@
+                 temporary.write_bytes(output.read_bytes())
+                 temporary.replace(cache_file)
+             if object_key is not None:
+-                invocation.objects[object_key] = output.read_bytes()
++                invocation.remember_object(object_key, output.read_bytes())
+             return subprocess.CompletedProcess([], 0, "", "")
+     result = run(
+         [CC, "-m68000", "-c", asm, "-o", output], capture_output=True, text=True
+     )
+     if object_key is not None and result.returncode == 0 and not result.stdout and not result.stderr:
+-        invocation.objects[object_key] = output.read_bytes()
++        invocation.remember_object(object_key, output.read_bytes())
+     if cache_file and result.returncode == 0:
+         cache_file.parent.mkdir(parents=True, exist_ok=True)
+         temporary = cache_file.with_suffix("." + str(os.getpid()) + ".tmp")
+--- a/render_cache.py
++++ b/render_cache.py
+@@ -77,3 +77,12 @@
+     finally:
+         _ACTIVE.reset(token)
+         cache.entries.clear()
++        import assembly_analysis
++        assembly_analysis.analyze.cache_clear()
++        assembly_analysis.context.cache_clear()
++        assembly_analysis.line_context.cache_clear()
++        assembly_analysis.instruction.cache_clear()
++        import instruction_facts
++        instruction_facts._operands.cache_clear()
++        instruction_facts.register_effect.cache_clear()
++        instruction_facts.flag_effect.cache_clear()

@@ -1,0 +1,151 @@
+--- a/build_modes.py
++++ b/build_modes.py
+@@ -28,6 +28,7 @@
+     "archive_order.py",
+     "a5_cleanup.py",
+     "elf_reader.py",
++    "elf_snapshot.py",
+     "fast_layout.py",
+     "layout_model.py",
+     "object_order.py",
+--- a/elf_reader.py
++++ b/elf_reader.py
+@@ -7,6 +7,8 @@
+ from dataclasses import dataclass
+ from io import BytesIO
+ from pathlib import Path
++from types import MappingProxyType
++import elf_snapshot
+ 
+ try:
+     from elftools.elf.elffile import ELFFile
+@@ -51,7 +53,18 @@
+         if isinstance(path, Image):
+             self.__dict__.update(path.__dict__)
+             return
+-        elf = ELFFile(BytesIO(Path(path).read_bytes()))
++        data = Path(path).read_bytes()
++        cache = elf_snapshot.current()
++        if cache is not None:
++            saved = cache.get(data, lambda: Image._parsed(data, path))
++            self.__dict__.update(saved)
++            return
++        self.__dict__.update(Image._parsed(data, path))
++
++    @staticmethod
++    def _parsed(data, path):
++        self = object.__new__(Image)
++        elf = ELFFile(BytesIO(data))
+         if elf.elfclass != 32 or elf.little_endian or elf["e_machine"] != "EM_68K":
+             raise ValueError(f"{path}: expected big-endian ELF32 m68k")
+         self.sections = {
+@@ -98,3 +111,9 @@
+                         rel["r_addend"],
+                     )
+                 )
++
++        self.sections = MappingProxyType(self.sections)
++        self.symbols = tuple(self.symbols)
++        self.values = MappingProxyType(self.values)
++        self.relocations = tuple(self.relocations)
++        return MappingProxyType(self.__dict__)
+--- /dev/null
++++ b/elf_snapshot.py
+@@ -0,0 +1,51 @@
++"""Bounded invocation-local reuse of immutable ELF metadata by exact bytes."""
++from collections import OrderedDict
++from contextlib import contextmanager
++from contextvars import ContextVar
++
++_ACTIVE = ContextVar('os3k_elf_snapshots', default=None)
++LIMIT = 64 * 1024 * 1024
++
++
++class Cache:
++    def __init__(self):
++        self.entries = OrderedDict()
++        self.bytes = 0
++        self.stats = dict(hits=0, misses=0, peak_input_bytes=0, evictions=0)
++
++    def get(self, data, parse):
++        if data in self.entries:
++            self.stats['hits'] += 1
++            self.entries.move_to_end(data)
++            return self.entries[data]
++        self.stats['misses'] += 1
++        result = parse()
++        if len(data) <= LIMIT:
++            while self.entries and (self.bytes + len(data) > LIMIT or len(self.entries) >= 32):
++                old, _ = self.entries.popitem(last=False)
++                self.bytes -= len(old)
++                self.stats['evictions'] += 1
++            self.entries[data] = result
++            self.bytes += len(data)
++            self.stats['peak_input_bytes'] = max(self.stats['peak_input_bytes'], self.bytes)
++        return result
++
++
++def current():
++    return _ACTIVE.get()
++
++
++@contextmanager
++def scope():
++    existing = current()
++    if existing is not None:
++        yield existing
++        return
++    cache = Cache()
++    token = _ACTIVE.set(cache)
++    try:
++        yield cache
++    finally:
++        _ACTIVE.reset(token)
++        cache.entries.clear()
++        cache.bytes = 0
+--- a/layout_model.py
++++ b/layout_model.py
+@@ -58,7 +58,7 @@
+         rom=rom,
+         deltas=deltas,
+         slots=slots,
+-        values=values,
++        values=dict(values),
+         pc_offsets={label: values[site['label'].replace('__bw_call_', '__bw_targetpc_')] - addresses[label] - site['call_saved']
+                     for label, site in sites.items() if site.get('call_proof') and label in addresses},
+     )
+--- a/relative_calls.py
++++ b/relative_calls.py
+@@ -26,6 +26,7 @@
+ import toolchain
+ import post_cleanup
+ import pc_islands
++import elf_snapshot
+ import link_cache
+ import archive_order
+ import render_cache
+@@ -912,7 +913,7 @@
+ 
+ 
+ def linker(args):
+-    with render_cache.scope(), link_cache.scope():
++    with render_cache.scope(), link_cache.scope(), elf_snapshot.scope():
+         return _dispatch_full(args,_linker)
+ 
+ 
+@@ -965,13 +966,14 @@
+ 
+ 
+ def package(args):
+-    with render_cache.scope(), link_cache.scope() as cache:
++    with render_cache.scope(), link_cache.scope() as cache, elf_snapshot.scope() as elf_cache:
+         status = _dispatch_full(args,_package_once)
+         if status == 0:
+             report = Path(str(args[args.index("-o") + 1]) + ".calls.json")
+             if report.exists():
+                 linked = json.loads(report.read_text())
+                 linked["link_cache"] = dict(cache.stats)
++                linked["elf_cache"] = dict(elf_cache.stats)
+                 report.write_text(json.dumps(linked) + "\n")
+         return status
+ 

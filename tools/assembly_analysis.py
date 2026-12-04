@@ -5,7 +5,8 @@ analysis; no liveness proof is carried across an edit by instruction position.
 """
 
 import re
-from functools import lru_cache
+from bisect import bisect_right
+from functools import lru_cache, cached_property
 
 import instruction_facts
 from instruction_facts import (
@@ -24,6 +25,15 @@ class Analysis:
         self.lines, self.inline, self.scopes, self.labels = context(assembly)
         self.register_effects = {}
         self.flag_effects = {}
+
+    @cached_property
+    def line_offsets(self):
+        offsets = []
+        position = 0
+        for line in self.lines:
+            offsets.append(position)
+            position += len(line) + 1
+        return tuple(offsets)
 
     def register_effect(self, text, register):
         key = (text, register)
@@ -44,43 +54,70 @@ def analyze(assembly):
     return Analysis(assembly)
 
 
+_LABEL_LINE = re.compile(r"\s*(" + LABEL + r"):\s*")
+_TYPE_LINE = re.compile(r"\s*\.type\s+(" + LABEL + r"),\s*@function\s*")
+_SIZE_LINE = re.compile(r"\s*\.size\s+(" + LABEL + r")\s*,")
+_OPAQUE_LINE = re.compile(r"\s*\.(?:type|cfi\w*)\b")
+
+
+@lru_cache(maxsize=65536)
+def line_context(line):
+    """Only text-local syntax is shared across edited assembly variants."""
+    label = _LABEL_LINE.fullmatch(line)
+    function = _TYPE_LINE.fullmatch(line)
+    size = _SIZE_LINE.match(line)
+    return (label[1] if label else None, function[1] if function else None,
+            size[1] if size else None, bool(_OPAQUE_LINE.match(line)))
+
+
+_INSTRUCTION = re.compile(r"([a-z][a-z0-9]*(?:\.[bwl])?)(?:\s+(.+))?")
+
+
+@lru_cache(maxsize=65536)
+def instruction(line):
+    match = _INSTRUCTION.fullmatch(line)
+    if not match:
+        return None
+    args = instruction_facts._operands(match[2]) if match[2] else ()
+    return None if args is None else (match[1], args)
+
+
 @lru_cache(maxsize=256)
 def context(assembly):
     lines = assembly.splitlines()
     inline = set()
     inside = False
+    labels, sizes = {}, {}
+    facts = []
+    opaque = [0]
     for i, line in enumerate(lines):
-        if line.strip() == "#APP":
+        stripped = line.strip()
+        if stripped == "#APP":
             inside = True
         if inside:
             inline.add(i)
-        if line.strip() in {"#NO_APP", "#NOAPP"}:
+        if stripped in {"#NO_APP", "#NOAPP"}:
             inside = False
+        fact = line_context(line)
+        facts.append(fact)
+        label, _, size, blocked = fact
+        if label is not None:
+            labels[label] = i
+        if size is not None:
+            sizes.setdefault(size, []).append(i)
+        opaque.append(opaque[-1] + blocked)
     scopes = {}
-    labels = {}
-    for i, line in enumerate(lines):
-        name = re.fullmatch(r"\s*(" + LABEL + r"):\s*", line)
-        if name:
-            labels[name[1]] = i
-        match = re.fullmatch(r"\s*\.type\s+(" + LABEL + r"),\s*@function\s*", line)
-        if not match:
+    for i, (_, name, _, _) in enumerate(facts):
+        if name is None:
             continue
-        name = match[1]
-        end = i + 1
-        while end < len(lines) and not re.match(
-            r"\s*\.size\s+" + re.escape(name) + r"\s*,", lines[end]
-        ):
-            end += 1
-        if end == len(lines):
+        ends = sizes.get(name, ())
+        index = bisect_right(ends, i)
+        if index == len(ends):
             continue
-        entry = next(
-            (j for j in range(i + 1, end) if lines[j].strip() == name + ":"), None
-        )
-        if entry is None:
-            continue
-        block = lines[entry + 1 : end]
-        # CFI can describe register uses that are invisible to machine operands.
-        if any(re.match(r"\s*\.(?:type|cfi\w*)\b", s) for s in block):
+        end = ends[index]
+        entry = next((j for j in range(i + 1, end)
+                      if lines[j].strip() == name + ":"), None)
+        if entry is None or opaque[end] != opaque[entry + 1]:
             continue
         for j in range(entry + 1, end):
             scopes[j] = (entry + 1, end)

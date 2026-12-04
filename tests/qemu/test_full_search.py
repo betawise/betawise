@@ -67,6 +67,25 @@ class OriginalSearch(unittest.TestCase):
         self.assertEqual(fixture(True).score([0,1,3,2]),-2)
         self.assertEqual(fixture(hard=True).score([0,1,2,3]),100000)
 
+    def test_native_library_reused_with_independent_scratch_and_cleanup(self):
+        import subprocess
+        with patch.object(full_search.subprocess, 'run', wraps=subprocess.run) as run:
+            with full_search.native_scope():
+                first=full_search.Scorer(fixture())
+                work=next(iter(full_search._NATIVE.get().values()))[1]
+                first.close()
+                self.assertTrue(Path(work.name).exists())
+                second=full_search.Scorer(fixture())
+                self.assertIs(first.library,second.library)
+                self.assertIsNot(first.bases,second.bases)
+                for order in [[0,1,2,3],[0,1,3,2]]:
+                    self.assertEqual(first(order),fixture().score(order))
+                    self.assertEqual(second(order),first(order))
+                second.close()
+                self.assertEqual(run.call_count,1)
+            self.assertFalse(Path(work.name).exists())
+            self.assertIsNone(full_search._NATIVE.get())
+
     def test_native_score_matches_python_and_preserves_model(self):
         model=fixture(hard=True)
         model.calls.append(dict(a=3,b=1,off=20,toff=50,target=302,oldgot=False,label='reverse'))

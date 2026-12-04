@@ -305,8 +305,8 @@ def _prune_ranges(image, state, plans, margin):
                 old = ref["target"] - ref["source"]
                 new = moved(ref["target"]) - moved(ref["source"])
                 if (
-                    -32768 + 128 <= old <= 32767 - 128
-                    and not -32768 + 128 <= new <= 32767 - 128
+                    -32768 <= old <= 32767
+                    and not min(-32768 + 128, old) <= new <= max(32767 - 128, old)
                 ):
                     lo, hi = sorted((ref["source"], ref["target"]))
                     contributions = {}

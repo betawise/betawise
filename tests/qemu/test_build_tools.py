@@ -226,6 +226,7 @@ $(TARGET): $(OBJ)
                 args = ["--defsym", "__os3k_reloc_size=0", "-o", str(output)]
                 with (
                     patch.object(image_package, "Image", return_value=metadata),
+                    patch.object(image_package, "repair_got_addends", return_value={}),
                     patch.dict(os.environ, {"OS3K_SINGLE_STAGE": "previous"}),
                 ):
                     self.assertEqual(
