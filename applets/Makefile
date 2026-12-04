@@ -2,7 +2,8 @@ APPLET_DIRS = $(patsubst %/Makefile,%,$(wildcard */Makefile))
 
 # EhBASIC's assembly workspace relocations need a separate fix.
 # FileManager is a prototype; native moves and hardware remain unqualified.
-DISABLED_APPLETS ?= EhBASIC FileManager
+# BetaWriter is an opt-in development applet, including its A000 fixture.
+DISABLED_APPLETS ?= EhBASIC FileManager BetaWriter
 SUBDIRS = $(filter-out $(DISABLED_APPLETS),$(APPLET_DIRS))
 
 CLEAN_SUBDIRS = $(APPLET_DIRS)

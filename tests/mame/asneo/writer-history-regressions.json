@@ -1,0 +1,266 @@
+{
+  "cases": [
+    {
+      "name": "prospective-offset-20261205-34",
+      "reason": "Derived formatting can reuse an old raw caret offset for a different source ordinal; history coordinates must use source positions.",
+      "spec": {
+        "edits": [
+          {
+            "kind": 1,
+            "pos": 221,
+            "n": 1,
+            "text": "._y"
+          },
+          {
+            "kind": 1,
+            "pos": 783,
+            "n": 1,
+            "text": "*"
+          },
+          {
+            "kind": 1,
+            "pos": 733,
+            "n": 3,
+            "text": "hx9"
+          }
+        ],
+        "walk": [
+          {
+            "kind": 3,
+            "pos": 79,
+            "n": 3,
+            "text": " _"
+          },
+          {
+            "kind": 1,
+            "pos": 476,
+            "n": 1,
+            "text": "*`."
+          },
+          {
+            "kind": 3,
+            "pos": 569,
+            "n": 3,
+            "text": "u`"
+          },
+          {
+            "kind": 0,
+            "pos": 720,
+            "n": 3,
+            "text": "xu"
+          }
+        ]
+      }
+    },
+    {
+      "name": "prospective-offset-20261203-193",
+      "reason": "Derived formatting can reuse an old raw caret offset for a different source ordinal; history coordinates must use source positions.",
+      "spec": {
+        "edits": [
+          {
+            "kind": 3,
+            "pos": 313,
+            "n": 2,
+            "text": "*b"
+          },
+          {
+            "kind": 1,
+            "pos": 181,
+            "n": 1,
+            "text": " *y"
+          },
+          {
+            "kind": 1,
+            "pos": 20,
+            "n": 3,
+            "text": "u`"
+          },
+          {
+            "kind": 2,
+            "pos": 662,
+            "n": 1,
+            "text": " h "
+          },
+          {
+            "kind": 2,
+            "pos": 135,
+            "n": 3,
+            "text": "x.a"
+          }
+        ],
+        "walk": [
+          {
+            "kind": 2,
+            "pos": 355,
+            "n": 2,
+            "text": "#bu"
+          },
+          {
+            "kind": 0,
+            "pos": 688,
+            "n": 2,
+            "text": "b."
+          }
+        ]
+      }
+    },
+    {
+      "name": "prospective-offset-20261204-205",
+      "reason": "Derived formatting can reuse an old raw caret offset for a different source ordinal; history coordinates must use source positions.",
+      "spec": {
+        "edits": [
+          {
+            "kind": 3,
+            "pos": 701,
+            "n": 2,
+            "text": "# "
+          },
+          {
+            "kind": 1,
+            "pos": 375,
+            "n": 3,
+            "text": "y`"
+          }
+        ],
+        "walk": [
+          {
+            "kind": 1,
+            "pos": 141,
+            "n": 1,
+            "text": "h#"
+          },
+          {
+            "kind": 3,
+            "pos": 139,
+            "n": 1,
+            "text": "ya_"
+          },
+          {
+            "kind": 4,
+            "pos": 331,
+            "n": 2,
+            "text": ".*"
+          },
+          {
+            "kind": 3,
+            "pos": 320,
+            "n": 2,
+            "text": "#"
+          },
+          {
+            "kind": 2,
+            "pos": 576,
+            "n": 3,
+            "text": "x"
+          }
+        ]
+      }
+    },
+    {
+      "name": "latent-journal-20261206-243",
+      "reason": "Host replay must validate retained transactions even when the final visible buffer is correct.",
+      "spec": {
+        "edits": [
+          {
+            "kind": 3,
+            "pos": 845,
+            "n": 1,
+            "text": "._ "
+          },
+          {
+            "kind": 1,
+            "pos": 402,
+            "n": 2,
+            "text": " "
+          },
+          {
+            "kind": 3,
+            "pos": 395,
+            "n": 3,
+            "text": " "
+          }
+        ],
+        "walk": [
+          {
+            "kind": 1,
+            "pos": 818,
+            "n": 2,
+            "text": "b*a"
+          },
+          {
+            "kind": 1,
+            "pos": 54,
+            "n": 2,
+            "text": " "
+          },
+          {
+            "kind": 1,
+            "pos": 651,
+            "n": 1,
+            "text": "a`y"
+          },
+          {
+            "kind": 2,
+            "pos": 336,
+            "n": 2,
+            "text": "___"
+          },
+          {
+            "kind": 3,
+            "pos": 84,
+            "n": 3,
+            "text": "h`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "insert-before-final-character",
+      "reason": "The old inline restore treated the old document length as the new EOF and moved the caret too far. Physical equivalent: a, Left, a.",
+      "spec": {
+        "edits": [
+          {
+            "kind": 1,
+            "pos": 0,
+            "n": 1,
+            "text": "a"
+          },
+          {
+            "kind": 1,
+            "pos": 0,
+            "n": 1,
+            "text": "a"
+          }
+        ],
+        "walk": []
+      }
+    },
+    {
+      "name": "redo-final-space",
+      "reason": "Reference-engine qualification: insert u, delete it, insert a space, undo all, redo all. The audited Chromium path lost the space; GtkSourceView must preserve it.",
+      "spec": {
+        "edits": [
+          {
+            "kind": 1,
+            "pos": 0,
+            "n": 1,
+            "text": "u"
+          },
+          {
+            "kind": 2,
+            "pos": 0,
+            "n": 1,
+            "text": ""
+          },
+          {
+            "kind": 1,
+            "pos": 0,
+            "n": 1,
+            "text": " "
+          }
+        ],
+        "walk": []
+      }
+    }
+  ]
+}

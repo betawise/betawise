@@ -32,6 +32,7 @@ its original header IDs/hashes; rebuild a fixture to obtain its private ID.
 | `0xFF44` | Shared-library vector RAM applet | [source](../research/flash-b3/shared-library-init/vector-run.py) |
 | `0xFF50` | Lifecycle applet 1 | [source](../research/memory-allocation/lifecycle-probe.lua) |
 | `0xFF51` | Lifecycle applet 2 | [source](../research/memory-allocation/lifecycle-probe.lua) |
+| `0xFF60` | Native writer development build | [source](BetaWriter/BetaWriter.c) |
 
 The Beamer hook's built header is FF14. Its optional compatibility test changes
 only the disposable copy to the original Beamer ID A006, because AlphaWord's

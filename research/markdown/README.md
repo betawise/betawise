@@ -6,6 +6,16 @@ Research into Markdown and basic rich-text editing on the Neo: native text
 formatting, AlphaWord integration, fonts, standalone editor options and export.
 CoWriter is one investigated integration mechanism, not the scope of the project.
 
+The current replacement applet is [BetaWriter](../../applets/BetaWriter/README.md),
+with its own native editor, files/workspaces, USB Send and Manager adapters,
+Markdown/editing assistance, Find/Replace and persistent undo/redo. It builds
+from one codebase for Neo and AS3000, using private FF60 or replacement A000.
+See the [replacement plan](WRITER-REPLACEMENT-PLAN.md),
+[portable search](BETAWRITER-PORTABLE-SEARCH.md) and
+[journal acceptance](BETAWRITER-HISTORY.md). Configurable shortcuts/layouts,
+owned font selection and remaining release qualification are subsequent work.
+The CoWriter companion is retained as the earlier implementation reference.
+
 The first applet implementation is [CoWriter BetaWise](../../applets/CoWriterBetaWise/README.md):
 an explicit A101 replacement with visible Markdown, list assistance, smart
 punctuation and selection replacement, with native navigation unchanged. Experimental undo/redo prototypes are compared in [UNDO-OPTIMIZATION.md](UNDO-OPTIMIZATION.md). The research prototypes and historical captures below remain separate experiments.

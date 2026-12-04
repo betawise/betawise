@@ -6,9 +6,10 @@ controllers. Preserve USB keyboard Send and NEO Manager file transfers. Add
 our editing features without CoWriter integration, A-line interception or a
 custom text/layout engine. **Get Utility compatibility is excluded.**
 
-`WriterBetaWise` is a working source/package name, not a final product name.
-This is an implementation plan; the replacement has not been implemented or
-qualified by this document.
+The applet name is **BetaWriter**.
+The native editor and core file/workspace foundation are now implemented.
+See [foundation acceptance](WRITER-FOUNDATION.md) for tested behavior and limits;
+the complete replacement release remains unqualified.
 
 ## First release scope
 
@@ -30,10 +31,10 @@ Ship a useful replacement writer with these behaviors:
 - Provide persistent shortcut preferences, native layout selection and custom
   layouts. Start custom-layout qualification with Colemak and a user-defined
   table; retain native modifiers, navigation and existing special characters.
-- Provide Find/find-again for the current document and help/settings sufficient
+- Provide Find/find-again and Find/Replace for the current document and help/settings sufficient
   to discover the supported commands.
 
-Defer Find/Replace, cross-file Find, section navigation, spelling/thesaurus
+Defer cross-file Find, section navigation, spelling/thesaurus
 controllers, direct printing, Beamer/wireless transfers, typing timer and
 advanced file-administration/statistics screens. Get Utility, linked-file UI,
 app-owned speech integration, original CoWriter compatibility and a custom editor are
@@ -53,7 +54,7 @@ clipboard operations, file storage and USB hardware/protocol servicing.
 
 | Planned source | Responsibility |
 |---|---|
-| `applets/WriterBetaWise/WriterBetaWise.c` | Header, entry point, init/focus/refresh/idle/transfer dispatch and application modes. |
+| `applets/BetaWriter/BetaWriter.c` | Header, entry point, init/focus/refresh/idle/transfer dispatch and application modes. |
 | `Documents.c/.h` | A000 files, workspace tags, names, positions, reservations, passwords, document adoption and recovery. |
 | `Commands.c/.h` | Command IDs, default/custom bindings, command availability, mutation transactions and history barriers. |
 | `Input.c/.h` | Exactly-once key/character delivery, layout translation, modifier/composition rules and shortcut matching. |
@@ -139,6 +140,13 @@ code installs an exception vector or calls the old private layout helper.
 
 ### 2 Preserve existing files and workspace behavior
 
+UI decision: own the file-list/delete and font-picker controllers. On Neo,
+render application dialogs with the OS small (seven-line) font independently
+of the document font, restoring the document view on exit. Reuse the existing
+BetaWise font-picker component where suitable; do not delegate font selection
+to the blocking stock chooser. The ROM generic list builder is optional drawing
+mechanism, not an AlphaWord file-management controller.
+
 Implement discovery by native workspace tags, slot creation when absent,
 saved active-slot state, independent positions, named-file lists, naming/opening,
 named close, unnamed clear, delete and ordinary recovery. Handle IDs renumbered
@@ -157,6 +165,12 @@ files; cancellation/failure preserves original source. Demonstrate rollback to
 stock AlphaWord with readable source before defining a user installation path.
 
 ### 3 Prove USB Send and NEO Manager before editing enhancements
+
+Implementation status: the owned USB callback adapter, File-key header routing,
+external-change reconciliation and three native settings are implemented.
+[Transfer acceptance](BETAWRITER-TRANSFERS.md) records callback and real-ROM
+System/updater tests. Packet/controller, actual desktop Manager and physical
+USB acceptance below remain open; this milestone is not fully qualified.
 
 Adapt `TextEditorTransferInit` / `TextEditorTransferHandleMessage` for all relevant
 300xx callbacks and native request/reply sizes. Preserve ordinary attached-keyboard
@@ -183,6 +197,16 @@ and reconnect behavior; imports are visible/editable on return; no stale editor
 or history state. Establish this path with plain native files first.
 
 ### 4 Port editing transformations and current-document Find
+
+Implementation status: the visible Markdown formatter, list/smart punctuation
+transformations and selection replacement now run on the owned editor.
+[Markdown acceptance](BETAWRITER-MARKDOWN.md) and the subsequent
+[pre-insertion formatting](BETAWRITER-INCREMENTAL-FORMATTING.md) and
+[typing-cost follow-up](BETAWRITER-TYPING-COST.md) and
+[range preview](BETAWRITER-EDIT-PREVIEW.md) record native font/source/caret
+and transfer regressions. Current-document Find and Find/Replace now use the
+shared system-font dialog controller on Neo and AS3000. See
+[portable search acceptance](BETAWRITER-PORTABLE-SEARCH.md).
 
 Port visible-source Markdown styling, list continuation, smart quotes/dashes,
 selection replacement for characters/Enter/Tab and native paste behavior.
@@ -216,6 +240,10 @@ pressure during replay and malformed/incomplete-history handling. Most
 importantly, edit → undo → Manager receive → edit → undo must never resurrect
 pre-import text. Repeated Manager retrieval/USB Send must preserve valid history
 without exporting retained deletions or metadata.
+
+Stage 5 is implemented and its emulator gates pass on Neo and AS3000. See
+[journal design, mutation policies and reproducible acceptance](BETAWRITER-HISTORY.md).
+Physical USB/desktop Manager and power-button qualification remain release gates.
 
 ### 6 Add persistent shortcuts and keyboard layouts
 
@@ -302,8 +330,19 @@ boundary. Shortcut/layout preferences follow, before release qualification.
 - [AlphaWord inventory and ownership](ALPHAWORD-PARITY.md)
 - [Selected journal and footprint](HYBRID-HISTORY.md)
 - [Native editor/scanner/transfer APIs](../syscalls/text/README.md)
-- [USB keyboard and direct callback contracts](../usb/native-usb.md)
-- [System/updater file protocol](../usb/README.md)
-- [Get Utility identification and scope](../usb/alphaword-direct.md)
+- [USB keyboard and direct callback contracts](../../../betasync/research/usb/native-usb.md)
+- [System/updater file protocol](../../../betasync/research/usb/protocol-history.md)
+- [Get Utility identification and scope](../../../betasync/research/usb/alphaword-direct.md)
 - [Recovery-sensitive saved lengths](../memory-allocation/saved-lengths-and-public-compaction.md)
 - [Native keyboard/layout behavior](../syscalls/localization/README.md)
+
+## Portable target policy and search implementation
+
+The current target policy is one codebase with a compile-time AS3000 define.
+AS3000 omits Markdown font rendering while retaining list/indentation assistance.
+Both targets use common public firmware dialog drawing independently of the
+document font. Find/Replace is included in this stage following the updated
+request. See [portable search and native token validation](BETAWRITER-PORTABLE-SEARCH.md)
+for implementation, build flags and reproducible acceptance. Native hidden/BF
+support and application journal replay on AS3000 are verified. See
+[stage 5 implementation and acceptance](BETAWRITER-HISTORY.md).

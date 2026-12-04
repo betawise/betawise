@@ -1,0 +1,6 @@
+#ifndef BETAWRITER_PLATFORM_H
+#define BETAWRITER_PLATFORM_H
+#ifndef WRITER_AS3000
+#define WRITER_AS3000 0
+#endif
+#endif
