@@ -10,7 +10,8 @@ while shrinking can leave it larger. FILE_LENGTH_RESTORE_SAVED (-2) exposes it;
 FILE_LENGTH_GROW_TOWARD_SAVED (-6) exposes at most another 40 bytes. Snapshot
 (-4) commits current lengths globally and triggers allocation maintenance.
 
-The allocator retains max(saved length, reserved length), rounded to 512 bytes.
+The allocator retains max(saved length, reserved length), rounded up to 512 bytes
+with a minimum allocation of 512 bytes, including empty unreserved files.
 Therefore a larger saved length can keep actual tail bytes alive across logical
 shrinking, not just affect free-space accounting. The normal invariant check
 raises saved below live to live; an inconsistent smaller value is not a way to
@@ -109,3 +110,23 @@ Retention: the compact results-summary.json and topic tables retain outcomes.
 Raw captures, generated probe copies and logs named above describe historical
 output locations; regenerate them with the documented runner in a fresh
 directory and pass that directory to the verifier. They are not repository inputs.
+
+## Valid-fixture selector matrix follow-up (2026-12-02)
+
+The [focused file contract probe](../syscalls/file/README.md#saved-length-selectors-and-compaction)
+now separates valid boundary fixtures from the older normalization experiment
+that deliberately seeded saved below live. It checks all public length selectors,
+post-selector restore, preserving create/delete compaction, uncached snapshot
+compaction, exact payload bytes, allocator bounds, and all four guarded mirrors
+on AS3000 3.01, Neo 3.01, and Neo 3.21. It also checks that restoring an extent
+preserves an intervening overwrite rather than restoring old content.
+
+```sh
+python3 betawise/research/syscalls/file/length-selectors.py
+```
+
+For live/saved/reserved/capacity `600/1300/800/4096`, preserving compaction keeps
+saved 1300 and packs capacity to 1536; snapshot changes saved to 600 and packs
+to 1024. For `512/513/0/1024`, the corresponding capacities are 1024 and 512.
+An empty `0/0/0/512` record still consumes 512 after either compaction.
+Cached-open -4 returns 0 and performs neither snapshot nor compaction.

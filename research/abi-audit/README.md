@@ -644,3 +644,54 @@ regression. Live suites pass 126 font-dialog cases, 50 wireless cases and 40
 markup cases, including the compiled adapters. The existing 80-case speech
 suite and all eleven common ABI groups also pass on the resulting builds.
 These counts establish directed coverage, not physical-radio certification.
+
+## Current-flags executable boundary matrix (2026-12-02)
+
+```sh
+python3 betawise/research/abi-audit/boundaries.py
+```
+
+This focused runner obtains **CFLAGS from the current Makefile.common**, rather
+than reproducing the older audit's flag list. It invokes the repository's current
+`tools/relative_calls.py cc` pipeline for the probe, production ABI bridge source,
+and raw syscall stubs. The observed flags include `-m68000 -msoft-float
+-mno-strict-align -msep-data -fomit-frame-pointer -fshort-enums
+-fno-store-merging -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -Os`, repository include
+paths, and function/data sections. Probe additions are `-fno-builtin` to force
+real calls, strict warnings, and an absolute result-address definition. The
+runner prints the compiler identity and exact flags. It links a small RAM test
+image directly; this is a call-boundary test, not applet packaging acceptance.
+
+| Boundary | Executed result |
+|---|---|
+| Compiled scalar/pointer arguments | Byte `AB` and word `CDEF` occupy four-byte stack slots; `1122334455667788` uses high then low longword; pointers use four bytes. An assembly observer checks every slot. Native atoi/strlen/BusyLoop and memchr calls check original-ROM results. |
+| Pointer return | GCC pointer results use A0. Native memchr's authoritative result is D0; its A0 is the end of the search range. An intentionally misdeclared raw pointer call returns that wrong end pointer. Production memchr bridge returns the matching byte and NULL correctly. |
+| Compiler aggregates | The selected four-byte integer struct returns in D0; eight-byte two-integer struct in D0:D1; six-byte byte/long struct uses hidden A1 storage (long at offset 2), returning the original buffer in A0. |
+| Neo 3.21 aggregate | Native MarkupGetText uses compatible hidden A1 input and writes six bytes, but returns A0=buffer+4. Compiled raw and public-wrapper calls receive status 12 / offset 0 on the zero-element path. A direct call to the production wrapper also returns A0=buffer, clears the reserved byte, and preserves hidden-output guards. Newer aggregate slots are not invoked on AS3000 or Neo 3.01. |
+| Timer callback | A compiled plain callback receives event 1 from the stack and sees deliberately foreign A5=`13572468`. Firmware does not install its owner's data base. A separate assembly trampoline preserves incoming A5, installs the test image's GOT base, forwards the event to compiled C, and restores foreign A5 on return. The C handler reads volatile owner_cookie=`CAFEBABE` through A5/GOT; generated instructions are checked for an actual A5-based memory access. |
+
+All calls check D2–D7 and A2–A6 preservation (including owner A5), return PC,
+expected SP, and an independent caller-stack guard. For calls through the A-line
+stubs, the ordinary C call pushes a return address, the ROM returns through it,
+and the compiler caller releases its argument area; an A-line opcode is not an
+ordinary fall-through instruction with a trailing RTS. Return-stack checks also
+cover the hidden aggregate-result convention without adding an ordinary first
+stack argument for that pointer.
+
+For callbacks, the runner starts a 100 ms native timer with interrupts enabled,
+checks it has not yet fired, then stages foreign A5 and distinct values in all
+D0–D7/A0–A6 registers. It waits for callback completion and interrupt return,
+checking the notification byte, event argument, SP, and **all** interrupted
+registers. Both plain and owner-base trampoline cases pass. Absolute output
+cells let the plain handler report inherited A5 without dereferencing foreign
+GOT memory; only the trampoline case reads the applet global. This does not
+claim arbitrary callbacks may use globals without arranging A5, or certify
+focus-loss, cancellation, reentrancy, or callback lifetime policies.
+
+Result: AS3000 3.01, Neo 3.01, and Neo 3.21 passed scalar/pointer/compiler
+aggregate and both timer-callback boundaries. Neo 3.21 additionally passed the
+native six-byte aggregate boundary and compiled production normalization path.
+Each ROM uses hash-verified firmware and fresh disposable state. Return waits
+are state predicates with bounded deadlines; no screen interpretation is used.
+The shared runner removes temporary binaries, disassembly inputs, flash/RAM,
+and captures automatically. Reviewed sources and this brief result remain.

@@ -220,3 +220,12 @@ Doxygen with the original HEAD versions of the changed headers reproduces those
 same warnings (`docs-baseline/doxygen.log`).
 The row list contains exactly the issue's 38 entries; nearby baseline services
 remain exercised but are not counted as extra audited issue entries.
+
+## Follow-up: flag acceptance differs by ROM (2026-12-02)
+
+The original set/clear and mask-2 rejection cases did not distinguish the
+acceptance masks. The [focused live matrix](README.md#file-flag-mask-and-set-value-matrix)
+now exercises all three inventoried ROMs. A1D0 and A1D4 both use `0x0D` on
+AS3000 3.01 and Neo 3.01, but `0x1D` on Neo 3.21. Thus `0x10` alone is accepted
+only on Neo 3.21. Once accepted, all 32 mask bits participate. Set value 1 sets;
+0 and 2 clear. This corrects the formerly universal `0x0D` header wording.

@@ -182,3 +182,94 @@ corpus data are not redistributed in this directory.
 
 See [rhyming dictionary feasibility](rhyming-dictionary.md) for the separate
 pronunciation-index experiment and its limits.
+
+## Independent historical resource decoding (2026-12-02)
+
+The six inventoried thesaurus images can be identified and decoded **without
+executing provider or ROM instructions**. `thesaurus-resources.py` is a bounded
+host decoder derived from the byte-reading/initialization paths, independently
+of the live message API. It decodes locally in memory and prints only markers,
+counts, family comparisons, and small lookup samples; it does not export vendor
+word corpora.
+
+```sh
+python3 betawise/research/dictionaries/thesaurus-resources.py
+python3 betawise/research/dictionaries/thesaurus-resources.py --native
+```
+
+Identification is deliberately limited to hash-verified inventory images:
+
+| Layer | Observable marker |
+|---|---|
+| Full applet container | BE32 `C0FFEEAD`, declared image length, applet ID `A017` at +14, header version 1 at +16 |
+| Older AlphaSmart applet | Version bytes `01 00` at +3C; resource begins at image +53BE |
+| Newer Neo applet | Version bytes `01 01` at +3C; resource begins at image +5416 |
+| Thesaurus serialized data | First byte **04**, shared by both generations; distinct from applet/header version |
+| Neo stripped `.os3kapp.bin` files | Exactly full image `[0x94:-4]` for Small/Large; omitted header and four-byte trailer, not another dictionary format |
+| CW_MainDictionary / CW_Topics | Separate provider IDs `9000` / `9001`; blobs at image +106 begin `@AlphaROM@` / `@TopicROM@` |
+
+All offsets in this section are hexadecimal, full-image-relative unless a slice
+is shown. The historical full images identify AlphaSmart in their copyright
+text; newer ones identify Renaissance Learning. This is image provenance, not a
+claim about the origin or licensing of their linguistic data.
+
+### Decoded version-4 layout
+
+Bits are read MSB first. After byte 04, a table repeats a byte character, a
+compact integer code length, and that many Huffman code bits. Character zero
+terminates the table. The decoder checks unique, prefix-free codes and fails on
+unknown/incomplete codes or bounds violations.
+
+A compact integer starts with four bits `n`: if n=0, one further bit supplies
+0 or 1; otherwise the value is `(1 << n) | next_n_bits`. After the code table,
+a compact integer supplies the initial encoded word width. Each successive
+width has a compact word count followed by that many fixed-width Huffman bit
+strings; width increases by one per bin. Count FFFF terminates the bins.
+Word IDs begin at 1 and follow bin order; zero is reserved. These are encoded
+**bit lengths**, not uncompressed character lengths, and IDs are not lexical
+sort positions. The end is rounded to the next 16-bit boundary relative to the
+resource start; the independently discovered following bytes are the group
+stream documented above. Every group member and linked word ID is checked
+against the decoded word table.
+
+| Edition | Word entries | Huffman symbols | Groups |
+|---|---:|---:|---:|
+| Older / newer Small USA | 25,284 / 25,284 | 56 / 56 | 5,747 / 5,747 |
+| Older / newer Large USA | 35,709 / 35,851 | 59 / 59 | 5,748 / 5,779 |
+| Older / newer Spanish-to-English | 8,961 / 8,961 | 51 / 51 | 4,300 / 4,300 |
+
+Counts are encoded word entries and groups, not definitions or unique concepts.
+The group start and count discovered by the host decoder agree with the earlier
+native enumeration records for all six images.
+
+### Small observable results and resource relationships
+
+- All four English editions: `happy` finds groups headed `pleasant` and
+  `cheerful`, with linked results `disagreeable` and `dejected`. A Small USA
+  sample begins `pleasant, happy, ecstatic, joyful`; Large USA instead begins
+  `pleasant, happy, ecstatic, likeable`.
+- Both Spanish editions: `feliz` finds the group `feliz, happy`, with no antonym.
+- The nonexistent input `qzxqzx` matches no groups in any of the six images.
+
+Small USA and Spanish-to-English resources are **byte-identical** between older
+and newer applets, despite the 58-hex-byte shift. Even their complete tails from
+resource start to image end compare equal. Large USA uses the same version-4
+format but different data: the newer edition has 165 added and 23 removed
+**distinct byte strings**, net 142 entries, and 31 more groups. Provider-local
+IDs and copied entry records must not be transferred across editions/families.
+
+CW resources are a separate family. Their markers and borrowed-blob protocol
+neither identify version-4 thesaurus data nor establish a shared internal
+format. Lexical overlap alone would not establish common serialization or
+interchangeability; this decoder does not decode CW blobs or infer their data
+provenance.
+
+With `--native`, fresh disposable Neo 3.21 runs execute each of the six original
+provider images through the native dispatcher. The host independently compares
+lookup counts, group-stream offsets, word IDs, class bytes, copied headwords,
+and complete NUL-delimited related-word lists for the small queries. The
+existing provider probe also asserts the expected antonym and missing-word
+paths. All six comparisons passed, as did the family and stripped-image checks.
+Only the code and this brief result are retained; temporary native captures,
+logs, flash and NVRAM are automatically removed. These tests qualify the listed
+format/images and queries, not every historical resource or provider UI.

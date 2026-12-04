@@ -30,8 +30,11 @@ typedef enum _TimerEvent_e {
  * and releasing the timer slot. Stopping the timer service also calls it, in
  * the context of that operation. Cancellation with TimerCancel() does not.
  * The ROM does not switch to the applet's A5 data base before calling this
- * pointer. Keep the handler short, avoid blocking calls, and arrange any
- * data base needed to access applet globals.
+ * pointer: expiry inherits the interrupted A5, while service-stop notification
+ * inherits the stopping operation's A5. Keep the handler short, avoid blocking
+ * calls, and arrange any data base needed to access applet globals. Native
+ * Neo 3.21 focus transfer did not cancel an armed timer in the qualified test;
+ * focus loss is not a storage-release or callback-owner-base guarantee.
  * @param event Expiry or timer-service shutdown notification.
  */
 typedef void (*TimerCallback_t)(TimerEvent_e event);

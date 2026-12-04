@@ -176,14 +176,14 @@ font decoding, pixel acceptance or model inference is involved.
 
 [Evidence manifest](results-summary.json) records original input hashes,
 logs, and raw/compressed RAM hashes. Committed compressed RAM captures and
-per-ROM logs retain the returned state. A successful test does not qualify
-radio hardware, USB ownership, UI dialogs, scratch persistence across actual
-applet switches, or a production allocator.
+per-ROM logs retain the returned state. Those earlier helper tests do not qualify radio hardware, USB ownership,
+UI dialogs, or a production allocator. The later supported-interface matrix
+below separately tests actual Neo 3.21 foreground changes.
 
 For a temporary foreground micro-heap on suitable Neo firmware, the arena is
-a concrete candidate and vendor precedent. Before production use, qualify
-which nested firmware operations can reuse it and how focus/transport changes
-end its lifetime. For handles required to survive focus changes it needs
+a concrete candidate and vendor precedent. The native focus test below demonstrates reuse by a second foreground applet.
+Other nested firmware operations and transport lifetimes remain separately
+qualified. For handles required to survive focus changes it needs
 separate persistent backing or coordinated ownership; it cannot be treated as
 an applet-private stable malloc heap merely because its address is constant.
 
@@ -191,3 +191,105 @@ Retention: the compact results-summary.json and topic tables retain outcomes.
 Raw captures, generated probe copies and logs named above describe historical
 output locations; regenerate them with the documented runner in a fresh
 directory and pass that directory to the verifier. They are not repository inputs.
+
+
+## Supported-interface lifetime matrix (2026-12-02)
+
+The new runner builds a small applet with **current SDK crt0 and public headers**,
+using repository build rules and `ROM_REFERENCES=0` to retain portable public
+A-line boundaries. It does not introduce a heap API. The regular probe uses
+valid disposable file records and two independent applet RAM contexts. An
+additional cold-booted Neo 3.21 test installs the fixture twice under distinct
+IDs and switches foreground using native Applets/Down/Up/Enter keys. No screen
+interpretation, screenshots, or model inference is used.
+
+```sh
+# Public-call matrix on all three inventoried ROMs
+python3 betawise/research/memory-allocation/modern-lifetime.py
+# Also actual keyboard-driven Neo 3.21 foreground switches
+python3 betawise/research/memory-allocation/modern-lifetime.py --native-focus
+# Also rerun and independently verify the older scratch, startup, file and Manager tests
+python3 betawise/research/memory-allocation/modern-lifetime.py --campaign
+```
+
+### Callable inventory and ownership
+
+| Modern interface | What callers actually obtain / release | Tested lifetime or limitation |
+|---|---|---|
+| `CallSysInt(0, SYS_INT_GET_SCRATCH_BUFFER_PTR/SIZE, ...)` | Borrowed shared arena; no allocation token, owner, or free call | Only Neo 3.21 supports these queries in the inventory. Both applets receive 5DBE / 8192; B overwrites A's bytes across an actual foreground switch. Older ROMs report unsupported. |
+| `FileCreate`, `FileOpen`, `FileSetCurrentLength`, `FileDelete` | Real firmware-managed byte storage, identified by file ID | Movable buffers; create/delete compaction preserves saved extents when space is sufficient. Close does not delete storage. Re-query or retain valid bindings/offsets instead of stale pointer copies. |
+| `FileBindState` | Retained caller output addresses, not newly allocated memory | Pointer/length/capacity/position variables must stay alive until successful unbind/rebind. Seek, ordinary length changes and allocator movement refresh them; four NULL outputs unbind. |
+| `ClipboardResize`, `ClipboardGetData/Capacity`, `ClipboardClear` | Global resizable file buffer, shared by all applets | Grow/shrink/clear are executable public operations. Growth relocates neighboring file buffers. Not private heap storage; clipboard length mirrors can lag mutation (see below). |
+| `FontDialogCreate` / `FontDialogDestroy` | Typed ROM dialog object from a shared pool | Neo 3.21: 20 distinct objects, then NULL. Cross-context destroy/reuse succeeds. No applet-owner enforcement. Destroy does not promise to clear the active-dialog reference; retire that use before destruction. Not arbitrary-byte malloc. |
+| `TimerStart` / `TimerCancel` | One of five shared timer slots, plus a token | Exhaustion, cancellation and reuse pass on all three ROMs. A handle created in A can be cancelled in B; no applet ownership isolation. Flag/callback storage belongs to the caller and must outlive the armed timer. |
+| Applet header `ramUsage`, `Os3kEntry`, focus/init messages | Installed applet-owned A5 arena; SDK data/BSS initialization | No runtime request for an extra independent A5 block. Private state survives ordinary focus changes. Plain INIT reinitializes data/BSS; native package-change startup can clear/repack it. |
+| Resource/name/dialog text pointers, display saves/shadow, transport callback buffers | Borrowed existing firmware/provider/caller storage | Their specific contracts apply. These calls are not grants of new independently owned blocks; resource parsing/writing does not allocate destination space. Transport lifetime is not inferred from a pointer result. |
+
+No general supported `malloc/free/realloc`, stable extra-A5-block request, or
+shared heap ownership/lease service was identified in the public headers and
+bounded binary inventory. Private allocator entry points, private RAM-floor
+writes and proposed F-line services remain outside the supported callable list.
+A C/interpreter allocator may suballocate its own declared A5 storage, but that
+does not turn it into a firmware heap service.
+
+### Fresh execution results
+
+**Three-ROM public matrix:**
+
+- Clipboard starts from a valid record and known prefix, grows 200 -> 9000,
+  shrinks to 32 and clears to zero. The neighbor moves, its retained bytes and
+  relocation mirrors follow the new address, and another A5 context sees the
+  same clipboard. The clipboard's own length mirror stays at 200 after growth
+  and can remain 200 after shrink; explicit FileBindState refreshes it to 32.
+  Thus binding retention does not imply that every mutator refreshes every cell.
+- Two independently initialized SDK A5 contexts keep separate marker/owned-byte
+  arrays through SETFOCUS/KILLFOCUS message sequences. Native AppletSendMessage
+  restores the caller's deliberately foreign A5 and preserves reply guards.
+- Public AppletSendMessage adds the synthetic message bit: sending selector
+  INIT does **not** trigger crt0's plain-INIT initialization. It reaches the
+  handler with existing data intact. Calling the declared Os3kEntry with a
+  normal plain INIT frame reinitializes that owner's data/BSS and leaves the
+  other context intact. This is SDK lifecycle behavior, not a public reset or
+  dynamic-memory allocation operation.
+- All five timer slots can be allocated; a sixth fails. Delivered focus
+  messages to handlers with no cancellation policy do not release them.
+  Cross-context cancellation frees a slot for immediate reuse without touching
+  the notification flag/guards. This masked-interrupt pool test does not replace
+  the separate callback-expiry/A5 tests or claim every native focus path leaves
+  asynchronous activity running.
+- Neo 3.21 supplies 20 independent typed dialog slots; the 21st allocation
+  fails. Freeing one from another A5 context permits reuse of that exact slot.
+  Objects are not activated or drawn as a UI acceptance test.
+
+**Actual foreground, Neo 3.21:** the native directory and A5 assignments come
+from cold boot with AlphaWord and two current-SDK fixture applets. Physical
+key pulses select A, type `a`, select B, type `b`, and return to A. Both bases
+and every private payload byte remain unchanged, focus counts become 2/1,
+and INIT counts remain 1/1. Shared scratch contains B's bytes, establishing
+actual foreground interference independently of the synthetic-message test.
+Boot/read observers are retained for the complete run; state predicates and
+bounded deadlines govern progress. Fixed-duration pulses specify key input,
+not arbitrary waits for screen settling.
+
+**Reset/package-change campaign:** all fresh runner/verifier pairs passed:
+
+- Original scratch queries and original vendor bump allocator: all three ROMs;
+  overlap, exhaustion, local reset and byte alignment agree with the earlier inventory.
+- Original native startup phase: all three ROMs; valid marker preserves the
+  arena, invalid marker clears/reassigns A5 and loses private reservation records.
+  This test directly enters a private startup phase and is labelled as such.
+- Public preserving file compaction: all three ROMs; payloads, saved extents,
+  registered mirrors and independent heap guard pass. Snapshot changes restore
+  semantics as documented in the file research.
+- Original neotools/Manager warm restart, install and remove: Neo 3.21;
+  ordinary warm restart retains A5 state, whereas package-change restart clears
+  and reinitializes it. The private floor reservation can remain as an orphaned
+  gap after its record is erased. This is **not** a supported heap allocation.
+  This campaign explicitly uses the documented packet-transport adapter and
+  NOR command-lane normalization. It does not qualify USB controller/host
+  enumeration or physical flash wiring; see the Manager report for details.
+
+Only the sources, procedures and this brief result are retained. Both the new
+runner and campaign wrappers remove generated applets, raw RAM, logs and flash
+state from their temporary directories after verification. No saved user
+session is loaded or modified.

@@ -396,3 +396,81 @@ malformed-size and checksum-retry behavior; test indexed raw backup/restore of
 named files across profiles; separately trace AS3000 and Small ROM. Current
 findings support a concrete read/write protocol map, not full hardware or
 cross-firmware certification.
+
+## Maintained coverage versus neo-re reports (2026-12-02)
+
+This is a source/coverage audit and selection of the next regression, not a new
+USB execution result. Compared local Betawise HEAD `ddf0008d277fff8d8125f7a897e3e1347643bf8e`,
+its available `origin/master` snapshot `0cfc62b76067a1e3482226024bf9fffe0492c201`,
+MAME tests `5ba689cfd2989b05290231db4da09898e18594ec`, and neo-re
+`5524a6bbcf3d5a1e0ae86facb5cdc239adc64344`. No claim is made that the local
+remote-tracking ref is today's live remote tip. Working-tree additions are
+identified separately; a report or opt-in research runner is not a default CI
+acceptance test.
+
+| Observation / report | Maintained evidence inspected | Remaining gap |
+|---|---|---|
+| USB transport works | Separate MAME D11 component and USB/IP tests; USB/IP uses a simulated firmware peer | These do not establish original-ROM normal/SmallROM bootstrap, controller-to-firmware operation, or physical host interoperability. |
+| Native applet installation, registration, INIT, restart | Committed `research/memory-allocation/manager/run.py` plus verifier executes Neo 3.21 Manager install/readback/remove and warm startup | Explicit packet adapter and NOR command-lane fixture; not an end-to-end USB controller/cable test. Does not establish corrupt-catalog recovery or that OS reflashing repairs the catalog. |
+| Direct USB while in SmallROM; ordinary applet commands return 92 | neo-re recovery runbook, static dispatcher comparison in `ram-applets.md`; newer local AS3000 hardware report independently compares modes | No paired maintained original-ROM regression was found that proves main versus SmallROM command availability using the same read-only request. Direct PID and version text alone are insufficient. |
+| Connected-updater display but numeric requests give `Error???` until `?reset` / `?Swtch` | neo-re recovery runbook; local transport/bootstrap analysis | No maintained full SmallROM session-state/bootstrap acceptance case found. Enumeration, applet selection and numeric-protocol readiness remain separate observations. |
+| File write/apply-attributes returns 8F yet some data persists | neo-re May 6 System 3.15 repair report; working-tree BetaWriter Manager cases assert normal Neo 3.21 15/51 and 1E/5C paths | No equivalent version-pinned reconnect/relaunch reproduction of the 3.15 claim. BetaWriter tests are not in either inspected Betawise commit and use a packet peer, not physical USB. Do not promote the report's failure interpretation into a universal protocol contract. |
+| Forth Mini relaunch restores an FMN1 binary machine snapshot | neo-re April 30 persistence report; Betawise syscall/file/ABI tests and Logo workspace tests cover related primitives | Those tests do not run Forth Mini's exact save/leave/relaunch/load sequence or establish snapshot portability across builds. Logo workspace execution is not that relaunch proof. |
+| WriteOrDie snapshot/export into AlphaWord | neo-re May 1 report; working-tree writer session reuse and registry-rebuild fixtures cover other preservation paths | No equivalent acceptance of that applet's raw snapshot, descriptor scan, or visible-slot mapping. Its private descriptor workaround is not a supported file-service contract. |
+
+The existing applet-installation page's older statement that the native Manager
+transaction still needs to be driven is superseded **for the adapted Neo 3.21
+packet-level case** by the Manager runner above. Its AS3000 end-to-end transport
+limit remains. A blanket "installation and warm persistence are untested" claim
+would therefore be wrong.
+
+Primary report sources in the pinned neo-re tree are
+[`2026-04-18-neo-recovery-runbook.md`](https://github.com/ioma8/neo-re/blob/5524a6bbcf3d5a1e0ae86facb5cdc239adc64344/docs/2026-04-18-neo-recovery-runbook.md),
+[`2026-04-30-forth-mini-persistence-findings.md`](https://github.com/ioma8/neo-re/blob/5524a6bbcf3d5a1e0ae86facb5cdc239adc64344/docs/2026-04-30-forth-mini-persistence-findings.md),
+[`2026-05-01-write-or-die-findings.md`](https://github.com/ioma8/neo-re/blob/5524a6bbcf3d5a1e0ae86facb5cdc239adc64344/docs/2026-05-01-write-or-die-findings.md),
+and the May 6 filesystem repair report. Its "MaxSize at +08" terminology must
+be reconciled with the verified FileInfo_t layout: +08 is saved length, +0C is
+capacity, and the applet maximum-size setting is a separate resource. The
+reported repair is a lead, not a reason to rename those fields.
+
+### Selected next case: normal/SmallROM read-only command availability
+
+Select a paired **Neo 3.21 command-04 applet-list regression**, with command 00
+as a version/control query. This is a smaller, better isolated first addition
+than a destructive recovery or a third-party interpreter replay test.
+
+Required fixture: the hash-verified main/SmallROM pair already used by the
+Manager tests, a known small disposable applet catalog, fresh RAM/NVRAM/config,
+and an explicit transport tier. Begin with the existing packet-adapter tier;
+controller/USB-IP/physical delivery must be qualified separately rather than
+implied by a packet-level PASS. A concrete first home is
+`research/usb/check-rom-command-modes.py`, alongside the existing protocol probes;
+a later firmware-backed MAME integration test must keep its ROM requirements
+and controller scope explicit.
+
+Acceptance criteria for the selected case:
+
+1. Establish a normal main-ROM System session and record the executing handler
+   and bootstrap outcome. Send command 00 and verify the response/payload checksums.
+2. Send the ordinary neotools command 04 request (start index zero, bounded
+   requested count). Require status 44, valid bounded 84-hex-byte header records,
+   correct payload checksum and the fixture's known catalog identities.
+3. In an independent disposable SmallROM session, establish numeric-protocol
+   readiness, including the required ASCII reset/switch bootstrap. A direct PID
+   or an updater display is not the readiness oracle. A native 18/56 handoff may
+   be used for mode setup if the runner actually follows that path.
+4. Repeat command 00, then the **identical command 04 bytes**. Require a valid
+   unsupported reply `92 00 00 00 00 00 00 92`, no applet-list payload, and no
+   timeout/error string accepted as a substitute. Record the SmallROM handler.
+5. Take per-mode baselines **after** bootstrap, then compare flash contents and
+   designated guarded fixture payloads before/after the read-only queries. Mode
+   entry may reset RAM, and protocol scratch is allowed to change; do not demand
+   byte identity for all RAM or assume a SmallROM handoff preserves live files.
+   Use bounded ordered protocol predicates and checksums, not screen
+   interpretation or fixed sleeps.
+
+The discriminating result is **04 succeeds in main ROM and is unavailable in
+SmallROM**, even when identity/version observations overlap. This closes a
+specific coverage gap without claiming that SmallROM can perform normal file
+operations or that packet-level success certifies physical USB. The case is
+selected and specified here; it has not yet been implemented or executed.

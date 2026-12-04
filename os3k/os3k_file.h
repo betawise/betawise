@@ -58,11 +58,13 @@ typedef enum _ClipboardTextMode_e {
 #define FILE_SIZE_ALL_WITH_RESERVATIONS 0x00FF
 /** @brief Apply the saved length to the current file, exposing retained bytes. */
 #define FILE_LENGTH_RESTORE_SAVED (-2)
-/** @brief Record the current logical length as the saved length. */
+/** @brief Replace the saved extent with the current logical length (not a content backup). */
 #define FILE_LENGTH_SAVE_CURRENT  (-3)
 /** @brief Snapshot all file records, including the clipboard, as saved lengths and compact
  * allocations when no file is cached open.
- * With a cached open file, lengths are unchanged.
+ * With a cached open file, lengths and allocations are unchanged (successful return 0).
+ * Snapshot compaction retains at least max(saved length, reservation), rounded
+ * up to 512 bytes with a 512-byte minimum per allocation. Pointers may relocate.
  */
 #define FILE_LENGTH_SNAPSHOT_ALL (-4)
 /** @brief Set the reservation to the greater of the current logical length and 512 bytes. */
@@ -160,11 +162,14 @@ uint32_t FileGetUnusedCapacity(uint16_t file_id);
 int32_t FileQuerySize(uint16_t file_id_or_selector);
 
 /** @brief Set the current file length or apply a length selector.
- * Shrinking clamps the current position. Restoring a length exposes retained bytes.
+ * Shrinking clamps the current position but preserves the saved extent. Growth
+ * raises saved length when necessary. Restoring exposes retained bytes without
+ * rolling back intervening edits; changing length does not initialize bytes.
  * Unrecognized negative values, including -1, clamp to capacity by unsigned comparison.
  * @param length_or_selector Nonnegative length capped at capacity, or a FILE_LENGTH_* selector.
  * @return Resulting length, or a negative error. FILE_LENGTH_SNAPSHOT_ALL returns
- * zero after a global snapshot; with a cached open file it returns resolver status.
+ * zero after a global snapshot or a successful cached-open no-op; lookup errors
+ * can still be returned for the cached-open path.
  */
 int32_t FileSetCurrentLength(int32_t length_or_selector);
 
@@ -182,13 +187,22 @@ int32_t FileGetCapacity(uint16_t file_id);
 int32_t FileSetFolder(uint32_t applet_index, uint32_t* applet_flags);
 
 /** @brief Bind optional applet variables to the file's live state.
- * The ROM retains nonnull output addresses and refreshes those variables after changes. Keep the storage valid while bound.
+ * The ROM stores all four output addresses in the file record, initializes
+ * nonnull outputs immediately, and refreshes them on the verified native file
+ * seek/length/allocation paths. ClipboardResize can leave the clipboard length
+ * mirror stale; query or rebind after clipboard mutation.
+ * Each NULL argument clears that binding. Pass four NULL outputs to unbind.
+ * Keep output storage alive until a successful unbind/rebind; FileClose does
+ * not remove these bindings. A failed lookup leaves existing bindings intact.
  * @param file_id File ID.
  * @param data Optional address of a variable receiving the data pointer.
  * @param length Optional address of a variable receiving logical length.
  * @param capacity Optional address of a variable receiving capacity.
  * @param position Optional address of a variable receiving the byte position.
- * @return Current data pointer, or NULL if lookup fails.
+ * @return Current backing-buffer pointer (also when unbinding), or NULL if
+ * lookup fails. This borrowed pointer may change on allocation/compaction;
+ * a bound data variable follows relocation, an earlier returned copy does not.
+ * The SDK bridges the ROM D0 result to the GCC pointer-return register A0.
  */
 void* FileBindState(uint16_t file_id, void** data, uint32_t* length,
                     uint32_t* capacity, uint32_t* position);
@@ -206,19 +220,26 @@ int32_t FileOpen(uint16_t file_id, FileOpenMode_e mode);
 void FileClose(void);
 
 /** @brief Set or clear file flag bits.
- * Once validated, the entire 32-bit mask is applied.
+ * A mask is accepted when it intersects 0x0D (AS3000 3.01 / Neo 3.01)
+ * or 0x1D (Neo 3.21). The entire 32-bit mask is then applied, including
+ * other bits. Unmasked bits are unchanged.
  * @param file_id File ID.
- * @param mask Mask containing at least one bit from 0x0D.
- * @param set Value 1 sets the bits. Other values clear them.
- * @return Resolved file ID or a negative error.
+ * @param mask Mask containing at least one bit from the ROM acceptance mask.
+ * @param set Value 1 ORs the mask into the flags. Other values (including 2)
+ * clear every masked bit (flags &= ~mask).
+ * @return Resolved file ID or a negative error. A mask with no accepted bits
+ * returns -14 without changing the flags.
  */
 int32_t FileUpdateFlags(uint16_t file_id, uint32_t mask, uint8_t set);
 
 /** @brief Test whether any masked file flag is set.
- * Once validated, the entire 32-bit mask is tested.
+ * Acceptance uses 0x0D on AS3000 3.01 / Neo 3.01, or 0x1D on Neo 3.21:
+ * (mask & acceptance_mask) must be nonzero. The entire 32-bit mask is then
+ * tested, including other bits. This call does not change the flags.
  * @param file_id File ID.
- * @param mask Mask containing at least one bit from 0x0D.
+ * @param mask Mask containing at least one bit from the ROM acceptance mask.
  * @return 1 if any masked bit is set, 0 otherwise, or a negative error.
+ * A mask with no accepted bits returns -14.
  */
 int32_t FileTestFlags(uint16_t file_id, uint32_t mask);
 
@@ -230,9 +251,11 @@ int32_t FileResetPasswords(void);
 
 /** @brief Read or set a file password.
  * @param file_id File ID.
- * @param password For reads, writable storage of at least seven bytes. For writes, a NUL-terminated password of up to six bytes.
+ * @param password For reads, writable storage of at least seven bytes. For writes, a NUL-terminated password of zero to six bytes (excluding NUL).
+ * An empty string clears the password.
  * @param read Zero writes the password. A nonzero value reads it.
- * @return Resolved file ID or a negative error.
+ * @return Resolved file ID or a negative error. Lengths above six bytes return
+ * -8 without changing the stored password; the input buffer is not modified.
  */
 int32_t FileAccessPassword(uint16_t file_id, char* password, uint8_t read);
 
@@ -369,6 +392,9 @@ void* ClipboardGetData(void);
 uint32_t ClipboardGetCapacity(void);
 
 /** @brief Resize the clipboard and update its logical and saved lengths.
+ * The allocator can move other file buffers. Their relocation mirrors refresh,
+ * but the clipboard length mirror can retain its pre-resize value; query or
+ * call FileBindState() again before relying on that mirror.
  * @param byte_count Requested length in bytes.
  * @return Length granted in bytes.
  */

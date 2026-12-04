@@ -52,3 +52,14 @@ RAM-edit experiment has no implementation in the driver.
 Driving the native Manager transaction would let the guest manage its applet
 directory and file allocator. It requires a Manager transport and the flash
 commands used by the guest, which the cartridge loader currently bypasses.
+
+
+## Coverage follow-up (2026-12-02)
+
+The later [Neo 3.21 Manager runner](../memory-allocation/manager/README.md)
+executes install, applet readback, removal, and actual warm restart with explicit
+packet-transport and NOR command-lane test adapters. This supersedes the earlier
+"requires a Manager transport" gap for that bounded case; it does not qualify
+AS3000 end-to-end transport, physical USB, or corrupt-catalog recovery.
+The [current coverage comparison and selected normal/SmallROM regression](../usb/README.md#maintained-coverage-versus-neo-re-reports-2026-12-02)
+separates committed tests from newer working-tree probes and upstream reports.
