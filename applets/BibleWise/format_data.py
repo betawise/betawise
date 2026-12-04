@@ -62,6 +62,20 @@ def read_formatting(version, repository):
                 atoms[ci].append(dict(text=atom, verse=int(verse), style=style, layout=actual_layout, first=first))
                 if first:
                     first_flags.append(actual_layout)
+    if version == 'csb':
+        # The source attaches section introductions to the preceding chapter's
+        # last verse. Display them before the next chapter's own headings.
+        introductions = defaultdict(list)
+        for ci, chapter_headings in enumerate(headings):
+            trailing = [h for h in chapter_headings if h[0] == len(atoms[ci])]
+            if not trailing:
+                continue
+            if ci + 1 == len(keys) or keys[ci + 1][0] != keys[ci][0]:
+                raise ValueError('CSB section heading has no following chapter')
+            headings[ci] = [h for h in chapter_headings if h[0] != len(atoms[ci])]
+            introductions[ci + 1] = [(0, level, title) for _, level, title in trailing]
+        for ci, titles in introductions.items():
+            headings[ci] = titles + headings[ci]
     blocks = []
     for ci, verses in enumerate(chapters):
         for vi, text in enumerate(verses, 1):
@@ -116,7 +130,9 @@ def inline_headings(data):
         output = bytearray()
         previous = 0
         for atom, level, title in headings:
-            position = atoms[atom]['byte'] if atom < len(atoms) else len(raw)
+            if not 0 <= atom < len(atoms):
+                raise ValueError('Heading must precede a chapter body atom')
+            position = atoms[atom]['byte']
             output.extend(raw[previous:position])
             output.extend(bytes([3, 16 | level]) + encode_native(title) + b'\x04')
             previous = position
@@ -145,14 +161,18 @@ def inline_formatting(data):
     blocks = []
     chapters = []
     original = inline_headings(data)
-    for atoms, headings, plain in zip(data['atoms'], data['headings'], original):
+    for atoms, headings, raw, plain in zip(data['atoms'], data['headings'], data['blocks'], original):
         titles = defaultdict(list)
         for position, level, title in headings:
             titles[position].append((level, title))
         tokens = []
         style = 0
+        previous_end = 0
         for index, atom in enumerate(atoms):
-            separator = ('\n' if atom['first'] else ' ') if index else ''
+            # Preserve every canonical verse boundary, including empty slots
+            # before, between and after populated verses.
+            separator = decode_native(raw[previous_end:atom['byte']])
+            previous_end = atom['byte'] + len(encode_native(atom['text']))
             if index in titles:
                 tokens.extend(TOKEN.findall(separator))
                 separator = ''
@@ -167,9 +187,7 @@ def inline_formatting(data):
                 tokens.append(chr(2) + chr(16 | source_style) + chr(layout + 1))
             style = source_style
             tokens.extend(TOKEN.findall(separator + atom['text']))
-        tokens.append('\n')
-        for level, title in titles[len(atoms)]:
-            tokens.extend(TOKEN.findall(chr(3) + chr(16 | level) + title + chr(4)))
+        tokens.extend(TOKEN.findall(decode_native(raw[previous_end:])))
         if encode_native(''.join(t for t in tokens if not t.startswith(chr(2)))) != plain:
             raise ValueError('Inline controls changed the searchable source')
         chapters.append(tokens)

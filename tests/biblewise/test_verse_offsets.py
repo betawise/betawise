@@ -30,10 +30,8 @@ class VerseOffsets(unittest.TestCase):
 #include <stdbool.h>
 #include <assert.h>
 static struct { bool verse_numbers; } g_settings;
-static uint16_t g_verse_offsets[177], g_verse_ends[177];
-static int BufferChapterByte(uint8_t byte,uint8_t* buffer,unsigned* count) {
- buffer[(*count)++]=byte;return 1;
-}
+static struct {unsigned start,end;} bounds[177];
+#define GetVerseBounds(verse) (&bounds[verse])
 ''' + definitions + '\n' + source[start:stop] + '''
 int main(void) {
  for(unsigned visible=0;visible<2;++visible) {
@@ -41,10 +39,10 @@ int main(void) {
   for(unsigned verse=1;verse<=176;++verse) {
    uint8_t bytes[VERSE_MARKER_BYTES];unsigned count=0;
    assert(BufferVerseNumber(verse,bytes,&count));
-   g_verse_offsets[verse]=65000;
-   g_verse_ends[verse]=65000+count+1;
+   bounds[verse].start=65000;
+   bounds[verse].end=65000+count+1;
    assert(VerseTextOffset(verse)==65000+count);
-   g_verse_ends[verse]=65000;
+   bounds[verse].end=65000;
    assert(VerseTextOffset(verse)==65000);
   }
  }

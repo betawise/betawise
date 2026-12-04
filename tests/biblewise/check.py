@@ -8,6 +8,7 @@ import random
 import re
 import struct
 import subprocess
+from collections import Counter
 from pathlib import Path
 
 from oracle import oracle, unordered
@@ -107,11 +108,16 @@ def check_search(data, output, chapters):
                 str(origin_word), str(direction), "0", "1", "20", "1"])
             assert actual == [(684, 3, expected_word, 0)], ("overlap", mode, direction, actual)
             cases += 1
-    unique = oracle(chapters, 'raca', 2)
+    # Raca is absent in some translations; select a source-derived singleton.
+    counts = Counter(word for chapter in chapters for verse in chapter
+                     for word in re.findall(r"[a-z]+(?:'[a-z]+)*", verse.replace('’', "'").lower()))
+    unique_query = 'raca' if counts['raca'] == 1 else next(
+        word for word, count in counts.items() if count == 1 and len(word) <= 32)
+    unique = oracle(chapters, unique_query, 2)
     assert len(unique) == 1, unique
     for direction in (-1, 1):
         actual = read_matches([str(executable), str(data / "container.bin"),
-            str(data / "search.bin"), "raca", "2", *map(str,unique[0]),
+            str(data / "search.bin"), unique_query, "2", *map(str,unique[0]),
             str(direction), "0", "1", "20", "1"])
         assert actual == [], ("must not wrap to current selection", direction, actual)
         cases += 1

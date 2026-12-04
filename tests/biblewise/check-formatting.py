@@ -22,11 +22,17 @@ def expected_chapters(version):
     verses = [c for b in corpus for c in b['chapters']]
     result = {key: [] for key in keys}
     current = {}
-    for row in source:
+    for row_index, row in enumerate(source):
         _, book, chapter, verse = row['r'].split(':')
         key = book, int(chapter)
         if 'h' in row:
             if row['h'] == 1 and row['t'] == f'{book} {chapter}': continue
+            if version == 'csb':
+                next_body = next((r for r in source[row_index+1:] if 'h' not in r), None)
+                if next_body:
+                    _, next_book, next_chapter, _ = next_body['r'].split(':')
+                    if (next_book, int(next_chapter)) != key:
+                        key = next_book, int(next_chapter)
             title = re.sub(r'[\u0590-\u05ff]+\s*(?=[A-Za-z])', '', row['t'])
             result[key].append((1, 2, int(row['h']*2), convert_text(title)))
             continue
@@ -35,7 +41,9 @@ def expected_chapters(version):
             text = convert_text(re.sub(r'\*[a-z]+', '', token))
             for index, atom in enumerate(text.split()):
                 if current.get(key) == int(verse): result[key].append((2, 0, 0, ' '))
-                elif key in current: result[key].append((2, 0, 0, '\n'))
+                else:
+                    for _ in range(int(verse) - current.get(key, 1)):
+                        result[key].append((2, 0, 0, '\n'))
                 current[key] = int(verse)
                 style = sum(1 << i for i, flag in enumerate('ibs') if flag in flags)
                 layout = sum(1 << i for i, flag in enumerate('plndcge') if flag in flags) if index == 0 else 0
@@ -51,14 +59,15 @@ def expected_chapters(version):
                 while j+1 < len(events) and events[j+1][0] == 1: j += 1
                 if j+1 < len(events) and events[j+1][0] == 2:
                     space = events.pop(j+1); events.insert(i, space)
-        events.append((2, 0, 0, '\n'))
+        for _ in range(len(verses[ci]) - current.get(key, 1) + 1):
+            events.append((2, 0, 0, '\n'))
         expected.append(events)
     return expected
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--version', choices=['kjv','nkjv'], required=True)
+    parser.add_argument('--version', choices=['kjv','nkjv','esv','niv','nasb','csb'], required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
