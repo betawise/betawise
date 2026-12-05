@@ -2,18 +2,20 @@
 +++ b/gcc/config/m68k/os3k.h
 @@ -1,5 +1,5 @@
  /* OS3K SDK defaults for the bare-metal m68k ELF toolchain.
--   Keep the tested SDK calling convention without Linux headers or syscalls. */
-+   Use the embedded ELF ABI without Linux headers or syscalls. */
+-   Keep the tested SDK calling convention without Linux headers or syscalls.  */
++   Use the embedded ELF ABI without Linux headers or syscalls.  */
  #undef DRIVER_SELF_SPECS
  #define DRIVER_SELF_SPECS \
-  "%{!mcpu=*:%{!march=*:%{!m680*:-m68000}}}", \
-@@ -14,26 +14,18 @@
- 
- #undef TARGET_OS_CPP_BUILTINS
- #define TARGET_OS_CPP_BUILTINS() do { builtin_define ("__OS3K__"); \
--  builtin_define ("__embedded__"); \
-+  builtin_define ("__embedded__"); builtin_define ("__OS3K_ELF_ABI__=1"); \
-   if (m68k_os3k_relax) builtin_define ("__OS3K_RELAX__"); } while (0)
+   "%{!mcpu=*:%{!march=*:%{!m680*:-m68000}}}", \
+@@ -18,28 +18,21 @@
+     { \
+       builtin_define ("__OS3K__"); \
+       builtin_define ("__embedded__"); \
++      builtin_define ("__OS3K_ELF_ABI__=1"); \
+       if (m68k_os3k_relax) \
+ 	builtin_define ("__OS3K_RELAX__"); \
+     } \
+   while (0)
 -#undef PREFERRED_STACK_BOUNDARY
 -#define PREFERRED_STACK_BOUNDARY 32
  #undef STRICT_ALIGNMENT
@@ -26,7 +28,7 @@
 -#undef PTRDIFF_TYPE
 -#define PTRDIFF_TYPE "int"
 -#undef FUNCTION_VALUE
--#define FUNCTION_VALUE(TYPE,FUNC) m68k_function_value (TYPE,FUNC)
+-#define FUNCTION_VALUE(TYPE, FUNC) m68k_function_value (TYPE, FUNC)
 -#undef FUNCTION_VALUE_REGNO_P
 -#define FUNCTION_VALUE_REGNO_P(N) ((N) == D0_REG || (N) == A0_REG)
  #undef ASM_SPEC

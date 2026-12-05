@@ -1,0 +1,513 @@
+--- a/bfd/elf32-m68k-os3k-layout.h
++++ b/bfd/elf32-m68k-os3k-layout.h
+@@ -89,6 +89,18 @@
+       else if (cost > g->baseline_cost)
+ 	return false;
+     }
++  /* GAS-owned fixed byte branches and DBcc must retain their reach too.  */
++  for (struct os3k_edge *e = st->edges; e; e = e->next)
++    if (!e->kind && !e->branch)
++      {
++	bfd_signed_vma d
++	    = (bfd_signed_vma) os3k_ref_value (info, st, &e->target)
++	      - (bfd_signed_vma) os3k_ref_value (info, st, &e->base);
++	bool byte = e->end.offset - e->start.offset == 2;
++
++	if (d < (byte ? -128 : -32768) || d > (byte ? 127 : 32767))
++	  return false;
++      }
+   /* Unmarked PC8/PC16 references remain ordinary relocations.  Layout may
+      not break their reach even when all marked groups became cheaper.  */
+   for (c = st->codes; c; c = c->next)
+--- a/bfd/elf32-m68k-os3k.h
++++ b/bfd/elf32-m68k-os3k.h
+@@ -295,7 +295,8 @@
+   bfd_vma size;
+   bfd_byte *original, *current;
+   Elf_Internal_Rela *relocs, *old_relocs;
+-  bool opaque, runtime;
++  bool opaque, runtime, fixed, gas_bad;
++  bfd_byte *gas_coverage;
+   struct os3k_group **ordered;
+   unsigned int group_count;
+ };
+@@ -661,13 +662,20 @@
+ 	      width = 12;
+ 	      refs = 2;
+ 	    }
+-	  else if (strcmp (s->name, ".os3k.edges") == 0)
++	  else if (strcmp (s->name, ".os3k.edges") == 0
++		   || strcmp (s->name, ".os3k.gasedges") == 0)
+ 	    {
+ 	      width = 20;
+ 	      refs = 4;
+ 	    }
++	  else if (strcmp (s->name, ".os3k.insns") == 0)
++	    {
++	      width = 12;
++	      refs = 2;
++	    }
+ 	  else if (strcmp (s->name, ".os3k.opaque") == 0
+-		   || strcmp (s->name, ".os3k.runtime") == 0)
++		   || strcmp (s->name, ".os3k.runtime") == 0
++		   || strcmp (s->name, ".os3k.fixed") == 0)
+ 	    {
+ 	      width = 4;
+ 	      refs = 1;
+@@ -710,6 +718,7 @@
+ 		{
+ 		  c->opaque = true;
+ 		  c->runtime = strcmp (s->name, ".os3k.runtime") == 0;
++		  c->fixed |= strcmp (s->name, ".os3k.fixed") == 0;
+ 		  continue;
+ 		}
+ 	      if (strcmp (s->name, ".os3k.regions") == 0)
+@@ -730,6 +739,31 @@
+ 		  || r[1].offset > c->size)
+ 		return os3k_error (o->abfd, s,
+ 				   "metadata crosses a section boundary");
++	      if (strcmp (s->name, ".os3k.insns") == 0)
++		{
++		  unsigned int flags
++
++		      = bfd_get_32 (o->abfd, bytes + i * width + 8);
++		  if (flags > 2 || r[0].offset == r[1].offset
++		      || (r[0].offset & 1))
++		    return os3k_error (o->abfd, s,
++				       "invalid GAS instruction extent");
++		  if (!c->gas_coverage)
++		    {
++		      c->gas_coverage = bfd_zalloc (o->abfd, c->size);
++		      if (!c->gas_coverage)
++			return false;
++		    }
++		  if (!flags)
++		    c->gas_bad = true;
++		  for (bfd_vma at = r[0].offset; at < r[1].offset; at++)
++		    {
++		      if (c->gas_coverage[at])
++			c->gas_bad = true;
++		      c->gas_coverage[at] = flags;
++		    }
++		  continue;
++		}
+ 	      if (width == 12)
+ 		{
+ 		  struct os3k_group *g, *other;
+@@ -795,6 +829,31 @@
+ 		}
+ 	      else
+ 		{
++		  if (strcmp (s->name, ".os3k.gasedges") == 0)
++		    {
++		      struct os3k_edge *old;
++		      bfd_vma length = r[1].offset - r[0].offset;
++		      unsigned int word
++
++			  = bfd_get_16 (o->abfd, c->original + r[0].offset);
++		      for (old = st->edges; old; old = old->next)
++			if (old->start.section == c->section
++			    && old->start.offset == r[0].offset
++			    && old->end.offset == r[1].offset
++			    && old->kind == 0)
++			  break;
++		      if (old)
++			continue; /* Compiler supplied the same instruction
++				     edge.  */
++		      if (!((length == 2 && (word & 0xf000) == 0x6000)
++			    || (length == 4
++				&& ((word & 0xf0ff) == 0x6000
++				    || (word & 0xf0f8) == 0x50c8))))
++			{
++			  c->gas_bad = true;
++			  continue;
++			}
++		    }
+ 		  struct os3k_edge *e = bfd_zalloc (o->abfd, sizeof (*e));
+ 
+ 		  if (!e)
+@@ -838,6 +897,28 @@
+ 	    }
+ 	}
+     }
++  /* Existing opaque asm becomes eligible only with complete GAS coverage.
++     Debug/fixed sections never opt in.  A literal LEA 0(PC) is accepted only
++     as the exact prefix of an independently validated compiler group.  */
++  for (struct os3k_code *c = st->codes; c; c = c->next)
++    if (c->opaque && !c->fixed && !c->gas_bad && c->gas_coverage)
++      {
++	bool complete = true;
++
++	for (struct os3k_group *g = st->groups; g; g = g->next)
++	  if (g->code == c && g->kind <= 7)
++	    for (bfd_vma at = g->start; at < g->start + 4; at++)
++	      if (c->gas_coverage[at] == 2)
++		c->gas_coverage[at] = 1;
++	for (bfd_vma at = 0; at < c->size; at++)
++	  if (c->gas_coverage[at] != 1)
++	    {
++	      complete = false;
++	      break;
++	    }
++	if (complete)
++	  c->runtime = true;
++      }
+   for (struct os3k_region *region = st->regions; region; region = region->next)
+     {
+       struct os3k_group *g;
+@@ -1340,7 +1421,22 @@
+ 	  = (bfd_signed_vma) os3k_ref_value (info, st, &e->target)
+ 	    - (bfd_signed_vma) os3k_ref_value (info, st, &e->base);
+       unsigned int word = bfd_get_16 (abfd, c->original + e->start.offset);
+-
++      bool byte_fix = false;
++      /* The edge owns its branch displacement.  In particular a PC8 RELA
++	 addend contains a -1 PC bias which must not be remapped as a label
++	 inside a preceding deleted instruction.  Do not apply it twice.  */
++      if (!e->kind)
++	for (unsigned int i = 0; i < c->section->reloc_count; i++)
++	  if (c->old_relocs[i].r_offset >= e->start.offset
++	      && c->old_relocs[i].r_offset < e->end.offset
++	      && (ELF32_R_TYPE (c->old_relocs[i].r_info) == R_68K_PC8
++		  || ELF32_R_TYPE (c->old_relocs[i].r_info) == R_68K_PC16))
++	    {
++	      byte_fix |= ELF32_R_TYPE (c->old_relocs[i].r_info) == R_68K_PC8;
++	      c->relocs[i].r_info = ELF32_R_INFO (0, R_68K_NONE);
++	      c->relocs[i].r_offset = at;
++	      c->relocs[i].r_addend = 0;
++	    }
+       if (e->branch && e->branch->keep == 0 && !c->opaque)
+ 	continue;
+       if (e->branch && e->branch->keep == 2 && !c->opaque)
+@@ -1361,7 +1457,8 @@
+ 	  else
+ 	    bfd_put_32 (abfd, value, c->current + at);
+ 	}
+-      else if (length == 2 && (word & 0xf000) == 0x6000 && (word & 0xff) != 0)
++      else if (length == 2 && (word & 0xf000) == 0x6000
++	       && ((word & 0xff) != 0 || byte_fix))
+ 	{
+ 	  if (value < -128 || value > 127)
+ 	    return os3k_error (abfd, c->section,
+--- a/gas/config/obj-elf.c
++++ b/gas/config/obj-elf.c
+@@ -2250,7 +2250,14 @@
+       return;
+     }
+   input_line_pointer++;
++#ifdef md_size_expression
++  md_size_expression (1);
++#endif
+   expression (&exp);
++#ifdef md_size_expression
++  md_size_expression (0);
++#endif
++
+   if (exp.X_op == O_absent)
+     {
+       as_bad (_("missing expression in .size directive"));
+--- a/gas/config/tc-m68k.c
++++ b/gas/config/tc-m68k.c
+@@ -386,6 +386,111 @@
+ 
+ static struct m68k_it the_ins;	/* The instruction being assembled.  */
+ 
++/* Opt-in dependency records.  No instruction is rewritten by this mode.  */
++int m68k_os3k_metadata;
++static bool os3k_parsing, os3k_expression_unknown, os3k_setting,
++    os3k_alias_unknown, os3k_size_expression;
++
++void
++m68k_os3k_size (int enabled)
++{
++  os3k_size_expression = enabled;
++}
++
++void
++m68k_os3k_set_begin (void)
++{
++  os3k_setting = m68k_os3k_metadata;
++}
++
++void
++m68k_os3k_set_end (void)
++{
++  os3k_setting = false;
++}
++
++struct os3k_gas_insn
++{
++  struct os3k_gas_insn *next;
++  symbolS *start, *end;
++  expressionS target;
++  unsigned int flags;
++  bool branch;
++};
++static struct os3k_gas_insn *os3k_insns;
++
++/* Observe symbolic arithmetic before expr.c can fold away its provenance.
++   Ordinary symbol +/- constant remains representable by an ELF relocation.  */
++int
++m68k_os3k_expr (expressionS *left, operatorT op, expressionS *right)
++{
++  if (m68k_os3k_metadata && !os3k_size_expression
++      && (os3k_parsing || os3k_setting
++	  || (bfd_section_flags (now_seg) & SEC_CODE))
++      && (left->X_op != O_constant || right->X_op != O_constant)
++      && !((op == O_add || op == O_subtract) && left->X_op == O_symbol
++	   && right->X_op == O_constant)
++      && !(op == O_add && left->X_op == O_constant && right->X_op == O_symbol)
++      /* A difference within an unshrunk data section is invariant.  */
++      && !(op == O_subtract && left->X_op == O_symbol
++	   && right->X_op == O_symbol
++	   && SEG_NORMAL (S_GET_SEGMENT (left->X_add_symbol))
++	   && S_GET_SEGMENT (left->X_add_symbol)
++		  == S_GET_SEGMENT (right->X_add_symbol)
++	   && !(bfd_section_flags (S_GET_SEGMENT (left->X_add_symbol))
++		& SEC_CODE)))
++    {
++      os3k_expression_unknown |= os3k_parsing;
++      os3k_alias_unknown |= !os3k_parsing;
++    }
++  return 0;
++}
++
++static void
++os3k_gas_word (symbolS *symbol, offsetT addend)
++{
++  expressionS exp;
++  char *p = frag_more (4);
++  memset (&exp, 0, sizeof (exp));
++  exp.X_op = symbol ? O_symbol : O_constant;
++  exp.X_add_symbol = symbol;
++  exp.X_add_number = addend;
++  md_number_to_chars (p, addend, 4);
++  if (symbol)
++    fix_new_exp (frag_now, p - frag_now->fr_literal, 4, &exp, 0, BFD_RELOC_32);
++}
++
++void
++m68k_os3k_finish (void)
++{
++  struct os3k_gas_insn *i;
++  if (!m68k_os3k_metadata || !os3k_insns)
++    return;
++  /* Debug/unwind programs have their own address advances, not covered here.
++   */
++  if (all_fde_data || dwarf2_loc_directive_seen)
++    os3k_alias_unknown = true;
++  subseg_new (".os3k.insns", 0);
++  bfd_set_section_flags (now_seg, SEC_READONLY | SEC_RELOC);
++  for (i = os3k_insns; i; i = i->next)
++    {
++      os3k_gas_word (i->start, 0);
++      os3k_gas_word (i->end, 0);
++      os3k_gas_word (NULL, os3k_alias_unknown ? 0 : i->flags);
++    }
++  subseg_new (".os3k.gasedges", 0);
++  bfd_set_section_flags (now_seg, SEC_READONLY | SEC_RELOC);
++  for (i = os3k_insns; i; i = i->next)
++    if (i->branch)
++      {
++	os3k_gas_word (i->start, 0);
++	os3k_gas_word (i->end, 0);
++	os3k_gas_word (i->target.X_add_symbol, i->target.X_add_number);
++	os3k_gas_word (i->start, 2);
++	os3k_gas_word (NULL, 0);
++      }
++}
++
+ #define op(ex)		((ex)->exp.X_op)
+ #define adds(ex)	((ex)->exp.X_add_symbol)
+ #define subs(ex)	((ex)->exp.X_op_symbol)
+@@ -4227,6 +4332,7 @@
+   char *to_beg_P;
+   int shorts_this_frag;
+   fixS *fixP;
++  struct os3k_gas_insn *os3k = NULL;
+ 
+   if (!selected_cpu && !selected_arch)
+     {
+@@ -4275,7 +4381,10 @@
+     }
+ 
+   memset (&the_ins, '\0', sizeof (the_ins));
++  os3k_expression_unknown = false;
++  os3k_parsing = m68k_os3k_metadata;
+   m68k_ip (str);
++  os3k_parsing = false;
+   er = the_ins.error;
+   if (!er)
+     {
+@@ -4290,6 +4399,50 @@
+     {
+       as_bad (_("%s -- statement `%s' ignored"), er, str);
+       return;
++    }
++
++  if (m68k_os3k_metadata && (bfd_section_flags (now_seg) & SEC_CODE))
++    {
++      unsigned int word = the_ins.opcode[0] & 0xffff;
++      os3k = XNEW (struct os3k_gas_insn);
++      memset (os3k, 0, sizeof (*os3k));
++      os3k->start = symbol_temp_new_now ();
++      os3k->flags = os3k_expression_unknown ? 0 : 1;
++      for (m = 0; m < the_ins.numargs; m++)
++	{
++	  struct m68k_op *op = &the_ins.operands[m];
++	  operatorT exp = op->disp.exp.X_op, outer = op->odisp.exp.X_op;
++	  if ((exp != O_absent && exp != O_constant && exp != O_symbol
++	       && exp != O_register)
++	      || (outer != O_absent && outer != O_constant
++		  && outer != O_symbol))
++	    os3k->flags = 0;
++	  /* Literal PC offsets have no symbolic dependency to remap.  Only
++	     the validated compiler group's LEA 0(PC) prefix may exempt this.
++	   */
++	  if ((op->reg == PC || op->reg == ZPC) && exp != O_symbol
++	      && os3k->flags)
++	    os3k->flags = 2;
++	}
++      if ((word & 0xf000) == 0x6000 || (word & 0xf0f8) == 0x50c8)
++	{
++	  if (the_ins.nfrag == 1)
++	    {
++	      os3k->target.X_op = O_symbol;
++	      os3k->target.X_add_symbol = the_ins.fragb[0].fadd;
++	      os3k->target.X_add_number = the_ins.fragb[0].foff;
++	    }
++	  else
++	    for (m = 0; m < the_ins.nrel; m++)
++	      if (the_ins.reloc[m].pcrel)
++		os3k->target = the_ins.reloc[m].exp;
++	  os3k->branch = os3k->target.X_op == O_symbol
++			 && os3k->target.X_add_symbol != NULL;
++	  if (!os3k->branch)
++	    os3k->flags = 0;
++	}
++      os3k->next = os3k_insns;
++      os3k_insns = os3k;
+     }
+ 
+   /* If there is a current label, record that it marks an instruction.  */
+@@ -4351,6 +4504,8 @@
+ 	  if (the_ins.reloc[m].wid == 'B')
+ 	    fixP->fx_signed = 1;
+ 	}
++      if (os3k)
++	os3k->end = symbol_temp_new_now ();
+       return;
+     }
+ 
+@@ -4449,6 +4604,8 @@
+ 					  the_ins.reloc[m].pic_reloc));
+       fixP->fx_pcrel_adjust = the_ins.reloc[m].pcrel_fix;
+     }
++  if (os3k)
++    os3k->end = symbol_temp_new_now ();
+ }
+ 
+ /* Comparison function used by qsort to rank the opcode entries by name.  */
+@@ -4796,6 +4953,12 @@
+     {
+       memset (buf, 0, fixP->fx_size);
+       fixP->fx_addnumber = val;	/* Remember value for emit_reloc.  */
++      /* RELA owns the final value.  Preserve a locally resolved provisional
++	 field as well, so byte branches remain decodable in the object.  */
++      if (m68k_os3k_metadata && fixP->fx_pcrel
++	  && S_GET_SEGMENT (fixP->fx_addsy) == seg && SEG_NORMAL (seg))
++	md_number_to_chars (buf, val + S_GET_VALUE (fixP->fx_addsy),
++			    fixP->fx_size);
+ 
+       if (fixP->fx_r_type == BFD_RELOC_VTABLE_INHERIT
+ 	  && !S_IS_DEFINED (fixP->fx_addsy)
+@@ -7357,23 +7520,25 @@
+ 
+ struct option md_longopts[] = {
+ #define OPTION_PIC (OPTION_MD_BASE)
+-  {"pic", no_argument, NULL, OPTION_PIC},
++  { "pic", no_argument, NULL, OPTION_PIC },
+ #define OPTION_REGISTER_PREFIX_OPTIONAL (OPTION_MD_BASE + 1)
+-  {"register-prefix-optional", no_argument, NULL,
+-     OPTION_REGISTER_PREFIX_OPTIONAL},
++  { "register-prefix-optional", no_argument, NULL,
++    OPTION_REGISTER_PREFIX_OPTIONAL },
+ #define OPTION_BITWISE_OR (OPTION_MD_BASE + 2)
+-  {"bitwise-or", no_argument, NULL, OPTION_BITWISE_OR},
++  { "bitwise-or", no_argument, NULL, OPTION_BITWISE_OR },
+ #define OPTION_BASE_SIZE_DEFAULT_16 (OPTION_MD_BASE + 3)
+-  {"base-size-default-16", no_argument, NULL, OPTION_BASE_SIZE_DEFAULT_16},
++  { "base-size-default-16", no_argument, NULL, OPTION_BASE_SIZE_DEFAULT_16 },
+ #define OPTION_BASE_SIZE_DEFAULT_32 (OPTION_MD_BASE + 4)
+-  {"base-size-default-32", no_argument, NULL, OPTION_BASE_SIZE_DEFAULT_32},
++  { "base-size-default-32", no_argument, NULL, OPTION_BASE_SIZE_DEFAULT_32 },
+ #define OPTION_DISP_SIZE_DEFAULT_16 (OPTION_MD_BASE + 5)
+-  {"disp-size-default-16", no_argument, NULL, OPTION_DISP_SIZE_DEFAULT_16},
++  { "disp-size-default-16", no_argument, NULL, OPTION_DISP_SIZE_DEFAULT_16 },
+ #define OPTION_DISP_SIZE_DEFAULT_32 (OPTION_MD_BASE + 6)
+-  {"disp-size-default-32", no_argument, NULL, OPTION_DISP_SIZE_DEFAULT_32},
++  { "disp-size-default-32", no_argument, NULL, OPTION_DISP_SIZE_DEFAULT_32 },
+ #define OPTION_PCREL (OPTION_MD_BASE + 7)
+-  {"pcrel", no_argument, NULL, OPTION_PCREL},
+-  {NULL, no_argument, NULL, 0}
++  { "pcrel", no_argument, NULL, OPTION_PCREL },
++#define OPTION_OS3K_METADATA (OPTION_MD_BASE + 8)
++  { "os3k-metadata", no_argument, NULL, OPTION_OS3K_METADATA },
++  { NULL, no_argument, NULL, 0 }
+ };
+ size_t md_longopts_size = sizeof (md_longopts);
+ 
+@@ -7382,6 +7547,9 @@
+ {
+   switch (c)
+     {
++    case OPTION_OS3K_METADATA:
++      m68k_os3k_metadata = 1;
++      break;
+     case 'l':			/* -l means keep external to 2 bit offset
+ 				   rather than 16 bit one.  */
+       flag_short_refs = 1;
+--- a/gas/config/tc-m68k.h
++++ b/gas/config/tc-m68k.h
+@@ -156,3 +156,21 @@
+ #define TC_SYMFIELD_TYPE struct m68k_tc_sy
+ 
+ #endif /* TC_M68K_H */
++
++/* Preserve local PC references and describe instruction extents for OS3K ld.
++ */
++extern int m68k_os3k_metadata;
++#define TC_FORCE_RELOCATION_LOCAL(FIX) \
++  (!(FIX)->fx_pcrel || generic_force_reloc (FIX) || m68k_os3k_metadata)
++#define md_finish m68k_os3k_finish
++extern void m68k_os3k_finish (void);
++#define md_optimize_expr m68k_os3k_expr
++extern int m68k_os3k_expr (expressionS *, operatorT, expressionS *);
++
++#define md_begin_set m68k_os3k_set_begin
++#define md_end_set m68k_os3k_set_end
++extern void m68k_os3k_set_begin (void);
++extern void m68k_os3k_set_end (void);
++
++#define md_size_expression m68k_os3k_size
++extern void m68k_os3k_size (int);
+--- a/gas/read.c
++++ b/gas/read.c
+@@ -3886,10 +3886,17 @@
+ 
+   know (symbolP);		/* NULL pointer is logic error.  */
+ 
++#ifdef md_begin_set
++  md_begin_set ();
++#endif
+   if (!S_IS_FORWARD_REF (symbolP))
+     (void) expression (&exp);
+   else
+     (void) deferred_expression (&exp);
++
++#ifdef md_end_set
++  md_end_set ();
++#endif
+ 
+   if (exp.X_op == O_illegal)
+     as_bad (_("illegal expression"));

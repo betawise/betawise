@@ -1,0 +1,318 @@
+{
+  "baseline": "pre-GAS refinement build; same working-tree revision",
+  "revision": "5975366b5c8debe6ee05057b443f1b3f7083bba9",
+  "before_source_sha256": "055260685487ba39c60562b1b5cc48942d6e0096c38c6f8a4efd1cdd6f08105e",
+  "after_source_sha256": "4be2d2b77de5d19007fb854f3d413f081156cdd3d6a06647b284737a3369a6a2",
+  "source_changes": [
+    "os3k/os3k.lds: discard new non-allocating metadata"
+  ],
+  "before_tools": {
+    "gcc": "17910554d363d50c201930127d8a6d3f08859caa5757ab68480becb33c0843ee",
+    "as": "3e6e541dbbf48f6af4620346f2cb50e8b2529dc4f668c2d2b580ae5a9cc00f2a",
+    "ld": "785792f4b1bd7c5cc95ba6c3dfc85484d0d46e62db4248bfa826034a22dbd875",
+    "objcopy": "615fd7e30252be7191707192804c391d8bf3be72e6528bb3a66a49e819b1008b"
+  },
+  "after_tools": {
+    "gcc": "74f891263aee9e904bbd1c932ef24e3a67309f0fa0674759e2fabc9b328e8369",
+    "as": "867a54aaa1410225c8e9a2263be07b8f3ddbc4f7c715a25ad63141706f13d23f",
+    "ld": "b7caa9a83798e15c049bb66d4f1aff7e22080615ac8fa6ed880d780147387cec",
+    "objcopy": "615fd7e30252be7191707192804c391d8bf3be72e6528bb3a66a49e819b1008b"
+  },
+  "patch_sha256": {
+    "binutils-2.40-gas-metadata.patch": "441944f985dbda1391117ada9de9f59665f28e7272c622e2d11721384c63f66c",
+    "gcc-12.2.0-gas-metadata.patch": "bb7d4f12336f8268140402a42d895c2d6f58f328bbc350081a6a5bbbf33d68aa"
+  },
+  "validation": {
+    "neo_deterministic_assertions": 127,
+    "native_passed": 34,
+    "native_optional_math_skipped": 1,
+    "matching_cycle_bounds": 29112,
+    "padding_before": 114,
+    "padding_after": 0,
+    "identical_allocated_applet_font_objects": 772,
+    "identical_allocated_libgcc_members": 107,
+    "final_linker_images_byte_identical_to_neo_inputs": 28
+  },
+  "images": [
+    {
+      "image": "applets/BibleWise/build/KJV/BibleWise.elf",
+      "before_rom": 1306528,
+      "rom": 1306520,
+      "rom_delta": -8,
+      "before_ram": 360,
+      "ram": 360,
+      "ram_delta": 0,
+      "sha256": "f17ae6f24859ce775bcd44928471c6af6b87e8c6793f9b8b4d8f0309d678c9d7"
+    },
+    {
+      "image": "applets/DebugTool/build/DebugTool.elf",
+      "before_rom": 6984,
+      "rom": 6984,
+      "rom_delta": 0,
+      "before_ram": 468,
+      "ram": 468,
+      "ram_delta": 0,
+      "sha256": "dad687b6a277d1ba9481865f1bae0efd31941fb439f6576b91f44aa2de133e12"
+    },
+    {
+      "image": "applets/FileManager/build/FileManager.elf",
+      "before_rom": 4600,
+      "rom": 4600,
+      "rom_delta": 0,
+      "before_ram": 632,
+      "ram": 632,
+      "ram_delta": 0,
+      "sha256": "ba18fb2ec24edfa58c4554b9e6720a317c69f5cff1ff99239a39ce8b9bfcbdd7"
+    },
+    {
+      "image": "applets/HelloWorld/build/HelloWorld.elf",
+      "before_rom": 1384,
+      "rom": 1384,
+      "rom_delta": 0,
+      "before_ram": 72,
+      "ram": 72,
+      "ram_delta": 0,
+      "sha256": "f02ec3494009ecd2df2c1cceb0f160c16a3c4848ebfe9978644a01484e168b19"
+    },
+    {
+      "image": "applets/MicroPython/build/basic/MicroPython.elf",
+      "before_rom": 159224,
+      "rom": 159196,
+      "rom_delta": -28,
+      "before_ram": 26052,
+      "ram": 26052,
+      "ram_delta": 0,
+      "sha256": "d1177fbde55629d96110ddf8096685dda20228e48d2c16c6e045764cd79e42ac"
+    },
+    {
+      "image": "applets/MicroPython/build/core/MicroPython.elf",
+      "before_rom": 156376,
+      "rom": 156360,
+      "rom_delta": -16,
+      "before_ram": 25984,
+      "ram": 25984,
+      "ram_delta": 0,
+      "sha256": "6403b41a12cd435eea278a8c9e825c4e98c0033313678d33f34f54672c083161"
+    },
+    {
+      "image": "applets/MicroPython/build/extra/MicroPython.elf",
+      "before_rom": 212560,
+      "rom": 212528,
+      "rom_delta": -32,
+      "before_ram": 79672,
+      "ram": 79672,
+      "ram_delta": 0,
+      "sha256": "4cc5e1c924b97dc198fa3570bfe529023e713f7a569c700cc4e1b7ee3495e71a"
+    },
+    {
+      "image": "applets/MicroPython/build/minimal/MicroPython.elf",
+      "before_rom": 112636,
+      "rom": 112584,
+      "rom_delta": -52,
+      "before_ram": 22864,
+      "ram": 22864,
+      "ram_delta": 0,
+      "sha256": "2d4cce5dd2136426ae8f603efcbdda6ae9107d2b2d50320a3b79a6f77b283d60"
+    },
+    {
+      "image": "applets/UCBLogo/build/UCBLogo.elf",
+      "before_rom": 68764,
+      "rom": 68764,
+      "rom_delta": 0,
+      "before_ram": 79040,
+      "ram": 79040,
+      "ram_delta": 0,
+      "sha256": "d6578d9509c945bc497ff171667e9949da2eea626959f02dac2298f64b5eb853"
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Large/BetaWiseBook-Large.elf",
+      "before_rom": 38734,
+      "rom": 38734,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "6a0f97d3652e6335b39f295f467dc0a72c8d3a8697e7a1fd2de7dcc555a95eb1"
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Medium/BetaWiseBook-Medium.elf",
+      "before_rom": 21786,
+      "rom": 21786,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "48e7b72d85b0982064176ed17e4a3ef08ee6f366c3c1b8bb0cd21ee3170a3088"
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Small/BetaWiseBook-Small.elf",
+      "before_rom": 19876,
+      "rom": 19876,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "bf1aea23f834465c02a676ef1c0d0703de1eda0c2cfcdd3014ccbef40cf74949"
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Tiny/BetaWiseBook-Tiny.elf",
+      "before_rom": 17784,
+      "rom": 17784,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "97d3847501c99f6479489d26cfb524cf0ff29b73555a85de1d929ad42786a26d"
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Large/BetaWiseMono-Large.elf",
+      "before_rom": 43690,
+      "rom": 43690,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "e5b1c631a7f0a9ff57cf8c40adf49af311b7225f55d45786aeecd360ab449208"
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Medium/BetaWiseMono-Medium.elf",
+      "before_rom": 24780,
+      "rom": 24780,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "dc5c6b0ae1822809f869841b7662a600106a4eaab13b3032d69f715b0f47840a"
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Small/BetaWiseMono-Small.elf",
+      "before_rom": 17744,
+      "rom": 17744,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "511c826b68091ba01cd0e0f9df6938c06acbf0e975ddf97e91999c2e331fc094"
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Tiny/BetaWiseMono-Tiny.elf",
+      "before_rom": 16032,
+      "rom": 16032,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "ba9759bcbdef4f8d953f42975090ad4bb35361f367cfedf82ed965b2e81aff04"
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Large/BetaWiseSans-Large.elf",
+      "before_rom": 38432,
+      "rom": 38432,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "6f99b31a21accdae2b5180992d07ea516cc19243f527f8b3f197f666c333ed88"
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Medium/BetaWiseSans-Medium.elf",
+      "before_rom": 22584,
+      "rom": 22584,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "f0c4c759d1bd1f34e2b3d54864721020f260a966195c999d4751eb6e93632e48"
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Small/BetaWiseSans-Small.elf",
+      "before_rom": 19292,
+      "rom": 19292,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "e96a7070aacaca91048361e407c1816e232e443bfb1eb4064ec57546327abf1d"
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Tiny/BetaWiseSans-Tiny.elf",
+      "before_rom": 17130,
+      "rom": 17130,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "9ac2cfa2d2594a4c5a833421bb18096a699d7f7ed73cb1e956a5bc53a6aa8262"
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Large/BetaWiseSerif-Large.elf",
+      "before_rom": 36188,
+      "rom": 36188,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "0d1f05d696869043cbc5ee42a31e176b8f526080092d0d573d96480a79df9e9e"
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Medium/BetaWiseSerif-Medium.elf",
+      "before_rom": 21296,
+      "rom": 21296,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "8fbb85abeb17649c457319178fd9a8007c02f95846f413a8c6e6ed0952770ada"
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Small/BetaWiseSerif-Small.elf",
+      "before_rom": 18556,
+      "rom": 18556,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "a8cae31f525c65a0d902f008b65e297b4532fe3ed571fd82b3b59e0a6f313391"
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Tiny/BetaWiseSerif-Tiny.elf",
+      "before_rom": 16552,
+      "rom": 16552,
+      "rom_delta": 0,
+      "before_ram": 80,
+      "ram": 80,
+      "ram_delta": 0,
+      "sha256": "641aa5aee76e55ad9a7cb756c920e090e8c3136419f0857483f70cf3370b2b36"
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Medium/BetaWiseTerminal-Medium.elf",
+      "before_rom": 1826,
+      "rom": 1826,
+      "rom_delta": 0,
+      "before_ram": 16,
+      "ram": 16,
+      "ram_delta": 0,
+      "sha256": "77588b63799c50efc6fff4e94e7db61f8d82040ea807dfa20c155544991abd82"
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Small/BetaWiseTerminal-Small.elf",
+      "before_rom": 1568,
+      "rom": 1568,
+      "rom_delta": 0,
+      "before_ram": 16,
+      "ram": 16,
+      "ram_delta": 0,
+      "sha256": "dabaf650fc259e79790feb647d54fdb60790fa5a7ecd79a7b8ca13d8b009a551"
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Tiny/BetaWiseTerminal-Tiny.elf",
+      "before_rom": 1312,
+      "rom": 1312,
+      "rom_delta": 0,
+      "before_ram": 16,
+      "ram": 16,
+      "ram_delta": 0,
+      "sha256": "984b267df6798865c36f482873965a720788d3bb53b5e3b14b188cc0d6437554"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Deterministic native-link tests. Python is an oracle, never a build adapter."""
 import argparse
+import json
+import os
 from io import BytesIO
 from pathlib import Path
 import struct
@@ -45,8 +47,8 @@ HEADER = MARKER_MACRO + HEADER
 PREFIX = ''
 
 
-def run(args, success=True):
-    p = subprocess.run([str(a) for a in args], capture_output=True, timeout=120)
+def run(args, success=True, env=None):
+    p = subprocess.run([str(a) for a in args], capture_output=True, timeout=120, env=env)
     if success and p.returncode:
         raise AssertionError(f'{args}\n{p.stderr.decode()}')
     return p
@@ -77,17 +79,18 @@ class NativeLink(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.out = Path(self.temp.name)
 
-    def link(self, text, *, native=True, relax=False, extra=(), success=True, script=None):
+    def link(self, text, *, native=True, relax=False, extra=(), success=True, script=None, gas=False, verify=False):
         source = self.out / 'test.s'
         source.write_text(HEADER + text)
         obj, output = self.out / 'test.o', self.out / 'test.elf'
-        run([PREFIX+'as', '-m68000', source, '-o', obj])
+        run([PREFIX+'as', '-m68000', *(['--os3k-metadata'] if gas else []), source, '-o', obj])
         options = ['--os3k'] if native else []
         if relax:
             options += ['--os3k-relax-rom']
         result = run([PREFIX + 'ld', *options, '--gc-sections', '--emit-relocs',
                       '-static', '-T', script or SDK / 'os3k/os3k.lds', obj, *extra,
-                      '-o', output], success=success)
+                      '-o', output], success=success,
+                     env={**os.environ,'OS3K_VERIFY_FAST':'1'} if verify else None)
         return output, result
 
     def test_table_and_flat_image(self):
@@ -321,7 +324,7 @@ int live(void) {
         code+='.section .rodata.target,"a"\n.globl target\ntarget: .long 17\n.data\nrefs:.long work,target,bulk\n'
         plain,_=self.link(code,extra=('--os3k-no-place',))
         old=elf(plain);old_size=symbols(old)['__os3k_rom_size']
-        output,report=self.link(code,extra=('--os3k-report',))
+        output,report=self.link(code,extra=('--os3k-report',),verify=True)
         image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom');data=rom.data()
         self.assertLess(v['__os3k_rom_size'],old_size)
         start=v['work']-rom['sh_addr']
@@ -329,6 +332,20 @@ int live(void) {
         self.assertEqual(v['work']+2+int.from_bytes(data[start+2:start+4],'big',signed=True),v['target'])
         self.assertEqual(fixups(output),[0,4,8])
         self.assertIn('improving candidates',report.stderr.decode())
+
+    def test_indexed_mapper_matches_reference_boundaries(self):
+        # Query starts, interiors and ends of several shrinking groups. The
+        # retained slow oracle checks every lookup, map and proposal score.
+        for ram_gap,rom_gap in [(0,0),(32766,126),(32768,40000),(40000,80000)]:
+            with self.subTest(ram_gap=ram_gap,rom_gap=rom_gap):
+                code='.text\n.globl Os3kEntry\nOs3kEntry:\n'
+                for n,target in enumerate(['ram','nearrom','farrom']):
+                    code+=f'site{n}:lea 0(%pc),%a{n}\nos3k_ref {target},%a{n}\n'
+                code+='os3k_br bne.w,site1\nrts\nnearrom:.long 17\n'
+                code+=f'.space {rom_gap}\nfarrom:.long 23\n.data\n.space {ram_gap}\nram:.long 0\n'
+                code+=''.join(f'.long site{n}+{offset}\n' for n in range(3) for offset in range(0,11,2))
+                output,_=self.link(code,verify=True)
+                self.assertEqual(len(fixups(output)),18)
 
     def test_broader_effective_address_payloads(self):
         cases=[(1,'move.l (%a2),%a2'),(1,'move.l (%a2),16(%a3)'),
@@ -455,6 +472,109 @@ int live(void) {
         output,_=self.link('.text\n.globl Os3kEntry\nOs3kEntry:os3k_br bra.w,after\nafter:rts\n')
         image=elf(output);v=symbols(image)
         self.assertEqual(v['after']-v['Os3kEntry'],0)
+
+    def test_runtime_edges_release_and_report(self):
+        code = r""".text
+.globl Os3kEntry
+Os3kEntry:
+lea 0(%pc),%a0
+os3k_ref ram,%a0
+branch:os3k_br bne.w,target
+continuation:
+.reloc .+2,R_68K_PC16,target
+lea target(%pc),%a1
+target:rts
+.pushsection .os3k.runtime
+.long Os3kEntry
+.popsection
+.data
+ram:.long 0
+"""
+        report=self.out/'sites.json'
+        output,_=self.link(code,extra=('--os3k-no-place','--os3k-report-sites='+str(report)))
+        compact=output.read_bytes();image=elf(output);v=symbols(image)
+        compact_size=image.get_section_by_name('.rom')['sh_size']
+        data=json.loads(report.read_text());sites=data['sites']
+        self.assertTrue(sites)
+        self.assertTrue(all(s['runtime'] and not s['opaque'] for s in sites))
+        self.assertTrue(all(s['padding']==0 for s in sites))
+        rom=image.get_section_by_name('.rom');at=v['Os3kEntry']-rom['sh_addr']
+        # A5 load, short BNE, then relocated continuation LEA.
+        self.assertEqual(rom.data()[v['branch']-rom['sh_addr']:v['branch']-rom['sh_addr']+2],b'\x66\x04')
+        self.assertEqual(rom.data()[v['continuation']-rom['sh_addr']:v['continuation']-rom['sh_addr']+4],b'\x43\xfa\x00\x02')
+        plain,_=self.link(code,extra=('--os3k-no-place',))
+        self.assertEqual(compact,plain.read_bytes())
+        old,_=self.link(code,extra=('--os3k-no-place','--os3k-no-runtime-relax',
+                                   '--os3k-report-sites='+str(report)))
+        self.assertGreater(elf(old).get_section_by_name('.rom')['sh_size'],compact_size)
+        sites=json.loads(report.read_text())['sites']
+        self.assertTrue(all(s['opaque'] for s in sites))
+        self.assertGreater(sum(s['padding'] for s in sites),0)
+
+    def test_gas_tracks_opaque_assembly(self):
+        code = r""".text
+.globl Os3kEntry
+Os3kEntry:
+lea 0(%pc),%a0
+os3k_ref ram,%a0
+branch:bne.w target
+continuation:lea target(%pc),%a1
+loop:dbra %d0,loop
+target:rts
+.pushsection .os3k.opaque
+.long Os3kEntry
+.popsection
+.data
+ram:.long 0
+"""
+        report=self.out/'gas.sites.json'
+        options=('--os3k-no-place','--os3k-report-sites='+str(report))
+        output,_=self.link(code,extra=options,gas=True)
+        image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom')
+        sites=json.loads(report.read_text())['sites']
+        self.assertTrue(all(s['runtime'] and not s['opaque'] for s in sites))
+        self.assertEqual(sum(s['padding'] for s in sites),0)
+        at=v['branch']-rom['sh_addr']
+        self.assertEqual(rom.data()[at:at+2],b'\x66\x08')
+        at=v['continuation']-rom['sh_addr']
+        self.assertEqual(rom.data()[at:at+4],b'\x43\xfa\x00\x06')
+        at=v['loop']-rom['sh_addr']
+        self.assertEqual(rom.data()[at:at+4],b'\x51\xc8\xff\xfe')
+        compact=rom['sh_size']
+        output,_=self.link(code,extra=options)
+        self.assertGreater(elf(output).get_section_by_name('.rom')['sh_size'],compact)
+        for unknown in ['.word 0x4e71', 'lea 4(%pc),%a2',
+                        'move.l #(target-Os3kEntry),%d1',
+                        '.set delta,target-Os3kEntry\nmove.l #delta,%d1',
+                        'u0:nop\nu1:\n.if (u1-u0)>0\nnop\n.endif']:
+            with self.subTest(unknown=unknown):
+                self.link(code.replace('target:rts','target:'+unknown+'\nrts'),extra=options,gas=True)
+                self.assertTrue(all(s['opaque'] for s in json.loads(report.read_text())['sites']))
+        short,_=self.link(code.replace('branch:bne.w','branch:bne.s'),extra=options,gas=True)
+        image=elf(short);v=symbols(image);rom=image.get_section_by_name('.rom')
+        self.assertTrue(all(not s['opaque'] for s in json.loads(report.read_text())['sites']))
+        at=v['branch']-rom['sh_addr']
+        self.assertEqual(rom.data()[at:at+2],b'\x66\x08')
+        biased=code.replace('branch:bne.w target',
+                            'branch:bne.s continuation\nlea 0(%pc),%a0\nos3k_ref ram,%a0')
+        output,_=self.link(biased,extra=options,gas=True)
+        image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom')
+        at=v['branch']-rom['sh_addr']
+        self.assertEqual(rom.data()[at:at+2],b'\x66\x02')
+        cross=code.replace('branch:bne.w','branch:bne.s')
+        cross=cross.replace('target:rts','.section .text.target,"ax"\ntarget:rts')
+        output,_=self.link(cross,extra=options,gas=True)
+        image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom')
+        at=v['branch']-rom['sh_addr']
+        self.assertEqual(int.from_bytes(rom.data()[at+1:at+2],'big',signed=True),
+                         v['target']-v['branch']-2)
+        self.assertTrue(all(not s['opaque'] for s in json.loads(report.read_text())['sites']))
+        unwind=code.replace('Os3kEntry:\n','Os3kEntry:\n.cfi_startproc\n')
+        unwind=unwind.replace('target:rts','target:rts\n.cfi_endproc')
+        self.link(unwind,extra=options,gas=True)
+        self.assertTrue(all(s['opaque'] for s in json.loads(report.read_text())['sites']))
+        self.link(code.replace('.os3k.opaque','.os3k.fixed'),extra=options,gas=True)
+        self.assertTrue(all(s['opaque'] for s in json.loads(report.read_text())['sites']))
 
     def test_switch_index_survives_intervening_shrink(self):
         # GCC may hoist a symbolic callee address between an indexed table

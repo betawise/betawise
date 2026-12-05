@@ -1,0 +1,373 @@
+--- a/bfd/elf32-m68k-os3k-layout.h
++++ b/bfd/elf32-m68k-os3k-layout.h
+@@ -586,3 +586,128 @@
+   for (struct os3k_group *g = st->groups; g; g = g->next)
+     g->regional = enabled && g->region_defined;
+ }
++
++/* Runtime assembly opts in only after every local branch and PC-relative
++   return address has a relocation/edge contract.  Other opaque asm stays
++   fixed.  */
++unsigned int
++bfd_elf_m68k_os3k_runtime (struct bfd_link_info *info, bool enabled)
++{
++  struct os3k_address_state *st = elf_m68k_hash_table (info)->os3k_addresses;
++  struct os3k_code *c;
++  unsigned int count = 0;
++
++  if (!st)
++    return 0;
++  for (c = st->codes; c; c = c->next)
++    if (c->runtime)
++      {
++	c->opaque = !enabled;
++	count++;
++      }
++  return count;
++}
++
++/* Diagnostics only: consume the same final contracts used by the writer.
++   Address groups are not proof that every ordinary operand can be folded.  */
++static void
++os3k_json_string (FILE *file, const char *text)
++{
++  const unsigned char *p = (const unsigned char *) (text ? text : "");
++  fputc ('"', file);
++  for (; *p; p++)
++    if (*p == '"' || *p == '\\')
++      {
++	fputc ('\\', file);
++	fputc (*p, file);
++      }
++    else if (*p < 32 || *p >= 127)
++      fprintf (file, "\\u%04x", *p);
++    else
++      fputc (*p, file);
++  fputc ('"', file);
++}
++
++bool
++bfd_elf_m68k_os3k_report (struct bfd_link_info *info, FILE *file)
++{
++  static const char *forms[]
++      = { "full",     "pc16",	  "a5_16",	"branch8",
++	  "a5_zero",  "pc_split", "a5_split",	"pc_store",
++	  "region16", "drop",	  "region_zero" };
++  static const char *kinds[]
++      = { "address",  "load",	   "store", "call",  "tail",
++	  "read_alu", "write_alu", "push",  "branch" };
++  struct os3k_address_state *st = elf_m68k_hash_table (info)->os3k_addresses;
++  struct os3k_group *g;
++  unsigned int count = 0;
++
++  if (!st || !st->final)
++    return false;
++  fputs ("{\"version\":1,\"scope\":\"declared relaxation groups\",\"sites\":[",
++	 file);
++  for (g = st->groups; g; g = g->next)
++    {
++      bfd *object = g->code->object->abfd;
++      bfd_vma target = os3k_ref_value (info, st, &g->target);
++      bfd_vma start = g->code->section->output_section->vma
++		      + g->code->section->output_offset
++		      + os3k_map (st, g->code->section, g->start);
++      enum os3k_form form = os3k_group_form (info, st, g);
++      bfd_vma actual = os3k_group_size (g, form, target);
++      const char *reason = "short-form";
++
++      if (g->code->opaque)
++	reason = "opaque-fixed-footprint";
++      else if (g->wide)
++	reason = "pinned-after-regrowth";
++      else if (form == OS3K_FULL)
++	reason = g->kind == 8		? "local-branch-out-of-byte-range"
++		 : target >= 0x80000000 ? "ram-out-of-short-range"
++		 : g->regional		? "pc-and-known-base-out-of-range"
++					: "pc-out-of-short-range";
++      else if (form == OS3K_ROM_SPLIT || form == OS3K_RAM_SPLIT)
++	reason = "split-displacement";
++      else if (form == OS3K_ROM_STORE)
++	reason = "pc-destination-unavailable";
++      else if (g->kind == 0)
++	reason = "address-value-required-or-unfolded";
++      if (count++)
++	fputc (',', file);
++      fputs ("\n{\"object\":", file);
++      os3k_json_string (file, bfd_get_filename (object));
++      fputs (",\"archive\":", file);
++      os3k_json_string (file, object->my_archive
++				  ? bfd_get_filename (object->my_archive)
++				  : "");
++      fputs (",\"section\":", file);
++      os3k_json_string (file, g->code->section->name);
++      fputs (",\"target_name\":", file);
++      os3k_json_string (file, g->target.global
++				  ? g->target.global->root.root.string
++				  : g->target.section->name);
++      fputs (",\"target_section\":", file);
++      os3k_json_string (file, g->target.section->name);
++      fprintf (
++	  file,
++	  ",\"offset\":%llu,\"target_offset\":%llu,\"address\":%llu,\"target_address\":%llu",
++	  (unsigned long long) g->start, (unsigned long long) g->target.offset,
++	  (unsigned long long) start, (unsigned long long) target);
++      fputs (",\"kind\":", file);
++      os3k_json_string (file, kinds[g->kind]);
++      fputs (",\"form\":", file);
++      os3k_json_string (file, forms[form]);
++      fputs (",\"reason\":", file);
++      os3k_json_string (file, reason);
++      fprintf (
++	  file,
++	  ",\"input_bytes\":%llu,\"bytes\":%llu,\"instruction_bytes\":%llu,\"padding\":%llu,\"opaque\":%s,\"runtime\":%s,\"pinned\":%s,\"cycles\":%u}",
++	  (unsigned long long) g->length, (unsigned long long) g->keep,
++	  (unsigned long long) actual, (unsigned long long) (g->keep - actual),
++	  g->code->opaque ? "true" : "false",
++	  g->code->runtime ? "true" : "false", g->wide ? "true" : "false",
++	  os3k_form_cost (g, form, target));
++    }
++  fputs ("\n]}\n", file);
++  return !ferror (file);
++}
+--- a/bfd/elf32-m68k-os3k.h
++++ b/bfd/elf32-m68k-os3k.h
+@@ -295,7 +295,7 @@
+   bfd_vma size;
+   bfd_byte *original, *current;
+   Elf_Internal_Rela *relocs, *old_relocs;
+-  bool opaque;
++  bool opaque, runtime;
+   struct os3k_group **ordered;
+   unsigned int group_count;
+ };
+@@ -666,7 +666,8 @@
+ 	      width = 20;
+ 	      refs = 4;
+ 	    }
+-	  else if (strcmp (s->name, ".os3k.opaque") == 0)
++	  else if (strcmp (s->name, ".os3k.opaque") == 0
++		   || strcmp (s->name, ".os3k.runtime") == 0)
+ 	    {
+ 	      width = 4;
+ 	      refs = 1;
+@@ -708,6 +709,7 @@
+ 	      if (width == 4)
+ 		{
+ 		  c->opaque = true;
++		  c->runtime = strcmp (s->name, ".os3k.runtime") == 0;
+ 		  continue;
+ 		}
+ 	      if (strcmp (s->name, ".os3k.regions") == 0)
+@@ -880,6 +882,8 @@
+     return OS3K_DROP;
+   if (g->kind == 8)
+     {
++      if (g->code->opaque)
++	return OS3K_FULL;
+       bfd_signed_vma d
+ 
+ 	  = (bfd_signed_vma) target - (bfd_signed_vma) (start + 2);
+--- a/bfd/elf32-m68k.h
++++ b/bfd/elf32-m68k.h
+@@ -37,3 +37,6 @@
+ 				     unsigned int, unsigned int);
+ 
+ extern void bfd_elf_m68k_os3k_regions (struct bfd_link_info *, bool);
++
++extern bool bfd_elf_m68k_os3k_report (struct bfd_link_info *, FILE *);
++extern unsigned int bfd_elf_m68k_os3k_runtime (struct bfd_link_info *, bool);
+--- a/ld/emultempl/m68kelf.em
++++ b/ld/emultempl/m68kelf.em
+@@ -58,6 +58,9 @@
+ static bool os3k_relax_rom;
+ static bool os3k_placement = true;
+ static bool os3k_report;
++static bool os3k_compose = true;
++static bool os3k_runtime_relax = true;
++static const char *os3k_site_report;
+ static bool os3k_size_placement = true;
+ static asection *os3k_table;
+ 
+@@ -230,22 +233,23 @@
+       = lang_output_section_find (".rom");
+   asection **original, **trial, **best;
+   bfd_vma best_size;
+-  unsigned int i, mode, accepted = 0, rejected = 0;
++  unsigned int i, mode, accepted = 0, rejected = 0, composed = 0, runtime = 0;
+ 
+   if (!output || !output->bfd_section)
+     return;
+   if (!bfd_elf_m68k_os3k_costs (&link_info, os3k_size_placement ? 2 : 1))
+     einfo (_ ("%F%P: invalid baseline OS3K PC-relative range\n"));
+   os3k_collect_nodes (output->children.head, false, output->bfd_section);
+-  if (os3k_node_count < 2)
+-    goto done;
++
+   original = xmalloc (os3k_node_count * sizeof (*original));
+   trial = xmalloc (os3k_node_count * sizeof (*trial));
+   best = xmalloc (os3k_node_count * sizeof (*best));
+   for (i = 0; i < os3k_node_count; i++)
+     original[i] = best[i] = os3k_nodes[i]->section;
+   best_size = output->bfd_section->size;
+-  for (mode = 1; mode <= (os3k_size_placement ? 6u : 3u); mode++)
++  for (mode = 1; os3k_placement && os3k_node_count > 1
++		 && mode <= (os3k_size_placement ? 6u : 3u);
++       mode++)
+     {
+       bool same = true;
+       bfd_elf_m68k_os3k_regions (&link_info, mode <= 3);
+@@ -275,14 +279,67 @@
+ 	rejected++;
+     }
+   os3k_apply_order (best);
++  /* The old placement winner is the speed baseline for both new stages.
++     This also bounds ordinary C references affected by runtime shrinking.  */
++  if (!bfd_elf_m68k_os3k_costs (&link_info, 1))
++    einfo (_ ("%F%P: cannot record OS3K refinement cycle bounds\n"));
++  if (os3k_runtime_relax && bfd_elf_m68k_os3k_runtime (&link_info, true))
++    {
++      os3k_apply_order (best);
++      if (bfd_elf_m68k_os3k_costs (&link_info, 0)
++	  && output->bfd_section->size < best_size)
++	{
++	  best_size = output->bfd_section->size;
++	  runtime = 1;
++	}
++      else
++	{
++	  bfd_elf_m68k_os3k_runtime (&link_info, false);
++	  os3k_apply_order (best);
++	  rejected++;
++	}
++    }
++  if (os3k_compose && os3k_placement && os3k_node_count > 1)
++    {
++      /* Refine the accepted layout, preserving every recorded site bound.  */
++      for (unsigned int round = 0; round < 2; round++)
++	{
++	  bool same = true;
++	  memcpy (trial, best, os3k_node_count * sizeof (*trial));
++	  if (!bfd_elf_m68k_os3k_order (&link_info, trial, os3k_node_count, 3))
++	    einfo (_ ("%F%P: cannot refine OS3K placement\n"));
++	  for (i = 0; i < os3k_node_count; i++)
++	    if (trial[i] != best[i])
++	      {
++		same = false;
++		break;
++	      }
++	  if (same)
++	    break;
++	  os3k_apply_order (trial);
++	  if (bfd_elf_m68k_os3k_costs (&link_info, 0)
++	      && output->bfd_section->size < best_size)
++	    {
++	      memcpy (best, trial, os3k_node_count * sizeof (*best));
++	      best_size = output->bfd_section->size;
++	      composed++;
++	    }
++	  else
++	    {
++	      rejected++;
++	      os3k_apply_order (best);
++	      break;
++	    }
++	}
++      os3k_apply_order (best);
++    }
+   free (original);
+   free (trial);
+   free (best);
+-done:
+   if (os3k_report)
+     einfo (
+-	_ ("%P: OS3K placement: %u sections, %u improving candidates, %u rejected\n"),
+-	os3k_node_count, accepted, rejected);
++	_ ("%P: OS3K placement: %u sections, %u improving candidates, %u rejected, %u composed, %u runtime\n"),
++	os3k_node_count, accepted, rejected, composed, runtime);
+   free (os3k_nodes);
+   os3k_nodes = NULL;
+   os3k_node_count = 0;
+@@ -299,11 +356,23 @@
+   if (os3k)
+     {
+       os3k_relax_layout ();
+-      if (os3k_placement)
+-	os3k_place_sections ();
++      os3k_place_sections ();
+     }
+   if (os3k && !bfd_elf_m68k_os3k_table (&link_info, os3k_table, true))
+     einfo (_ ("%F%P: cannot fill OS3K fixup table: %E\n"));
++  if (os3k_site_report)
++    {
++      FILE *report = fopen (os3k_site_report, "w");
++
++      if (!report)
++	einfo (_ ("%F%P: cannot open OS3K site report: %E\n"));
++      bool ok = bfd_elf_m68k_os3k_report (&link_info, report);
++
++      if (fclose (report) != 0)
++	ok = false;
++      if (!ok)
++	einfo (_ ("%F%P: cannot write OS3K site report\n"));
++    }
+ 
+ #ifdef SUPPORT_EMBEDDED_RELOCS
+   if (command_line.embedded_relocs && (!bfd_link_relocatable (&link_info)))
+@@ -370,6 +439,8 @@
+ elf_m68k_create_output_section_statements (void)
+ {
+   bfd_elf_m68k_set_target_options (&link_info, got_handling);
++  if (os3k_site_report && !os3k)
++    einfo (_ ("%F%P: --os3k-report-sites requires --os3k\n"));
+   if (os3k_relax_rom && !os3k)
+     einfo (_ ("%F%P: --os3k-relax-rom requires --os3k\n"));
+   if (os3k)
+@@ -388,6 +459,9 @@
+ #define OPTION_OS3K_REPORT 305
+ #define OPTION_OS3K_SIZE_PLACEMENT 306
+ #define OPTION_OS3K_SPEED_PLACEMENT 307
++#define OPTION_OS3K_NO_COMPOSE 308
++#define OPTION_OS3K_REPORT_SITES 309
++#define OPTION_OS3K_NO_RUNTIME_RELAX 310
+ '
+ 
+ PARSE_AND_LIST_LONGOPTS='
+@@ -396,6 +470,9 @@
+   { "os3k-relax-rom", no_argument, NULL, OPTION_OS3K_RELAX_ROM},
+   { "os3k-no-place", no_argument, NULL, OPTION_OS3K_NO_PLACE},
+   { "os3k-report", no_argument, NULL, OPTION_OS3K_REPORT},
++  { "os3k-no-runtime-relax", no_argument, NULL, OPTION_OS3K_NO_RUNTIME_RELAX},
++  { "os3k-no-compose", no_argument, NULL, OPTION_OS3K_NO_COMPOSE},
++  { "os3k-report-sites", required_argument, NULL, OPTION_OS3K_REPORT_SITES},
+   { "os3k-speed-placement", no_argument, NULL, OPTION_OS3K_SPEED_PLACEMENT},
+   { "os3k-size-placement", no_argument, NULL, OPTION_OS3K_SIZE_PLACEMENT},
+ '
+@@ -412,6 +489,12 @@
+   fprintf (file,
+ 	   _ ("  --os3k-report              Report native placement decisions\n"));
+   fprintf (file,
++	   _ ("  --os3k-no-runtime-relax    Preserve declared runtime assembly footprints\n"));
++  fprintf (file,
++	   _ ("  --os3k-no-compose          Disable cycle-guarded placement refinement\n"));
++  fprintf (file,
++	   _ ("  --os3k-report-sites=FILE    Write final declared-site JSON diagnostics\n"));
++  fprintf (file,
+ 	   _ ("  --os3k-relax-rom           Relax near ROM MOVEA loads to LEA\n"));
+   fprintf (file,
+ 	   _ ("  --got=<type>                Specify GOT handling scheme\n"));
+@@ -429,6 +512,15 @@
+       break;
+     case OPTION_OS3K_SIZE_PLACEMENT:
+       os3k_size_placement = true;
++      break;
++    case OPTION_OS3K_NO_RUNTIME_RELAX:
++      os3k_runtime_relax = false;
++      break;
++    case OPTION_OS3K_NO_COMPOSE:
++      os3k_compose = false;
++      break;
++    case OPTION_OS3K_REPORT_SITES:
++      os3k_site_report = optarg;
+       break;
+     case OPTION_OS3K_REPORT:
+       os3k_report = true;

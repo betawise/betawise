@@ -1,0 +1,421 @@
+--- a/bfd/elf32-m68k-os3k-layout.h
++++ b/bfd/elf32-m68k-os3k-layout.h
+@@ -59,7 +59,7 @@
+   st->final = false;
+   for (g = st->groups; g; g = g->next)
+     {
+-      g->keep = g->length;
++      os3k_set_keep (g, g->length);
+       g->wide = false;
+     }
+   for (c = st->codes; c; c = c->next)
+@@ -140,6 +140,7 @@
+   struct os3k_group *group;
+   int source, target, anchor;
+   unsigned int bits;
++  unsigned int sizes[OS3K_REGION0 + 1], costs[OS3K_REGION0 + 1];
+   bfd_vma source_offset, target_offset, target_fixed, anchor_offset,
+       anchor_fixed;
+ };
+@@ -224,8 +225,9 @@
+ }
+ 
+ static bool
+-os3k_layout_evaluate (struct os3k_layout_ref *refs, unsigned int count,
+-		      bfd_vma *positions, bfd_vma *bytes, bfd_vma *distance)
++os3k_layout_evaluate_reference (struct os3k_layout_ref *refs,
++				unsigned int count, bfd_vma *positions,
++				bfd_vma *bytes, bfd_vma *distance)
+ {
+   unsigned int i;
+   *bytes = 0;
+@@ -267,6 +269,125 @@
+   return true;
+ }
+ 
++struct os3k_layout_score
++{
++  struct os3k_layout_ref *refs, **active;
++  unsigned int count, active_count;
++  bfd_vma bytes, distance;
++  bool valid, verify;
++};
++
++/* Freeze the same model as the old scorer.  Constant terms and costs need
++   no re-evaluation for each proposed order.  Keep original refs for the
++   optional per-proposal equivalence oracle.  */
++static bool
++os3k_layout_prepare (struct os3k_layout_score *score,
++		     struct os3k_layout_ref *refs, unsigned int count,
++		     bfd_vma *positions, bool verify)
++{
++  score->refs = refs;
++  score->count = count;
++  score->verify = verify;
++  score->valid = true;
++  score->active = bfd_malloc (count * sizeof (*score->active));
++  if (count && !score->active)
++    return false;
++  for (unsigned int i = 0; i < count; i++)
++    {
++      struct os3k_layout_ref *r = &refs[i];
++      struct os3k_group *g = r->group;
++
++      if (g)
++	for (unsigned int f = 0; f <= OS3K_REGION0; f++)
++	  {
++	    r->sizes[f] = g->code->opaque
++			      ? g->length
++			      : os3k_group_size (g, (enum os3k_form) f,
++						 r->target_fixed);
++	    r->costs[f]
++		= os3k_form_cost (g, (enum os3k_form) f, r->target_fixed);
++	  }
++      if ((!g || !g->regional)
++	  && (r->source == r->target
++	      || (g && r->target < 0 && r->target_fixed >= 0x80000000)))
++	{
++	  bfd_vma bytes, distance;
++
++	  if (!os3k_layout_evaluate_reference (r, 1, positions, &bytes,
++					       &distance))
++	    score->valid = false;
++	  else
++	    {
++	      score->bytes += bytes;
++	      score->distance += distance;
++	    }
++	}
++      else
++	score->active[score->active_count++] = r;
++    }
++  return true;
++}
++
++static bool
++os3k_layout_evaluate_fast (struct os3k_layout_score *score, bfd_vma *positions,
++			   bfd_vma *bytes, bfd_vma *distance)
++{
++  *bytes = score->bytes;
++  *distance = score->distance;
++  if (!score->valid)
++    return false;
++  for (unsigned int i = 0; i < score->active_count; i++)
++    {
++      struct os3k_layout_ref *r = score->active[i];
++      struct os3k_group *g = r->group;
++      bfd_vma source = r->source >= 0 ? positions[r->source] + r->source_offset
++				      : r->source_offset;
++      bfd_vma target = r->target >= 0 ? positions[r->target] + r->target_offset
++
++				      : r->target_fixed;
++      if (!g)
++	{
++	  bfd_signed_vma d = (bfd_signed_vma) target - (bfd_signed_vma) source;
++
++	  if (d < (r->bits == 8 ? -128 : -32768)
++	      || d > (r->bits == 8 ? 127 : 32767))
++	    return false;
++	  continue;
++	}
++      if (g->regional)
++	g->region_value = r->anchor >= 0
++			      ? positions[r->anchor] + r->anchor_offset
++			      : r->anchor_fixed;
++      enum os3k_form form = os3k_choose_form (g, target, source);
++
++      if (r->costs[form] > g->baseline_cost)
++	return false;
++      *bytes += r->sizes[form];
++      if (target < 0x80000000)
++	*distance += target > source ? target - source : source - target;
++    }
++  return true;
++}
++
++static bool
++os3k_layout_evaluate (struct os3k_layout_score *score, bfd_vma *positions,
++		      bfd_vma *bytes, bfd_vma *distance)
++{
++  bool valid = os3k_layout_evaluate_fast (score, positions, bytes, distance);
++
++  if (score->verify)
++    {
++      bfd_vma old_bytes, old_distance;
++      bool old = os3k_layout_evaluate_reference (
++
++	  score->refs, score->count, positions, &old_bytes, &old_distance);
++      if (valid != old
++	  || (valid && (*bytes != old_bytes || *distance != old_distance)))
++	abort ();
++    }
++  return valid;
++}
++
+ bool
+ bfd_elf_m68k_os3k_order (struct bfd_link_info *info, asection **sections,
+ 			 unsigned int n, unsigned int mode)
+@@ -281,6 +402,7 @@
+   unsigned int *order, *trial, *parent;
+   bfd_vma *positions, *sizes;
+   int *next, *prev, *head, *tail;
++  struct os3k_layout_score score = { 0 };
+ 
+   if (!st || !st->groups || n < 2)
+     return true;
+@@ -515,9 +637,15 @@
+ 	  = sections[0]->output_section->vma + sections[0]->output_offset;
+       bfd_vma current_bytes, current_distance;
+       os3k_layout_positions (sections, n, order, first, positions);
+-      if (!os3k_layout_evaluate (refs, count, positions, &current_bytes,
++      if (!os3k_layout_prepare (&score, refs, count, positions,
++				st->verify_fast))
++	return false;
++      if (!os3k_layout_evaluate (&score, positions, &current_bytes,
+ 				 &current_distance))
+ 	goto unchanged;
++      /* Union-find scratch is unused in this mode; use it as inverse order.  */
++      for (i = 0; i < n; i++)
++	parent[order[i]] = i;
+       /* Propose small section moves toward their strongest reference partner.
+ 	 Each move obeys the selected per-site cost bounds.  */
+       for (j = 0; j < 3; j++)
+@@ -534,12 +662,21 @@
+ 
+ 		if (sections[moving]->size > 16000)
+ 		  continue;
+-		for (k = 0; k < n; k++)
++		a = parent[moving];
++		b = parent[anchor];
++		if (st->verify_fast)
+ 		  {
+-		    if (order[k] == moving)
+-		      a = k;
+-		    if (order[k] == anchor)
+-		      b = k;
++		    unsigned int old_a = 0, old_b = 0;
++
++		    for (k = 0; k < n; k++)
++		      {
++			if (order[k] == moving)
++			  old_a = k;
++			if (order[k] == anchor)
++			  old_b = k;
++		      }
++		    if (a != old_a || b != old_b)
++		      abort ();
+ 		  }
+ 		if (a == b || ((which & 2) ? a + 1 == b : a == b + 1))
+ 		  continue;
+@@ -553,8 +690,7 @@
+ 			trial[out++] = moving;
+ 		    }
+ 		os3k_layout_positions (sections, n, trial, first, positions);
+-		if (os3k_layout_evaluate (refs, count, positions, &bytes,
+-					  &distance)
++		if (os3k_layout_evaluate (&score, positions, &bytes, &distance)
+ 		    && (bytes < current_bytes
+ 			|| (bytes == current_bytes
+ 			    && distance < current_distance)))
+@@ -562,6 +698,8 @@
+ 		    memcpy (order, trial, n * sizeof (*order));
+ 		    current_bytes = bytes;
+ 		    current_distance = distance;
++		    for (k = 0; k < n; k++)
++		      parent[order[k]] = k;
+ 		  }
+ 	      }
+ 	  }
+@@ -570,6 +708,7 @@
+     result[i] = sections[order[i]];
+   memcpy (sections, result, n * sizeof (*sections));
+ unchanged:
++  free (score.active);
+   free (refs);
+   free (edges);
+   free (result);
+--- a/bfd/elf32-m68k-os3k.h
++++ b/bfd/elf32-m68k-os3k.h
+@@ -277,6 +277,7 @@
+   unsigned int base;
+   struct os3k_ref anchor;
+   bfd_vma region_value;
++  unsigned int map_index;
+ };
+ 
+ struct os3k_edge
+@@ -299,6 +300,7 @@
+   bfd_byte *gas_coverage;
+   struct os3k_group **ordered;
+   unsigned int group_count;
++  bfd_vma *cuts;
+ };
+ 
+ struct os3k_object
+@@ -332,40 +334,101 @@
+   struct os3k_edge *edges;
+   struct os3k_global *globals;
+   struct os3k_region *regions;
+-  bool final;
++  bool final, verify_fast;
++  struct os3k_code **code_index;
++  unsigned int code_index_count;
+ };
+ 
++/* Section ids are immutable and unique within this invocation.  No BFD
++   section userdata is borrowed from another subsystem.  */
+ static struct os3k_code *
+ os3k_code_for (struct os3k_address_state *st, asection *section)
+ {
+-  struct os3k_code *c;
+-
+-  for (c = st->codes; c; c = c->next)
+-    if (c->section == section)
+-      return c;
+-  return NULL;
++  struct os3k_code *c = section->id < st->code_index_count
++
++			    ? st->code_index[section->id]
++			    : NULL;
++  if (c && c->section != section)
++    c = NULL;
++  if (st->verify_fast)
++    {
++      struct os3k_code *old;
++
++      for (old = st->codes; old && old->section != section; old = old->next)
++	{
++	}
++      if (c != old)
++	abort ();
++    }
++  return c;
++}
++
++/* Maintain exact prefix cuts after each individual mutation, including
++   regrowth and reset.  A Fenwick tree preserves the old pass's live query
++   semantics instead of caching a potentially stale whole-round prefix.  */
++static void
++os3k_set_keep (struct os3k_group *g, bfd_vma keep)
++{
++  struct os3k_code *c = g->code;
++  bfd_signed_vma delta = (bfd_signed_vma) g->keep - (bfd_signed_vma) keep;
++
++  for (unsigned int i = g->map_index; i && i <= c->group_count; i += i & -i)
++    c->cuts[i] += delta;
++  g->keep = keep;
+ }
+ 
+ static bfd_vma
+ os3k_map (struct os3k_address_state *st, asection *section, bfd_vma offset)
+ {
+   struct os3k_code *c = os3k_code_for (st, section);
+-  struct os3k_group *g;
+-  unsigned int i;
+   bfd_vma cut = 0;
++  unsigned int lo = 0, hi;
+ 
+   if (!c || !c->original || c->opaque)
+     return offset;
+-  for (i = 0; i < c->group_count; i++)
+-    if ((g = c->ordered[i]) && offset > g->start)
+-      {
+-	bfd_vma part = offset - g->start;
+-
+-	if (part > g->length)
+-	  part = g->length;
+-	if (part > g->keep)
+-	  cut += part - g->keep;
+-      }
++  hi = c->group_count;
++  while (lo < hi)
++    {
++      unsigned int mid = lo + (hi - lo) / 2;
++
++      if (c->ordered[mid]->start < offset)
++	lo = mid + 1;
++      else
++	hi = mid;
++    }
++  if (lo)
++    {
++      struct os3k_group *g = c->ordered[lo - 1];
++      bfd_vma part = offset - g->start;
++
++      for (unsigned int i = lo - 1; i; i -= i & -i)
++	cut += c->cuts[i];
++      if (part > g->length)
++	part = g->length;
++      if (part > g->keep)
++	cut += part - g->keep;
++    }
++  if (st->verify_fast)
++    {
++      bfd_vma old = 0;
++
++      for (unsigned int i = 0; i < c->group_count; i++)
++	{
++	  struct os3k_group *g = c->ordered[i];
++
++	  if (offset > g->start)
++	    {
++	      bfd_vma part = offset - g->start;
++
++	      if (part > g->length)
++		part = g->length;
++	      if (part > g->keep)
++		old += part - g->keep;
++	    }
++	}
++      if (cut != old)
++	abort ();
++    }
+   return offset - cut;
+ }
+ 
+@@ -540,6 +603,16 @@
+ 	  st->globals = g;
+ 	}
+     }
++  for (struct os3k_code *c = st->codes; c; c = c->next)
++    if (c->section->id >= st->code_index_count)
++      st->code_index_count = c->section->id + 1;
++  st->code_index = bfd_zalloc (
++      info->output_bfd, st->code_index_count * sizeof (*st->code_index));
++  if (st->code_index_count && !st->code_index)
++    return false;
++  for (struct os3k_code *c = st->codes; c; c = c->next)
++    st->code_index[c->section->id] = c;
++
+   return true;
+ }
+ 
+@@ -1119,6 +1192,11 @@
+ 	if (g->code == c)
+ 	  c->ordered[n++] = g;
+       qsort (c->ordered, n, sizeof (*c->ordered), os3k_group_order);
++      c->cuts = bfd_zalloc (c->object->abfd, (n + 1) * sizeof (*c->cuts));
++      if (!c->cuts)
++	return false;
++      for (unsigned int i = 0; i < n; i++)
++	c->ordered[i]->map_index = i + 1;
+       for (unsigned int i = 1; i < n; i++)
+ 	if (c->ordered[i - 1]->start + c->ordered[i - 1]->length
+ 	    > c->ordered[i]->start)
+@@ -1498,6 +1576,7 @@
+       st = bfd_zalloc (owner, sizeof (*st));
+       if (!st)
+ 	return false;
++      st->verify_fast = getenv ("OS3K_VERIFY_FAST") != NULL;
+       elf_m68k_hash_table (info)->os3k_addresses = st;
+       if (!os3k_snapshot (info, st) || !os3k_metadata (info, st)
+ 	  || !os3k_order_groups (st))
+@@ -1524,7 +1603,7 @@
+ 	}
+       if (keep != g->keep)
+ 	{
+-	  g->keep = keep;
++	  os3k_set_keep (g, keep);
+ 	  *changed = true;
+ 	}
+     }

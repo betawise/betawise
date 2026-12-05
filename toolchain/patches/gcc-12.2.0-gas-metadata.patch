@@ -1,0 +1,26 @@
+--- a/gcc/config/m68k/m68k.cc
++++ b/gcc/config/m68k/m68k.cc
+@@ -7283,7 +7283,10 @@
+       opaque = true;
+   if (opaque)
+     {
+-      fputs ("\t.pushsection .os3k.opaque\n\t.long ", file);
++      fputs (debug_info_level != DINFO_LEVEL_NONE
++		 ? "\t.pushsection .os3k.fixed\n\t.long "
++		 : "\t.pushsection .os3k.opaque\n\t.long ",
++	     file);
+       assemble_name (file, IDENTIFIER_POINTER (
+ 			       DECL_ASSEMBLER_NAME (current_function_decl)));
+       fputs ("\n\t.popsection\n", file);
+--- a/gcc/config/m68k/os3k.h
++++ b/gcc/config/m68k/os3k.h
+@@ -28,7 +28,8 @@
+ #undef M68K_HONOR_TARGET_STRICT_ALIGNMENT
+ #define M68K_HONOR_TARGET_STRICT_ALIGNMENT 0
+ #undef ASM_SPEC
+-#define ASM_SPEC "%(asm_cpu_spec) %(asm_pcrel_spec)"
++#define ASM_SPEC \
++  "%(asm_cpu_spec) %(asm_pcrel_spec) %{mos3k-relax:--os3k-metadata}"
+ #undef STARTFILE_SPEC
+ #define STARTFILE_SPEC ""
+ #undef ENDFILE_SPEC

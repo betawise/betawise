@@ -8,27 +8,33 @@
  	tm_defines="${tm_defines} MOTOROLA=1"
  	tmake_file="m68k/t-floatlib m68k/t-m68kbare m68k/t-m68kelf"
  	# Add multilibs for targets other than fido.
---- /dev/null
+--- a/gcc/config/m68k/os3k.h
 +++ b/gcc/config/m68k/os3k.h
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,45 @@
 +/* OS3K SDK defaults for the bare-metal m68k ELF toolchain.
-+   Keep the tested SDK calling convention without Linux headers or syscalls. */
++   Keep the tested SDK calling convention without Linux headers or syscalls.  */
 +#undef DRIVER_SELF_SPECS
 +#define DRIVER_SELF_SPECS \
-+ "%{!mcpu=*:%{!march=*:%{!m680*:-m68000}}}", \
-+ "%{!mhard-float:%{!m68881:-msoft-float}}", \
-+ "%{!mno-sep-data:-msep-data}", \
-+ "%{!mno-os3k-relax:%{!mno-sep-data:-mos3k-relax}}", \
-+ "%{!fno-short-enums:-fshort-enums}", \
-+ "%{!mstrict-align:-mno-strict-align}", \
-+ "%{!fstore-merging:-fno-store-merging}", \
-+ "%{!fno-omit-frame-pointer:-fomit-frame-pointer}", \
-+ "-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0"
++  "%{!mcpu=*:%{!march=*:%{!m680*:-m68000}}}", \
++  "%{!mhard-float:%{!m68881:-msoft-float}}", \
++  "%{!mno-sep-data:-msep-data}", \
++  "%{!mno-os3k-relax:%{!mno-sep-data:-mos3k-relax}}", \
++  "%{!fno-short-enums:-fshort-enums}", \
++  "%{!mstrict-align:-mno-strict-align}", \
++  "%{!fstore-merging:-fno-store-merging}", \
++  "%{!fno-omit-frame-pointer:-fomit-frame-pointer}", \
++  "-U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0"
 +
 +#undef TARGET_OS_CPP_BUILTINS
-+#define TARGET_OS_CPP_BUILTINS() do { builtin_define ("__OS3K__"); \
-+  builtin_define ("__embedded__"); \
-+  if (m68k_os3k_relax) builtin_define ("__OS3K_RELAX__"); } while (0)
++#define TARGET_OS_CPP_BUILTINS() \
++  do \
++    { \
++      builtin_define ("__OS3K__"); \
++      builtin_define ("__embedded__"); \
++      if (m68k_os3k_relax) \
++	builtin_define ("__OS3K_RELAX__"); \
++    } \
++  while (0)
 +#undef PREFERRED_STACK_BOUNDARY
 +#define PREFERRED_STACK_BOUNDARY 32
 +#undef STRICT_ALIGNMENT
@@ -41,7 +47,7 @@
 +#undef PTRDIFF_TYPE
 +#define PTRDIFF_TYPE "int"
 +#undef FUNCTION_VALUE
-+#define FUNCTION_VALUE(TYPE,FUNC) m68k_function_value (TYPE,FUNC)
++#define FUNCTION_VALUE(TYPE, FUNC) m68k_function_value (TYPE, FUNC)
 +#undef FUNCTION_VALUE_REGNO_P
 +#define FUNCTION_VALUE_REGNO_P(N) ((N) == D0_REG || (N) == A0_REG)
 +#undef ASM_SPEC
@@ -61,12 +67,6 @@
  	;;
  m68k*-*-netbsdelf*)
  	;;
---- /dev/null
-+++ b/libgcc/config/m68k/t-os3k
-@@ -0,0 +1,3 @@
-+# Build the SDK runtime with shrinkable C metadata and separate functions.
-+LIBGCC2_DEBUG_CFLAGS = -g0
-+HOST_LIBGCC2_CFLAGS += -Os -ffunction-sections -fdata-sections
 --- a/libgcc/config/m68k/lb1sf68.S
 +++ b/libgcc/config/m68k/lb1sf68.S
 @@ -97,7 +97,54 @@
@@ -75,53 +75,59 @@
   */
 -#ifndef __PIC__
 +#if defined (__OS3K_RELAX__)
-+        /* Legacy assembly has GAS-resolved local branches: keep its footprint.
-+           C runtime sources use the ordinary compiler relaxation contract. */
-+        .text
++	/* Legacy assembly has GAS-resolved local branches: keep its footprint.
++	   C runtime sources use the ordinary compiler relaxation contract.  */
++	.text
 +.Los3k_runtime_text:
-+        .pushsection .os3k.opaque
-+        .long .Los3k_runtime_text
-+        .popsection
-+        .macro PICLEA sym, reg
++	.pushsection .os3k.opaque
++	.long .Los3k_runtime_text
++	.popsection
++	.macro PICLEA sym, reg
 +.Los3k_addr\@:
-+        lea 0(pc), \reg
-+        adda.l #0, \reg
-+        .reloc .-4,R_68K_PC32,\sym+4
++	lea 0(pc), \reg
++	adda.l #0, \reg
++	.reloc .-4,R_68K_PC32,\sym+4
 +.Los3k_end\@:
-+        .pushsection .os3k.groups
-+        .long .Los3k_addr\@,.Los3k_end\@
-+        .long 0
-+        .popsection
-+        .endm
-+        .macro PICPEA sym, areg
-+        PICLEA \sym,\areg
-+        move.l \areg,-(sp)
-+        .endm
-+        .macro PICCALL addr
++	.pushsection .os3k.groups
++	.long .Los3k_addr\@,.Los3k_end\@
++	.long 0
++	.popsection
++	.endm
++	.macro PICPEA sym, areg
++	PICLEA \sym,\areg
++	move.l \areg,-(sp)
++	.endm
++	.macro PICCALL addr
 +.Los3k_call\@:
-+        lea 0(pc), a0
-+        adda.l #0, a0
-+        .reloc .-4,R_68K_PC32,\addr+4
-+        jsr (a0)
++	lea 0(pc), a0
++	adda.l #0, a0
++	.reloc .-4,R_68K_PC32,\addr+4
++	jsr (a0)
 +.Los3k_callend\@:
-+        .pushsection .os3k.groups
-+        .long .Los3k_call\@,.Los3k_callend\@
-+        .long 3
-+        .popsection
-+        .endm
-+        .macro PICJUMP addr
++	.pushsection .os3k.groups
++	.long .Los3k_call\@,.Los3k_callend\@
++	.long 3
++	.popsection
++	.endm
++	.macro PICJUMP addr
 +.Los3k_jump\@:
-+        lea 0(pc), a0
-+        adda.l #0, a0
-+        .reloc .-4,R_68K_PC32,\addr+4
-+        jmp (a0)
++	lea 0(pc), a0
++	adda.l #0, a0
++	.reloc .-4,R_68K_PC32,\addr+4
++	jmp (a0)
 +.Los3k_jumpend\@:
-+        .pushsection .os3k.groups
-+        .long .Los3k_jump\@,.Los3k_jumpend\@
-+        .long 4
-+        .popsection
-+        .endm
++	.pushsection .os3k.groups
++	.long .Los3k_jump\@,.Los3k_jumpend\@
++	.long 4
++	.popsection
++	.endm
 +#elif !defined (__PIC__)
  
  	/* Non PIC (absolute/relocatable) versions */
  
+--- a/libgcc/config/m68k/t-os3k
++++ b/libgcc/config/m68k/t-os3k
+@@ -0,0 +1,3 @@
++# Build the SDK runtime with shrinkable C metadata and separate functions.
++LIBGCC2_DEBUG_CFLAGS = -g0
++HOST_LIBGCC2_CFLAGS += -Os -ffunction-sections -fdata-sections

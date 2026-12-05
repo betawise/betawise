@@ -66,7 +66,7 @@ SECTIONS
     .forbidden.got : { *(.got .got.* .igot .igot.*) } > ram
 
     /DISCARD/ : {
-        *(.comment .note* .eh_frame* .os3k.relax .os3k.groups .os3k.regions .os3k.edges .os3k.opaque)
+        *(.comment .note* .eh_frame* .os3k.relax .os3k.groups .os3k.regions .os3k.edges .os3k.opaque .os3k.runtime .os3k.fixed .os3k.insns .os3k.gasedges)
     }
 }
 

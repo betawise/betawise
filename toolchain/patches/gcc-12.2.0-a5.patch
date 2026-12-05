@@ -1,13 +1,13 @@
 --- a/gcc/config/m68k/m68k.cc
 +++ b/gcc/config/m68k/m68k.cc
-@@ -915,14 +915,17 @@
+@@ -910,14 +910,17 @@
      {
        if (crtl->saves_all_registers)
  	return true;
 -      if (crtl->uses_pic_offset_table)
 +      /* Separate-data functions inherit a fixed GOT base and do not
-+         initialize or modify it merely by using GOT or pool references.
-+         Keep the special save-all case above independent of this rule.  */
++	 initialize or modify it merely by using GOT or pool references.
++	 Keep the special save-all case above independent of this rule.  */
 +      if (!TARGET_SEP_DATA && crtl->uses_pic_offset_table)
  	return true;
        /* Reload may introduce constant pool references into a function

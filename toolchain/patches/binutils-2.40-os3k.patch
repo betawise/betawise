@@ -1,25 +1,2058 @@
 --- a/bfd/Makefile.am
 +++ b/bfd/Makefile.am
-@@ -700,7 +700,7 @@
- 	cpu-aarch64.h cpu-arm.h cpu-h8300.h cpu-m68k.h cpu-riscv.h \
+@@ -701,6 +701,7 @@
  	ecoff-bfd.h ecoffswap.h \
  	elf32-arm.h elf32-avr.h elf32-bfin.h elf32-cr16.h elf32-csky.h \
--	elf32-dlx.h elf32-hppa.h elf32-m68hc1x.h elf32-m68k.h \
-+	elf32-dlx.h elf32-hppa.h elf32-m68hc1x.h elf32-m68k.h elf32-m68k-os3k.h elf32-m68k-os3k-layout.h \
+ 	elf32-dlx.h elf32-hppa.h elf32-m68hc1x.h elf32-m68k.h \
++	elf32-m68k-os3k.h elf32-m68k-os3k-layout.h \
  	elf32-metag.h elf32-nds32.h elf32-nios2.h elf32-ppc.h \
  	elf32-rx.h elf32-score.h elf32-sh-relocs.h elf32-spu.h \
  	elf32-tic6x.h elf32-tilegx.h elf32-tilepro.h elf32-v850.h \
 --- a/bfd/Makefile.in
 +++ b/bfd/Makefile.in
-@@ -1166,7 +1166,7 @@
- 	cpu-aarch64.h cpu-arm.h cpu-h8300.h cpu-m68k.h cpu-riscv.h \
+@@ -1167,6 +1167,7 @@
  	ecoff-bfd.h ecoffswap.h \
  	elf32-arm.h elf32-avr.h elf32-bfin.h elf32-cr16.h elf32-csky.h \
--	elf32-dlx.h elf32-hppa.h elf32-m68hc1x.h elf32-m68k.h \
-+	elf32-dlx.h elf32-hppa.h elf32-m68hc1x.h elf32-m68k.h elf32-m68k-os3k.h elf32-m68k-os3k-layout.h \
+ 	elf32-dlx.h elf32-hppa.h elf32-m68hc1x.h elf32-m68k.h \
++	elf32-m68k-os3k.h elf32-m68k-os3k-layout.h \
  	elf32-metag.h elf32-nds32.h elf32-nios2.h elf32-ppc.h \
  	elf32-rx.h elf32-score.h elf32-sh-relocs.h elf32-spu.h \
  	elf32-tic6x.h elf32-tilegx.h elf32-tilepro.h elf32-v850.h \
+--- a/bfd/elf32-m68k-os3k-layout.h
++++ b/bfd/elf32-m68k-os3k-layout.h
+@@ -0,0 +1,588 @@
++/* Native placement operates on already selected, GC-live input sections.  It
++   never changes archive resolution.  The optional speed policy preserves each
++   group's modeled execution cost; size-first placement only bounds ROM/ranges.
++ */
++static unsigned int
++os3k_form_cost (struct os3k_group *g, enum os3k_form form, bfd_vma target)
++{
++  unsigned int cost;
++
++  if (form == OS3K_DROP)
++    return 0;
++  if (form == OS3K_REGION16)
++    return 18;
++  if (form == OS3K_REGION0)
++    return 16;
++  if (g->kind == 8)
++    return form == OS3K_CALL8 ? 10 : 12;
++  if (g->kind == 0)
++    cost = form == OS3K_RAM_ZERO			    ? 4
++	   : form == OS3K_ROM16 || form == OS3K_RAM16	    ? 8
++	   : form == OS3K_ROM_SPLIT || target >= 0x80000000 ? 20
++							    : 24;
++  else if (os3k_call_group (g))
++    cost = (form == OS3K_CALL8 || form == OS3K_ROM16 || form == OS3K_RAM16)
++	       ? 18
++	   : form == OS3K_RAM_ZERO			      ? 16
++	   : form == OS3K_ROM_SPLIT || form == OS3K_RAM_SPLIT ? 26
++							      : 34;
++  else if (g->kind == 7)
++    cost = form == OS3K_RAM_ZERO			      ? 12
++	   : form == OS3K_ROM16 || form == OS3K_RAM16	      ? 16
++	   : form == OS3K_ROM_SPLIT || form == OS3K_RAM_SPLIT ? 24
++							      : 32;
++  else
++    /* Common payload timing cancels.  Address-mode deltas from (An) are
++       +4 for d16, +6 for brief index; prefixes add their own bytes.  */
++    cost = form == OS3K_RAM_ZERO			      ? 0
++	   : form == OS3K_ROM16 || form == OS3K_RAM16	      ? 4
++	   : form == OS3K_ROM_STORE			      ? 8
++	   : form == OS3K_ROM_SPLIT || form == OS3K_RAM_SPLIT ? 12
++	   : target >= 0x80000000 || !os3k_write_group (g)    ? 18
++							      : 24;
++  if (g->kind == 4)
++    cost -= 8; /* JMP/BRA versus JSR/BSR.  */
++  if (g->code->opaque && g->kind != 4)
++    cost += (g->length - os3k_group_size (g, form, target)) / 2 * 4;
++  return cost;
++}
++
++bool
++bfd_elf_m68k_os3k_reset (struct bfd_link_info *info)
++{
++  struct os3k_address_state *st = elf_m68k_hash_table (info)->os3k_addresses;
++  struct os3k_group *g;
++  struct os3k_code *c;
++
++  if (!st)
++    return false;
++  st->final = false;
++  for (g = st->groups; g; g = g->next)
++    {
++      g->keep = g->length;
++      g->wide = false;
++    }
++  for (c = st->codes; c; c = c->next)
++    if (c->relocs)
++      memcpy (c->relocs, c->old_relocs,
++	      c->section->reloc_count * sizeof (*c->relocs));
++  return os3k_rebuild (st);
++}
++
++bool
++bfd_elf_m68k_os3k_costs (struct bfd_link_info *info, int record)
++{
++  struct os3k_address_state *st = elf_m68k_hash_table (info)->os3k_addresses;
++  struct os3k_group *g;
++  struct os3k_code *c;
++
++  if (!st)
++    return false;
++  for (g = st->groups; g; g = g->next)
++    {
++      bfd_vma target = os3k_ref_value (info, st, &g->target);
++      unsigned int cost
++
++	  = os3k_form_cost (g, os3k_group_form (info, st, g), target);
++      if (record)
++	g->baseline_cost = record == 2 ? ~0u : cost;
++      else if (cost > g->baseline_cost)
++	return false;
++    }
++  /* Unmarked PC8/PC16 references remain ordinary relocations.  Layout may
++     not break their reach even when all marked groups became cheaper.  */
++  for (c = st->codes; c; c = c->next)
++    {
++      unsigned int i;
++
++      for (i = 0; i < c->section->reloc_count; i++)
++	{
++	  Elf_Internal_Rela *r = &c->old_relocs[i];
++	  unsigned int type = ELF32_R_TYPE (r->r_info);
++	  struct os3k_ref ref;
++	  bfd_signed_vma d;
++
++	  if (type != R_68K_PC8 && type != R_68K_PC16)
++	    continue;
++	  if (!os3k_bind (c->object, r, &ref))
++	    continue;
++	  d = (bfd_signed_vma) os3k_ref_value (info, st, &ref)
++	      - (bfd_signed_vma) (c->section->output_section->vma
++				  + c->section->output_offset
++				  + os3k_map (st, c->section, r->r_offset));
++	  if (d < (type == R_68K_PC8 ? -128 : -32768)
++	      || d > (type == R_68K_PC8 ? 127 : 32767))
++	    return false;
++	}
++    }
++  return true;
++}
++
++struct os3k_layout_edge
++{
++  unsigned int a, b, weight;
++};
++
++struct os3k_layout_ref
++{
++  struct os3k_group *group;
++  int source, target, anchor;
++  unsigned int bits;
++  bfd_vma source_offset, target_offset, target_fixed, anchor_offset,
++      anchor_fixed;
++};
++
++static int
++os3k_section_index (asection **sections, unsigned int n, asection *section)
++{
++  unsigned int i;
++
++  for (i = 0; i < n; i++)
++    if (sections[i] == section)
++      return i;
++  return -1;
++}
++
++static int
++os3k_edge_key (const void *a, const void *b)
++{
++  const struct os3k_layout_edge *x = a, *y = b;
++
++  if (x->a != y->a)
++    return x->a < y->a ? -1 : 1;
++  return x->b < y->b ? -1 : x->b > y->b;
++}
++
++static int
++os3k_edge_weight (const void *a, const void *b)
++{
++  const struct os3k_layout_edge *x = a, *y = b;
++
++  if (x->weight != y->weight)
++    return x->weight > y->weight ? -1 : 1;
++  return os3k_edge_key (a, b);
++}
++
++static unsigned int
++os3k_root (unsigned int *parent, unsigned int i)
++{
++  while (parent[i] != i)
++    {
++      parent[i] = parent[parent[i]];
++      i = parent[i];
++    }
++  return i;
++}
++
++static void
++os3k_reverse_chain (int *next, int *prev, int *head, int *tail,
++		    unsigned int root)
++{
++  int i = *head, p;
++
++  while (i >= 0)
++    {
++      p = next[i];
++      next[i] = prev[i];
++      prev[i] = p;
++      i = p;
++    }
++  i = *head;
++  *head = *tail;
++  *tail = i;
++  (void) root;
++}
++
++static bfd_vma
++os3k_layout_positions (asection **sections, unsigned int n,
++		       unsigned int *order, bfd_vma start, bfd_vma *positions)
++{
++  unsigned int i;
++
++  for (i = 0; i < n; i++)
++    {
++      unsigned int id = order[i];
++      bfd_vma align = ((bfd_vma) 1 << sections[id]->alignment_power) - 1;
++
++      start = (start + align) & ~align;
++      positions[id] = start;
++      start += sections[id]->size;
++    }
++  return start;
++}
++
++static bool
++os3k_layout_evaluate (struct os3k_layout_ref *refs, unsigned int count,
++		      bfd_vma *positions, bfd_vma *bytes, bfd_vma *distance)
++{
++  unsigned int i;
++  *bytes = 0;
++  *distance = 0;
++  for (i = 0; i < count; i++)
++    {
++      struct os3k_layout_ref *r = &refs[i];
++      struct os3k_group *g = r->group;
++      bfd_vma source = r->source >= 0 ? positions[r->source] + r->source_offset
++				      : r->source_offset;
++      bfd_vma target = r->target >= 0 ? positions[r->target] + r->target_offset
++				      : r->target_fixed;
++      enum os3k_form form;
++
++      if (!g)
++	{
++	  bfd_signed_vma d = (bfd_signed_vma) target - (bfd_signed_vma) source;
++
++	  if (d < (r->bits == 8 ? -128 : -32768)
++	      || d > (r->bits == 8 ? 127 : 32767))
++	    return false;
++	  continue;
++	}
++      if (g->regional)
++	g->region_value = r->anchor >= 0
++			      ? positions[r->anchor] + r->anchor_offset
++			      : r->anchor_fixed;
++      form = os3k_choose_form (g, target, source);
++      unsigned int cost = os3k_form_cost (g, form, target);
++      bfd_vma d = target > source ? target - source : source - target;
++
++      if (cost > g->baseline_cost)
++	return false;
++      *bytes
++	  += g->code->opaque ? g->length : os3k_group_size (g, form, target);
++      if (target < 0x80000000)
++	*distance += d;
++    }
++  return true;
++}
++
++bool
++bfd_elf_m68k_os3k_order (struct bfd_link_info *info, asection **sections,
++			 unsigned int n, unsigned int mode)
++{
++  struct os3k_address_state *st = elf_m68k_hash_table (info)->os3k_addresses;
++  struct os3k_group *g;
++  struct os3k_code *code;
++  unsigned int i, j, count = 0, ne = 0, cap = 0;
++  struct os3k_layout_ref *refs;
++  struct os3k_layout_edge *edges;
++  asection **result;
++  unsigned int *order, *trial, *parent;
++  bfd_vma *positions, *sizes;
++  int *next, *prev, *head, *tail;
++
++  if (!st || !st->groups || n < 2)
++    return true;
++  for (g = st->groups; g; g = g->next)
++    cap += g->regional ? 2 : 1;
++  for (code = st->codes; code; code = code->next)
++    cap += code->section->reloc_count;
++  refs = bfd_malloc (cap * sizeof (*refs));
++  edges = bfd_malloc (cap * sizeof (*edges));
++  result = bfd_malloc (n * sizeof (*result));
++  order = bfd_malloc (n * sizeof (*order));
++  trial = bfd_malloc (n * sizeof (*trial));
++  parent = bfd_malloc (n * sizeof (*parent));
++  positions = bfd_malloc (n * sizeof (*positions));
++  sizes = bfd_malloc (n * sizeof (*sizes));
++  next = bfd_malloc (n * sizeof (*next));
++  prev = bfd_malloc (n * sizeof (*prev));
++  head = bfd_malloc (n * sizeof (*head));
++  tail = bfd_malloc (n * sizeof (*tail));
++  if (!refs || !edges || !result || !order || !trial || !parent || !positions
++      || !sizes || !next || !prev || !head || !tail)
++    return false;
++  for (i = 0; i < n; i++)
++    {
++      order[i] = parent[i] = i;
++      next[i] = prev[i] = -1;
++      head[i] = tail[i] = i;
++      sizes[i] = sections[i]->size;
++    }
++  for (g = st->groups; g; g = g->next)
++    {
++      int a = os3k_section_index (sections, n, g->code->section), b = -1;
++      bfd_vma target = os3k_ref_value (info, st, &g->target);
++
++      b = os3k_section_index (sections, n, g->target.section);
++      if (b < 0
++	  || target < sections[b]->output_section->vma
++			  + sections[b]->output_offset
++	  || target > sections[b]->output_section->vma
++			  + sections[b]->output_offset + sections[b]->size)
++	{
++	  b = -1;
++	  for (i = 0; i < n; i++)
++	    if (target >= sections[i]->output_section->vma
++			      + sections[i]->output_offset
++		&& target < sections[i]->output_section->vma
++				+ sections[i]->output_offset
++				+ sections[i]->size)
++	      {
++		b = i;
++		break;
++	      }
++	}
++      refs[count].group = g;
++      refs[count].source = a;
++      refs[count].target = b;
++      refs[count].anchor = -1;
++      refs[count].anchor_offset = refs[count].anchor_fixed = 0;
++      if (g->regional)
++	{
++	  bfd_vma anchor = os3k_ref_value (info, st, &g->anchor);
++	  int index = os3k_section_index (sections, n, g->anchor.section);
++	  refs[count].anchor = index;
++	  refs[count].anchor_fixed = anchor;
++	  if (index >= 0)
++	    refs[count].anchor_offset = anchor
++					- sections[index]->output_section->vma
++					- sections[index]->output_offset;
++	}
++      refs[count].source_offset = os3k_map (st, g->code->section, g->start);
++      if (a < 0)
++	refs[count].source_offset += g->code->section->output_section->vma
++				     + g->code->section->output_offset;
++      refs[count].target_fixed = target;
++      refs[count].target_offset
++	  = b < 0 ? 0
++		  : target - sections[b]->output_section->vma
++			- sections[b]->output_offset;
++      count++;
++      if (a >= 0 && b >= 0 && b != a)
++	{
++	  edges[ne].a = a < (int) b ? a : b;
++	  edges[ne].b = a < (int) b ? b : a;
++	  edges[ne].weight = os3k_call_group (g) ? 6 : 2;
++	  ne++;
++	}
++      if (g->regional && refs[count - 1].anchor >= 0 && b >= 0
++	  && refs[count - 1].anchor != b)
++	{
++	  int anchor = refs[count - 1].anchor;
++	  edges[ne].a = anchor < b ? anchor : b;
++	  edges[ne].b = anchor < b ? b : anchor;
++	  edges[ne].weight = 8;
++	  ne++;
++	}
++    }
++  for (code = st->codes; code; code = code->next)
++    for (i = 0; i < code->section->reloc_count; i++)
++      {
++	Elf_Internal_Rela *rel = &code->old_relocs[i];
++	unsigned int type = ELF32_R_TYPE (rel->r_info), k;
++	int a, b;
++	struct os3k_ref ref;
++	bfd_vma target;
++
++	if (type != R_68K_PC8 && type != R_68K_PC16)
++	  continue;
++	if (!os3k_bind (code->object, rel, &ref))
++	  continue;
++	a = os3k_section_index (sections, n, code->section);
++	target = os3k_ref_value (info, st, &ref);
++	b = os3k_section_index (sections, n, ref.section);
++	if (b < 0
++	    || target < sections[b]->output_section->vma
++			    + sections[b]->output_offset
++	    || target > sections[b]->output_section->vma
++			    + sections[b]->output_offset + sections[b]->size)
++	  {
++	    b = -1;
++	    for (k = 0; k < n; k++)
++	      if (target >= sections[k]->output_section->vma
++				+ sections[k]->output_offset
++		  && target < sections[k]->output_section->vma
++				  + sections[k]->output_offset
++				  + sections[k]->size)
++		{
++		  b = k;
++		  break;
++		}
++	  }
++	refs[count].group = NULL;
++	refs[count].source = a;
++	refs[count].target = b;
++	refs[count].bits = type == R_68K_PC8 ? 8 : 16;
++	refs[count].source_offset
++	    = os3k_map (st, code->section, rel->r_offset);
++	if (a < 0)
++	  refs[count].source_offset += code->section->output_section->vma
++				       + code->section->output_offset;
++	refs[count].target_fixed = target;
++	refs[count].target_offset
++	    = b < 0 ? 0
++		    : target - sections[b]->output_section->vma
++			  - sections[b]->output_offset;
++	count++;
++	if (a >= 0 && b >= 0 && a != b)
++	  {
++	    edges[ne].a = a < b ? a : b;
++	    edges[ne].b = a < b ? b : a;
++	    edges[ne].weight = 100000;
++	    ne++;
++	  }
++      }
++  qsort (edges, ne, sizeof (*edges), os3k_edge_key);
++  for (i = 0, j = 0; i < ne; i++)
++    {
++      if (j && edges[j - 1].a == edges[i].a && edges[j - 1].b == edges[i].b)
++	edges[j - 1].weight += edges[i].weight;
++      else
++	edges[j++] = edges[i];
++    }
++  ne = j;
++  qsort (edges, ne, sizeof (*edges), os3k_edge_weight);
++  if (mode == 1)
++    {
++      for (i = 0; i < ne; i++)
++	{
++	  unsigned int a = os3k_root (parent, edges[i].a),
++		       b = os3k_root (parent, edges[i].b);
++	  bfd_vma da = 0, db = 0;
++	  int k;
++
++	  if (a == b || sizes[a] + sizes[b] > 28000)
++	    continue;
++	  for (k = head[a]; k >= 0 && k != (int) edges[i].a; k = next[k])
++	    da += sections[k]->size;
++	  for (k = head[b]; k >= 0 && k != (int) edges[i].b; k = next[k])
++	    db += sections[k]->size;
++	  if (da < sizes[a] / 2)
++	    os3k_reverse_chain (next, prev, &head[a], &tail[a], a);
++	  if (db > sizes[b] / 2)
++	    os3k_reverse_chain (next, prev, &head[b], &tail[b], b);
++	  next[tail[a]] = head[b];
++	  prev[head[b]] = tail[a];
++	  tail[a] = tail[b];
++	  sizes[a] += sizes[b];
++	  parent[b] = a;
++	}
++      j = 0;
++      for (i = 0; i < n; i++)
++	if (parent[i] == i && sizes[i] <= 30000)
++	  {
++	    int k;
++
++	    for (k = head[i]; k >= 0; k = next[k])
++	      order[j++] = k;
++	  }
++      for (i = 0; i < n; i++)
++	if (parent[i] == i && sizes[i] > 30000)
++	  {
++	    int k;
++
++	    for (k = head[i]; k >= 0; k = next[k])
++	      order[j++] = k;
++	  }
++    }
++  else if (mode == 2)
++    {
++      /* Stable per-object code/constant adjacency, without archive reordering.
++       */
++      j = 0;
++      for (i = 0; i < n; i++)
++	if (parent[i] == i)
++	  {
++	    unsigned int k;
++
++	    for (k = i; k < n; k++)
++	      if (sections[k]->owner == sections[i]->owner)
++		{
++		  parent[k] = i;
++		  if (sections[k]->size <= 30000)
++		    order[j++] = k;
++		}
++	  }
++      for (i = 0; i < n; i++)
++	if (sections[i]->size > 30000)
++	  order[j++] = i;
++    }
++  else
++    {
++      bfd_vma first
++	  = sections[0]->output_section->vma + sections[0]->output_offset;
++      bfd_vma current_bytes, current_distance;
++      os3k_layout_positions (sections, n, order, first, positions);
++      if (!os3k_layout_evaluate (refs, count, positions, &current_bytes,
++				 &current_distance))
++	goto unchanged;
++      /* Propose small section moves toward their strongest reference partner.
++	 Each move obeys the selected per-site cost bounds.  */
++      for (j = 0; j < 3; j++)
++	for (i = 0; i < ne; i++)
++	  {
++	    unsigned int which;
++
++	    for (which = 0; which < 4; which++)
++	      {
++		unsigned int moving = (which & 1) ? edges[i].b : edges[i].a,
++			     anchor = (which & 1) ? edges[i].a : edges[i].b;
++		unsigned int a = 0, b = 0, k, out = 0;
++		bfd_vma bytes, distance;
++
++		if (sections[moving]->size > 16000)
++		  continue;
++		for (k = 0; k < n; k++)
++		  {
++		    if (order[k] == moving)
++		      a = k;
++		    if (order[k] == anchor)
++		      b = k;
++		  }
++		if (a == b || ((which & 2) ? a + 1 == b : a == b + 1))
++		  continue;
++		for (k = 0; k < n; k++)
++		  if (order[k] != moving)
++		    {
++		      if (order[k] == anchor && (which & 2))
++			trial[out++] = moving;
++		      trial[out++] = order[k];
++		      if (order[k] == anchor && !(which & 2))
++			trial[out++] = moving;
++		    }
++		os3k_layout_positions (sections, n, trial, first, positions);
++		if (os3k_layout_evaluate (refs, count, positions, &bytes,
++					  &distance)
++		    && (bytes < current_bytes
++			|| (bytes == current_bytes
++			    && distance < current_distance)))
++		  {
++		    memcpy (order, trial, n * sizeof (*order));
++		    current_bytes = bytes;
++		    current_distance = distance;
++		  }
++	      }
++	  }
++    }
++  for (i = 0; i < n; i++)
++    result[i] = sections[order[i]];
++  memcpy (sections, result, n * sizeof (*sections));
++unchanged:
++  free (refs);
++  free (edges);
++  free (result);
++  free (order);
++  free (trial);
++  free (parent);
++  free (positions);
++  free (sizes);
++  free (next);
++  free (prev);
++  free (head);
++  free (tail);
++  return true;
++}
++
++/* Planning may ignore shared windows to explore a different clustering.
++   Final candidate emission always reenables every valid shared-base contract.
++ */
++void
++bfd_elf_m68k_os3k_regions (struct bfd_link_info *info, bool enabled)
++{
++  struct os3k_address_state *st = elf_m68k_hash_table (info)->os3k_addresses;
++
++  if (!st)
++    return;
++  for (struct os3k_group *g = st->groups; g; g = g->next)
++    g->regional = enabled && g->region_defined;
++}
+--- a/bfd/elf32-m68k-os3k.h
++++ b/bfd/elf32-m68k-os3k.h
+@@ -0,0 +1,1441 @@
++/* Experimental OS3K static ABI layer for GNU binutils 2.40.
++   SPDX-License-Identifier: GPL-3.0-or-later
++
++   Included by elf32-m68k.c.  Runtime RAM pointers use bit 31 as a tag;
++   firmware supplies A5 and CRT rebases the GOT plus this sorted table.  */
++
++static bool
++os3k_error (bfd *abfd, asection *sec, const char *message)
++{
++  _bfd_error_handler (_ ("%pB(%pA): OS3K: %s"), abfd, sec, message);
++  bfd_set_error (bfd_error_bad_value);
++  return false;
++}
++
++void
++bfd_elf_m68k_os3k_enable (struct bfd_link_info *info, bool relax_rom)
++{
++  elf_m68k_hash_table (info)->os3k = true;
++  elf_m68k_hash_table (info)->os3k_relax_rom = relax_rom;
++}
++
++static bool
++os3k_value (struct bfd_link_info *info, const char *name, bfd_vma *value)
++{
++  struct elf_link_hash_entry *h
++
++      = elf_link_hash_lookup (elf_hash_table (info), name, false, false, true);
++  if (h == NULL
++      || (h->root.type != bfd_link_hash_defined
++	  && h->root.type != bfd_link_hash_defweak))
++    return false;
++  *value = h->root.u.def.value;
++  if (!bfd_is_abs_section (h->root.u.def.section))
++    *value += h->root.u.def.section->output_section->vma
++	      + h->root.u.def.section->output_offset;
++  return true;
++}
++
++static bool
++os3k_validate_reloc (struct bfd_link_info *info, bfd *abfd, asection *input,
++		     Elf_Internal_Rela *rel, asection *target, bfd_vma value,
++		     struct elf_link_hash_entry *h)
++{
++  unsigned int type = ELF32_R_TYPE (rel->r_info);
++  bfd_vma site, rom, ram, initialized, got;
++  bool absolute = target != NULL && bfd_is_abs_section (target);
++
++  if ((input->flags & SEC_ALLOC) == 0)
++    return true;
++  if (!os3k_value (info, "__os3k_rom_size", &rom)
++      || !os3k_value (info, "__os3k_ram_size", &ram)
++      || !os3k_value (info, "__os3k_image_size", &initialized)
++      || !os3k_value (info, "__os3k_got_size", &got))
++    return os3k_error (abfd, input, "missing ABI size symbols");
++  site = input->output_section->vma + input->output_offset + rel->r_offset;
++
++  if (type == R_68K_GOT32O || type == R_68K_GOT16O || type == R_68K_GOT8O)
++    {
++      if (absolute || target == NULL || bfd_is_und_section (target))
++	return os3k_error (abfd, input, "GOT target must be rebasable");
++      if (rel->r_addend < 0 || rel->r_addend > 3)
++	return os3k_error (abfd, input,
++			   "GOT slice must be within one longword");
++      if (!(value <= rom
++	    || (value >= 0x80000000 && value <= 0x80000000 + ram)))
++	return os3k_error (abfd, input, "GOT pointer target outside ROM/RAM");
++    }
++  if (type != R_68K_32 || ELF32_R_SYM (rel->r_info) == 0 || absolute)
++    return true;
++  /* These three header words contain link-time metadata, not pointers.  */
++  if (h != NULL
++      && ((site == 4 && strcmp (h->root.root.string, "__os3k_rom_size") == 0)
++	  || (site == 8
++	      && strcmp (h->root.root.string, "__os3k_ram_size") == 0)
++	  || (site == 0x84 && strcmp (h->root.root.string, "Os3kEntry") == 0)))
++    return true;
++  if (initialized < 4 || site < 0x80000000 + got
++      || site > 0x80000000 + initialized - 4 || (site & 1) != 0)
++    return os3k_error (abfd, input,
++		       "absolute pointer outside initialized RAM");
++  value = (value + rel->r_addend) & 0xffffffff;
++  if (!(value <= rom || (value >= 0x80000000 && value <= 0x80000000 + ram)))
++    return os3k_error (abfd, input, "pointer target outside ROM/RAM");
++  return true;
++}
++
++static int
++os3k_offset_compare (const void *a, const void *b)
++{
++  bfd_vma x = *(const bfd_vma *) a, y = *(const bfd_vma *) b;
++
++  return (x > y) - (x < y);
++}
++
++/* Called after GC to size, then after allocation to fill.  Native RELA and
++   symbol identities avoid disassembly, text parsing, and discovery relinks.
++   The supplied script keeps .os3k.fixups in .data.reloc.  */
++bool
++bfd_elf_m68k_os3k_table (struct bfd_link_info *info, asection *table,
++			 bool fill)
++{
++  bfd *abfd;
++  bfd_size_type count = 0, capacity = table->size / 4;
++  bfd_vma *offsets
++      = fill && capacity ? bfd_malloc (capacity * sizeof (*offsets)) : NULL;
++  bool ok = false;
++
++  if (fill && capacity && offsets == NULL)
++    return false;
++  if (table->output_section == NULL
++      || strcmp (table->output_section->name, ".data.reloc") != 0)
++    {
++      os3k_error (table->owner, table,
++		  "script must KEEP .os3k.fixups in .data.reloc");
++      goto done;
++    }
++  for (abfd = info->input_bfds; abfd != NULL; abfd = abfd->link.next)
++    {
++      asection *s;
++      Elf_Internal_Shdr *hdr;
++      Elf_Internal_Sym *locals = NULL;
++      if (bfd_get_flavour (abfd) != bfd_target_elf_flavour)
++	{
++	  os3k_error (abfd, table, "ELF inputs required");
++	  goto done;
++	}
++      hdr = &elf_tdata (abfd)->symtab_hdr;
++      for (s = abfd->sections; s != NULL; s = s->next)
++	{
++	  Elf_Internal_Rela *rels, *r, *end;
++	  bool failed = false;
++
++	  if (s == table || (s->flags & SEC_ALLOC) == 0
++	      || (s->flags & SEC_EXCLUDE) != 0 || s->output_section == NULL
++	      || bfd_is_abs_section (s->output_section)
++	      || strcmp (s->output_section->name, ".rom.ram") != 0
++	      || s->reloc_count == 0)
++	    continue;
++	  rels = _bfd_elf_link_read_relocs (abfd, s, NULL, NULL,
++					    info->keep_memory);
++	  if (rels == NULL)
++	    {
++	      if (locals != (void *) hdr->contents)
++		free (locals);
++	      goto done;
++	    }
++	  end = rels + s->reloc_count;
++	  for (r = rels; r != end; ++r)
++	    {
++	      unsigned long index = ELF32_R_SYM (r->r_info);
++	      asection *target;
++
++	      if (ELF32_R_TYPE (r->r_info) != R_68K_32 || index == 0)
++		continue;
++	      if (index < hdr->sh_info)
++		{
++		  if (locals == NULL)
++		    {
++		      locals = (Elf_Internal_Sym *) hdr->contents;
++		      if (locals == NULL)
++			locals = bfd_elf_get_elf_syms (abfd, hdr, hdr->sh_info,
++						       0, NULL, NULL, NULL);
++		    }
++		  if (locals == NULL)
++		    {
++		      failed = true;
++		      break;
++		    }
++		  if (locals[index].st_shndx == SHN_ABS)
++		    continue;
++		  target = bfd_section_from_elf_index (abfd,
++						       locals[index].st_shndx);
++		}
++	      else
++		{
++		  struct elf_link_hash_entry *h
++
++		      = elf_sym_hashes (abfd)[index - hdr->sh_info];
++		  while (h->root.type == bfd_link_hash_indirect
++			 || h->root.type == bfd_link_hash_warning)
++		    h = (struct elf_link_hash_entry *) h->root.u.i.link;
++		  if (h->root.type != bfd_link_hash_defined
++		      && h->root.type != bfd_link_hash_defweak)
++		    {
++		      failed = true;
++		      break;
++		    }
++		  target = h->root.u.def.section;
++		  if (bfd_is_abs_section (target))
++		    continue;
++		}
++	      if (target == NULL || bfd_is_und_section (target))
++		{
++		  failed = true;
++		  break;
++		}
++	      if (fill)
++		{
++		  if (count >= capacity)
++		    {
++		      failed = true;
++		      break;
++		    }
++		  offsets[count] = s->output_section->vma + s->output_offset
++				   + r->r_offset - 0x80000000;
++		}
++	      ++count;
++	    }
++	  if (elf_section_data (s)->relocs != rels)
++	    free (rels);
++	  if (failed)
++	    {
++	      os3k_error (abfd, s, "unresolved fixup or table size changed");
++	      if (locals != (void *) hdr->contents)
++		free (locals);
++	      goto done;
++	    }
++	}
++      if (locals != (void *) hdr->contents)
++	free (locals);
++    }
++  if (!fill)
++    ok = bfd_set_section_size (table, count * 4);
++  else if (count != capacity)
++    os3k_error (table->owner, table, "fixup count changed after allocation");
++  else
++    {
++      bfd_size_type i;
++
++      if (count != 0)
++	{
++	  qsort (offsets, count, sizeof (*offsets), os3k_offset_compare);
++	  table->contents = bfd_alloc (table->owner, count * 4);
++	  if (table->contents == NULL)
++	    goto done;
++	  for (i = 0; i < count; ++i)
++	    {
++	      if ((offsets[i] & 1) != 0 || (i && offsets[i] == offsets[i - 1]))
++		{
++		  os3k_error (table->owner, table, "odd or duplicate fixup");
++		  goto done;
++		}
++	      bfd_put_32 (table->owner, offsets[i], table->contents + i * 4);
++	    }
++	}
++      ok = true;
++    }
++done:
++  free (offsets);
++  return ok;
++}
++
++/* Full-width compiler groups and immutable input snapshots.  Only declared
++   groups may shrink.  GAS-resolved local edges have explicit compiler records.
++ */
++struct os3k_object;
++struct os3k_code;
++
++struct os3k_ref
++{
++  struct os3k_object *object;
++  struct elf_link_hash_entry *global;
++  Elf_Internal_Sym local;
++  asection *section;
++  bfd_vma offset;
++  bfd_signed_vma addend;
++};
++
++struct os3k_group
++{
++  struct os3k_group *next;
++  struct os3k_code *code;
++  struct os3k_ref target;
++  bfd_vma start, length, keep;
++  unsigned int kind, reg;
++  unsigned int relocation;
++  unsigned int baseline_cost;
++  bool wide, regional, region_defined;
++  unsigned int base;
++  struct os3k_ref anchor;
++  bfd_vma region_value;
++};
++
++struct os3k_edge
++{
++  struct os3k_edge *next;
++  struct os3k_ref start, end, target, base;
++  unsigned int kind;
++  struct os3k_group *branch;
++};
++
++struct os3k_code
++{
++  struct os3k_code *next;
++  struct os3k_object *object;
++  asection *section;
++  bfd_vma size;
++  bfd_byte *original, *current;
++  Elf_Internal_Rela *relocs, *old_relocs;
++  bool opaque;
++  struct os3k_group **ordered;
++  unsigned int group_count;
++};
++
++struct os3k_object
++{
++  struct os3k_object *next;
++  bfd *abfd;
++  Elf_Internal_Sym *locals, *old_locals;
++  unsigned int count;
++};
++
++struct os3k_global
++{
++  struct os3k_global *next;
++  struct elf_link_hash_entry *h;
++  asection *section;
++  bfd_vma value, size;
++};
++
++struct os3k_region
++{
++  struct os3k_region *next;
++  struct os3k_ref start, anchor;
++  unsigned int base;
++};
++
++struct os3k_address_state
++{
++  struct os3k_object *objects;
++  struct os3k_code *codes;
++  struct os3k_group *groups;
++  struct os3k_edge *edges;
++  struct os3k_global *globals;
++  struct os3k_region *regions;
++  bool final;
++};
++
++static struct os3k_code *
++os3k_code_for (struct os3k_address_state *st, asection *section)
++{
++  struct os3k_code *c;
++
++  for (c = st->codes; c; c = c->next)
++    if (c->section == section)
++      return c;
++  return NULL;
++}
++
++static bfd_vma
++os3k_map (struct os3k_address_state *st, asection *section, bfd_vma offset)
++{
++  struct os3k_code *c = os3k_code_for (st, section);
++  struct os3k_group *g;
++  unsigned int i;
++  bfd_vma cut = 0;
++
++  if (!c || !c->original || c->opaque)
++    return offset;
++  for (i = 0; i < c->group_count; i++)
++    if ((g = c->ordered[i]) && offset > g->start)
++      {
++	bfd_vma part = offset - g->start;
++
++	if (part > g->length)
++	  part = g->length;
++	if (part > g->keep)
++	  cut += part - g->keep;
++      }
++  return offset - cut;
++}
++
++static bool
++os3k_bind (struct os3k_object *object, const Elf_Internal_Rela *r,
++	   struct os3k_ref *ref)
++{
++  bfd *abfd = object->abfd;
++  unsigned long i = ELF32_R_SYM (r->r_info);
++  memset (ref, 0, sizeof (*ref));
++  ref->object = object;
++  ref->addend = r->r_addend;
++  if (i < object->count)
++    {
++      ref->local = object->old_locals[i];
++      if (ref->local.st_shndx == SHN_ABS || ref->local.st_shndx == SHN_UNDEF)
++	return false;
++      ref->section = bfd_section_from_elf_index (abfd, ref->local.st_shndx);
++      ref->offset = ref->local.st_value + r->r_addend;
++    }
++  else
++    {
++      struct elf_link_hash_entry *h = elf_sym_hashes (abfd)[i - object->count];
++
++      while (h->root.type == bfd_link_hash_indirect
++	     || h->root.type == bfd_link_hash_warning)
++	h = (struct elf_link_hash_entry *) h->root.u.i.link;
++      if (h->root.type != bfd_link_hash_defined
++	  && h->root.type != bfd_link_hash_defweak)
++	return false;
++      ref->global = h;
++      ref->section = h->root.u.def.section;
++      ref->offset = h->root.u.def.value + r->r_addend;
++    }
++  return ref->section && !bfd_is_abs_section (ref->section)
++	 && !bfd_is_und_section (ref->section);
++}
++
++static bfd_vma
++os3k_ref_value (struct bfd_link_info *info, struct os3k_address_state *st,
++		struct os3k_ref *ref)
++{
++  asection *s = ref->section;
++  bfd_vma value;
++
++  if (s->flags & SEC_CODE)
++    return s->output_section->vma + s->output_offset
++	   + os3k_map (st, s, ref->offset);
++  if (ref->global)
++    value = ref->global->root.u.def.value + s->output_section->vma
++	    + s->output_offset + ref->addend;
++  else
++    {
++      Elf_Internal_Sym sym = ref->local;
++      Elf_Internal_Rela rel;
++      /* Final ELF linking normally translates non-section local symbols
++	 in merged strings before relocate_section.  Our layout pass runs
++	 earlier, so perform that same translation on an immutable copy.  */
++      if (s->sec_info_type == SEC_INFO_TYPE_MERGE
++	  && ELF_ST_TYPE (sym.st_info) != STT_SECTION)
++	{
++	  bfd_vma offset = _bfd_merged_section_offset (
++
++	      info->output_bfd, &s, elf_section_data (s)->sec_info,
++	      sym.st_value);
++	  value = s->output_section->vma + s->output_offset + offset
++		  + ref->addend;
++	}
++      else
++	{
++	  memset (&rel, 0, sizeof (rel));
++	  rel.r_addend = ref->addend;
++	  value = _bfd_elf_rela_local_sym (info->output_bfd, &sym, &s, &rel)
++		  + rel.r_addend;
++	}
++    }
++  return value & 0xffffffff;
++}
++
++static bool
++os3k_snapshot (struct bfd_link_info *info, struct os3k_address_state *st)
++{
++  bfd *abfd;
++
++  for (abfd = info->input_bfds; abfd; abfd = abfd->link.next)
++    {
++      Elf_Internal_Shdr *hdr = &elf_tdata (abfd)->symtab_hdr;
++      struct os3k_object *o = bfd_zalloc (abfd, sizeof (*o));
++      asection *s;
++      unsigned int i, n;
++
++      if (!o)
++	return false;
++      o->abfd = abfd;
++      o->count = hdr->sh_info;
++      o->locals = (Elf_Internal_Sym *) hdr->contents;
++      if (!o->locals && o->count)
++	o->locals
++	    = bfd_elf_get_elf_syms (abfd, hdr, o->count, 0, NULL, NULL, NULL);
++      if (o->count && !o->locals)
++	return false;
++      hdr->contents = (unsigned char *) o->locals;
++      o->old_locals = bfd_alloc (abfd, o->count * sizeof (*o->locals));
++      if (o->count && !o->old_locals)
++	return false;
++      memcpy (o->old_locals, o->locals, o->count * sizeof (*o->locals));
++      o->next = st->objects;
++      st->objects = o;
++      for (s = abfd->sections; s; s = s->next)
++	if ((s->flags & SEC_ALLOC) && !(s->flags & SEC_EXCLUDE)
++	    && s->output_section && !bfd_is_abs_section (s->output_section))
++	  {
++	    struct os3k_code *c = bfd_zalloc (abfd, sizeof (*c));
++
++	    if (!c)
++	      return false;
++	    c->object = o;
++	    c->section = s;
++	    c->size = s->size;
++	    if ((s->flags & SEC_CODE) && s->size)
++	      {
++		c->original = bfd_alloc (abfd, s->size);
++		c->current = bfd_alloc (abfd, s->size);
++		if (!c->original || !c->current
++		    || !bfd_get_section_contents (abfd, s, c->original, 0,
++						  s->size))
++		  return false;
++		memcpy (c->current, c->original, s->size);
++		s->contents = c->current;
++		s->flags |= SEC_IN_MEMORY;
++		elf_section_data (s)->this_hdr.contents = c->current;
++	      }
++	    if (s->reloc_count)
++	      {
++		c->relocs
++		    = _bfd_elf_link_read_relocs (abfd, s, NULL, NULL, true);
++		c->old_relocs
++		    = bfd_alloc (abfd, s->reloc_count * sizeof (*c->relocs));
++		if (!c->relocs || !c->old_relocs)
++		  return false;
++		memcpy (c->old_relocs, c->relocs,
++			s->reloc_count * sizeof (*c->relocs));
++		elf_section_data (s)->relocs = c->relocs;
++	      }
++	    c->next = st->codes;
++	    st->codes = c;
++	  }
++      n = hdr->sh_size / sizeof (Elf32_External_Sym) - hdr->sh_info;
++      for (i = 0; i < n; i++)
++	{
++	  struct elf_link_hash_entry *h = elf_sym_hashes (abfd)[i];
++	  struct os3k_global *g;
++
++	  if ((h->root.type != bfd_link_hash_defined
++	       && h->root.type != bfd_link_hash_defweak)
++	      || h->root.u.def.section->owner != abfd
++	      || !(h->root.u.def.section->flags & SEC_CODE))
++	    continue;
++	  for (g = st->globals; g; g = g->next)
++	    if (g->h == h)
++	      break;
++	  if (g)
++	    continue;
++	  g = bfd_zalloc (abfd, sizeof (*g));
++	  if (!g)
++	    return false;
++	  g->h = h;
++	  g->section = h->root.u.def.section;
++	  g->value = h->root.u.def.value;
++	  g->size = h->size;
++	  g->next = st->globals;
++	  st->globals = g;
++	}
++    }
++  return true;
++}
++
++/* All metadata fields use standard R_68K_32 relocations, except the final
++   kind word.  They refer to immutable original input offsets.  */
++static bool
++os3k_call_group (struct os3k_group *g)
++{
++  return g->kind == 3 || g->kind == 4;
++}
++
++static bool
++os3k_write_group (struct os3k_group *g)
++{
++  return g->kind == 2 || g->kind == 6;
++}
++
++/* Extension bytes in an ordinary 68000 effective address.  No scaled or full
++   68020 index formats are accepted in compiler group payloads.  */
++static int
++os3k_ea_extra (unsigned int ea, unsigned int size)
++{
++  unsigned int mode = ea >> 3, reg = ea & 7;
++
++  if (mode <= 4)
++    return 0;
++  if (mode <= 6)
++    return 2;
++  if (reg == 0 || reg == 2 || reg == 3)
++    return 2;
++  if (reg == 1)
++    return 4;
++  if (reg == 4)
++    return size == 4 ? 4 : 2;
++  return -1;
++}
++
++static bool
++os3k_payload_valid (struct os3k_group *g)
++{
++  bfd *abfd = g->code->object->abfd;
++  unsigned int w = bfd_get_16 (abfd, g->code->original + g->start + 10);
++  unsigned int bytes = g->length - 10, top = w >> 12, size;
++  int extra;
++
++  if (g->kind == 1 || g->kind == 2)
++    {
++      unsigned int src = w & 63, dst = (((w >> 6) & 7) << 3) | ((w >> 9) & 7);
++
++      if (top < 1 || top > 3)
++	return false;
++      size = top == 1 ? 1 : top == 2 ? 4 : 2;
++      if (g->kind == 1)
++	{
++	  if (src != (0x10 | g->reg) || (dst >> 3 == 7 && (dst & 7) >= 2)
++	      || (dst >> 3 == 1 && size != 4))
++	    return false;
++	  extra = os3k_ea_extra (dst, size);
++	}
++      else
++	{
++	  if (dst != (0x10 | g->reg))
++	    return false;
++	  extra = os3k_ea_extra (src, size);
++	}
++      return extra >= 0 && bytes == 2 + (unsigned int) extra;
++    }
++  if (g->kind == 3 || g->kind == 4)
++    return bytes == 2 && w == ((g->kind == 3 ? 0x4e90 : 0x4ed0) | g->reg);
++  if (g->kind == 7)
++    return bytes == 2 && w == (0x4850 | g->reg);
++  if ((w & 63) != (0x10 | g->reg))
++    return false;
++  if (g->kind == 5)
++    return bytes == 2
++	   && ((top == 8 || top == 9 || top == 11 || top == 12 || top == 13)
++	       && (((w >> 6) & 7) <= 2
++		   || ((top == 9 || top == 11 || top == 13)
++		       && ((w >> 6) & 7) == 7)
++		   || ((top == 8 || top == 12)
++		       && (((w >> 6) & 7) == 3 || ((w >> 6) & 7) == 7))));
++  if (g->kind == 6)
++    {
++      unsigned int sz = (w >> 6) & 3;
++
++      if (sz == 3)
++	return false;
++      if (top == 5 || (w & 0xff00) == 0x4200 || (w & 0xff00) == 0x4a00
++	  || (w & 0xff00) == 0x4400 || (w & 0xff00) == 0x4600)
++	return bytes == 2;
++      if ((top == 8 || top == 9 || top == 11 || top == 12 || top == 13)
++	  && (w & 0x100))
++	return bytes == 2;
++      if ((w & 0xff00) == 0x0000 || (w & 0xff00) == 0x0200
++	  || (w & 0xff00) == 0x0400 || (w & 0xff00) == 0x0600
++	  || (w & 0xff00) == 0x0a00 || (w & 0xff00) == 0x0c00)
++	return bytes == (sz == 2 ? 6 : 4);
++    }
++  return false;
++}
++
++static bool
++os3k_metadata (struct bfd_link_info *info, struct os3k_address_state *st)
++{
++  struct os3k_object *o;
++
++  for (o = st->objects; o; o = o->next)
++    {
++      asection *s;
++
++      for (s = o->abfd->sections; s; s = s->next)
++	{
++	  unsigned int width = 0, refs = 0, i, j;
++	  Elf_Internal_Rela *rels;
++	  bfd_byte *bytes;
++
++	  if (strcmp (s->name, ".os3k.groups") == 0
++	      || strcmp (s->name, ".os3k.regions") == 0)
++	    {
++	      width = 12;
++	      refs = 2;
++	    }
++	  else if (strcmp (s->name, ".os3k.edges") == 0)
++	    {
++	      width = 20;
++	      refs = 4;
++	    }
++	  else if (strcmp (s->name, ".os3k.opaque") == 0)
++	    {
++	      width = 4;
++	      refs = 1;
++	    }
++	  else
++	    continue;
++	  if ((s->flags & SEC_ALLOC) || s->size % width
++	      || s->reloc_count != s->size / width * refs)
++	    return os3k_error (o->abfd, s, "invalid compiler metadata extent");
++	  if (!s->size)
++	    continue;
++	  bytes = bfd_alloc (o->abfd, s->size);
++	  rels = _bfd_elf_link_read_relocs (o->abfd, s, NULL, NULL, true);
++	  if (!bytes || !rels
++	      || !bfd_get_section_contents (o->abfd, s, bytes, 0, s->size))
++	    return false;
++	  for (i = 0; i < s->size / width; i++)
++	    {
++	      struct os3k_ref r[4];
++	      struct os3k_code *c = NULL;
++
++	      for (j = 0; j < refs; j++)
++		{
++		  if (ELF32_R_TYPE (rels[i * refs + j].r_info) != R_68K_32
++		      || rels[i * refs + j].r_offset != i * width + j * 4
++		      || !os3k_bind (o, &rels[i * refs + j], &r[j]))
++		    return os3k_error (o->abfd, s,
++				       "invalid compiler metadata reference");
++		  if (j == 0)
++		    {
++		      c = os3k_code_for (st, r[0].section);
++		      if (!c || !c->original)
++			break;
++		    }
++		}
++	      if (!c || !c->original)
++		continue; /* Ignore dead metadata before resolving its other
++			     symbols.  */
++	      if (width == 4)
++		{
++		  c->opaque = true;
++		  continue;
++		}
++	      if (strcmp (s->name, ".os3k.regions") == 0)
++		{
++		  struct os3k_region *region
++
++		      = bfd_zalloc (o->abfd, sizeof (*region));
++		  if (!region)
++		    return false;
++		  region->start = r[0];
++		  region->anchor = r[1];
++		  region->base = bfd_get_32 (o->abfd, bytes + i * width + 8);
++		  region->next = st->regions;
++		  st->regions = region;
++		  continue;
++		}
++	      if (r[1].section != r[0].section || r[1].offset < r[0].offset
++		  || r[1].offset > c->size)
++		return os3k_error (o->abfd, s,
++				   "metadata crosses a section boundary");
++	      if (width == 12)
++		{
++		  struct os3k_group *g, *other;
++		  unsigned int n;
++		  Elf_Internal_Rela rel;
++		  g = bfd_zalloc (o->abfd, sizeof (*g));
++		  if (!g)
++		    return false;
++		  g->code = c;
++		  g->start = r[0].offset;
++		  g->length = r[1].offset - g->start;
++		  g->keep = g->length;
++		  g->kind = bfd_get_32 (o->abfd, bytes + i * width + 8);
++		  if (g->kind > 7
++		      || (g->kind == 0 ? g->length != 10
++				       : (g->length < 12 || g->length > 20
++					  || (g->length & 1)))
++		      || (g->start & 1))
++		    return os3k_error (
++			o->abfd, s, "invalid full-width group kind or length");
++		  for (other = st->groups; other; other = other->next)
++		    if (other->code == c
++			&& g->start < other->start + other->length
++			&& other->start < g->start + g->length)
++		      return os3k_error (o->abfd, s,
++					 "overlapping compiler groups");
++		  for (n = 0; n < c->section->reloc_count; n++)
++		    if (c->old_relocs[n].r_offset == g->start + 6)
++		      break;
++		  if (n == c->section->reloc_count
++		      || ELF32_R_TYPE (c->old_relocs[n].r_info) != R_68K_PC32)
++		    return os3k_error (o->abfd, s,
++				       "group lacks its PC32 relocation");
++		  g->relocation = n;
++		  rel = c->old_relocs[n];
++		  rel.r_addend -= 4;
++		  if (!os3k_bind (o, &rel, &g->target))
++		    return os3k_error (o->abfd, s,
++				       "group target is not rebasable");
++		  n = bfd_get_16 (o->abfd, c->original + g->start);
++		  g->reg = (n >> 9) & 7;
++		  if ((n & 0xf1ff) != 0x41fa
++		      || bfd_get_16 (o->abfd, c->original + g->start + 2) != 0
++		      || bfd_get_16 (o->abfd, c->original + g->start + 4)
++			     != (0xd1fc | (g->reg << 9)))
++		    return os3k_error (
++			o->abfd, s, "invalid full-width address instructions");
++		  if (g->kind && !os3k_payload_valid (g))
++		    return os3k_error (
++			o->abfd, s,
++			"group payload does not match its contract");
++		  for (n = 0; n < c->section->reloc_count; n++)
++		    if (n != g->relocation
++			&& c->old_relocs[n].r_offset >= g->start
++			&& c->old_relocs[n].r_offset < g->start + g->length
++			&& ELF32_R_TYPE (c->old_relocs[n].r_info)
++			       != R_68K_NONE)
++		      return os3k_error (
++			  o->abfd, s,
++			  "unexpected relocation inside compiler group");
++		  g->next = st->groups;
++		  st->groups = g;
++		}
++	      else
++		{
++		  struct os3k_edge *e = bfd_zalloc (o->abfd, sizeof (*e));
++
++		  if (!e)
++		    return false;
++		  e->start = r[0];
++		  e->end = r[1];
++		  e->target = r[2];
++		  e->base = r[3];
++		  e->kind = bfd_get_32 (o->abfd, bytes + i * width + 16);
++		  if (e->kind > 2)
++		    return os3k_error (o->abfd, s, "unknown local edge kind");
++		  /* Internal kind 8 shares the normal shrink/remap machinery.
++		     Only real 68000 Bcc/BRA word encodings are candidates;
++		     DBcc retains its word displacement.  Opaque code stays
++		     fixed.  */
++		  if (!e->kind && e->end.offset - e->start.offset == 4)
++		    {
++		      unsigned int w = bfd_get_16 (
++
++			  o->abfd, c->original + e->start.offset);
++		      if ((w & 0xf0ff) == 0x6000 && w != 0x6100)
++			{
++			  struct os3k_group *g
++
++			      = bfd_zalloc (o->abfd, sizeof (*g));
++			  if (!g)
++			    return false;
++			  g->code = c;
++			  g->target = e->target;
++			  g->start = e->start.offset;
++			  g->length = g->keep = 4;
++			  g->kind = 8;
++			  g->next = st->groups;
++			  st->groups = g;
++			  e->branch = g;
++			}
++		    }
++		  e->next = st->edges;
++		  st->edges = e;
++		}
++	    }
++	}
++    }
++  for (struct os3k_region *region = st->regions; region; region = region->next)
++    {
++      struct os3k_group *g;
++
++      for (g = st->groups; g; g = g->next)
++	if (g->code->section == region->start.section
++	    && g->start == region->start.offset)
++	  break;
++      if (!g || g->kind != 3 || g->regional || region->base < 2
++	  || region->base > 6 || region->base == 5 || region->base == g->reg)
++	return os3k_error (region->start.object->abfd, region->start.section,
++			   "invalid shared ROM base contract");
++      g->regional = g->region_defined = true;
++      g->base = region->base;
++      g->anchor = region->anchor;
++    }
++  return true;
++}
++
++enum os3k_form
++{
++  OS3K_FULL,
++  OS3K_ROM16,
++  OS3K_RAM16,
++  OS3K_CALL8,
++  OS3K_RAM_ZERO,
++  OS3K_ROM_SPLIT,
++  OS3K_RAM_SPLIT,
++  OS3K_ROM_STORE,
++  OS3K_REGION16,
++  OS3K_DROP,
++  OS3K_REGION0
++};
++
++static enum os3k_form
++os3k_choose_form (struct os3k_group *g, bfd_vma target, bfd_vma start)
++{
++  if (g->wide)
++    return OS3K_FULL;
++  if (!g->code->opaque && (g->kind == 8 || g->kind == 4)
++      && target == start + g->keep)
++    return OS3K_DROP;
++  if (g->kind == 8)
++    {
++      bfd_signed_vma d
++
++	  = (bfd_signed_vma) target - (bfd_signed_vma) (start + 2);
++      return d >= -128 && d <= 127 && d != 0 ? OS3K_CALL8 : OS3K_FULL;
++    }
++  if (target >= 0x80000000)
++    {
++      bfd_vma offset = target - 0x80000000;
++
++      if (offset == 0)
++	return OS3K_RAM_ZERO;
++      if (offset <= 32767)
++	return OS3K_RAM16;
++      if (g->kind && offset <= 65500)
++	return OS3K_RAM_SPLIT;
++    }
++  else
++    {
++      bfd_signed_vma d
++
++	  = (bfd_signed_vma) target - (bfd_signed_vma) (start + 2);
++      if (g->regional && g->region_value == target)
++	return OS3K_REGION0;
++      /* Width regrowth pins a group if alignment invalidates a boundary.  */
++      if (os3k_call_group (g) && d >= -128 && d <= 127 && d != 0)
++	return OS3K_CALL8;
++      if (d >= -32750 && d <= 32750)
++	return os3k_write_group (g) ? OS3K_ROM_STORE : OS3K_ROM16;
++      if (g->regional && g->region_value < 0x80000000)
++	{
++	  bfd_signed_vma delta
++
++	      = (bfd_signed_vma) target - (bfd_signed_vma) g->region_value;
++	  if (delta >= -32768 && delta <= 32767)
++	    return OS3K_REGION16;
++	}
++      if (d >= -65500 && d <= 65500)
++	return OS3K_ROM_SPLIT;
++    }
++  return OS3K_FULL;
++}
++
++static enum os3k_form
++os3k_group_form (struct bfd_link_info *info, struct os3k_address_state *st,
++		 struct os3k_group *g)
++{
++  bfd_vma start = g->code->section->output_section->vma
++
++		  + g->code->section->output_offset
++		  + os3k_map (st, g->code->section, g->start);
++  if (g->regional)
++    g->region_value = os3k_ref_value (info, st, &g->anchor);
++  return os3k_choose_form (g, os3k_ref_value (info, st, &g->target), start);
++}
++
++static bfd_vma
++os3k_group_size (struct os3k_group *g, enum os3k_form form, bfd_vma target)
++{
++  if (form == OS3K_DROP)
++    return 0;
++  if (form == OS3K_REGION16)
++    return 4;
++  if (form == OS3K_REGION0)
++    return 2;
++  if (g->kind == 8)
++    return form == OS3K_CALL8 ? 2 : 4;
++  bfd_vma payload = g->length - 10;
++  switch (form)
++    {
++    case OS3K_CALL8:
++      return 2;
++    case OS3K_RAM_ZERO:
++      return g->kind ? payload : 2;
++    case OS3K_ROM16:
++    case OS3K_RAM16:
++      return g->kind ? payload + 2 : 4;
++    case OS3K_ROM_STORE:
++      return payload + 4;
++    case OS3K_ROM_SPLIT:
++    case OS3K_RAM_SPLIT:
++      return g->kind ? payload + 6 : 8;
++    default:
++      if (g->kind && (target >= 0x80000000 || !os3k_write_group (g)))
++	return payload + 8;
++      return (target >= 0x80000000 ? 8 : 10) + payload;
++    }
++}
++
++static void
++os3k_project_symbols (struct os3k_address_state *st)
++{
++  struct os3k_object *o;
++  struct os3k_global *g;
++
++  for (o = st->objects; o; o = o->next)
++    {
++      unsigned int i;
++
++      for (i = 0; i < o->count; i++)
++	{
++	  Elf_Internal_Sym *old = &o->old_locals[i], *sym = &o->locals[i];
++	  asection *s;
++
++	  if (old->st_shndx == SHN_ABS || old->st_shndx == SHN_UNDEF)
++	    continue;
++	  s = bfd_section_from_elf_index (o->abfd, old->st_shndx);
++	  if (!s || !(s->flags & SEC_CODE))
++	    continue;
++	  sym->st_value = os3k_map (st, s, old->st_value);
++	  sym->st_size
++	      = os3k_map (st, s, old->st_value + old->st_size) - sym->st_value;
++	}
++    }
++  for (g = st->globals; g; g = g->next)
++    {
++      g->h->root.u.def.value = os3k_map (st, g->section, g->value);
++      g->h->size = os3k_map (st, g->section, g->value + g->size)
++		   - g->h->root.u.def.value;
++    }
++}
++
++static int
++os3k_group_order (const void *a, const void *b)
++{
++  bfd_vma x = (*(struct os3k_group *const *) a)->start;
++  bfd_vma y = (*(struct os3k_group *const *) b)->start;
++
++  return (x > y) - (x < y);
++}
++
++static bool
++os3k_order_groups (struct os3k_address_state *st)
++{
++  struct os3k_code *c;
++  struct os3k_group *g;
++
++  for (c = st->codes; c; c = c->next)
++    {
++      unsigned int n = 0;
++
++      for (g = st->groups; g; g = g->next)
++	if (g->code == c)
++	  n++;
++      c->group_count = n;
++      if (!n)
++	continue;
++      c->ordered = bfd_alloc (c->object->abfd, n * sizeof (*c->ordered));
++      if (!c->ordered)
++	return false;
++      n = 0;
++      for (g = st->groups; g; g = g->next)
++	if (g->code == c)
++	  c->ordered[n++] = g;
++      qsort (c->ordered, n, sizeof (*c->ordered), os3k_group_order);
++      for (unsigned int i = 1; i < n; i++)
++	if (c->ordered[i - 1]->start + c->ordered[i - 1]->length
++	    > c->ordered[i]->start)
++	  return os3k_error (c->object->abfd, c->section,
++			     "overlapping shrink groups");
++    }
++  return true;
++}
++
++static bool
++os3k_rebuild (struct os3k_address_state *st)
++{
++  struct os3k_code *c;
++
++  for (c = st->codes; c; c = c->next)
++    if (c->original)
++      {
++	bfd_vma source = 0, output = 0;
++	unsigned int i;
++
++	if (!c->opaque)
++	  for (i = 0; i < c->group_count; i++)
++	    {
++	      struct os3k_group *g = c->ordered[i];
++	      bfd_vma length = g->start - source + g->keep;
++	      memcpy (c->current + output, c->original + source, length);
++	      output += length;
++	      source = g->start + g->length;
++	    }
++	memcpy (c->current + output, c->original + source, c->size - source);
++	output += c->size - source;
++	if (!bfd_set_section_size (c->section, output))
++	  return false;
++      }
++  os3k_project_symbols (st);
++  return true;
++}
++
++static void
++os3k_adjust_relocations (struct os3k_address_state *st)
++{
++  struct os3k_code *c;
++
++  for (c = st->codes; c; c = c->next)
++    {
++      unsigned int i;
++
++      for (i = 0; i < c->section->reloc_count; i++)
++	{
++	  Elf_Internal_Rela *old = &c->old_relocs[i], *r = &c->relocs[i];
++	  unsigned long index = ELF32_R_SYM (old->r_info);
++	  *r = *old;
++	  r->r_offset = os3k_map (st, c->section, old->r_offset);
++	  if (index < c->object->count)
++	    {
++	      Elf_Internal_Sym *sym = &c->object->old_locals[index];
++	      asection *s;
++
++	      if (sym->st_shndx == SHN_ABS || sym->st_shndx == SHN_UNDEF)
++		continue;
++	      s = bfd_section_from_elf_index (c->object->abfd, sym->st_shndx);
++	      if (s && (s->flags & SEC_CODE))
++		r->r_addend = os3k_map (st, s, sym->st_value + old->r_addend)
++			      - os3k_map (st, s, sym->st_value);
++	    }
++	}
++    }
++}
++
++/* MOVE has a separately encoded destination EA and source-before-destination
++   extensions.  Other grouped operations have the EA in the low six bits.  */
++static void
++os3k_emit_payload (struct os3k_group *g, bfd_byte *out, unsigned int ea,
++		   bool extension, bfd_vma value)
++{
++  bfd *abfd = g->code->object->abfd;
++  const bfd_byte *old = g->code->original + g->start + 10;
++  unsigned int bytes = g->length - 10, w = bfd_get_16 (abfd, old);
++
++  if (g->kind == 2)
++    w = (w & 0xf03f) | ((ea & 7) << 9) | ((ea >> 3) << 6);
++  else
++    w = (w & 0xffc0) | ea;
++  bfd_put_16 (abfd, w, out);
++  if (extension && g->kind == 1)
++    {
++      bfd_put_16 (abfd, value, out + 2);
++      memcpy (out + 4, old + 2, bytes - 2);
++    }
++  else
++    {
++      memcpy (out + 2, old + 2, bytes - 2);
++      if (extension)
++	bfd_put_16 (abfd, value, out + bytes);
++    }
++}
++
++static bool
++os3k_write_groups (struct bfd_link_info *info, struct os3k_address_state *st)
++{
++  struct os3k_group *g;
++
++  for (g = st->groups; g; g = g->next)
++    {
++      struct os3k_code *c = g->code;
++      bfd *abfd = c->object->abfd;
++      bfd_vma at = os3k_map (st, c->section, g->start),
++	      target = os3k_ref_value (info, st, &g->target);
++      bfd_vma pc
++	  = c->section->output_section->vma + c->section->output_offset + at;
++      bfd_vma rom, ram, actual, prefix = 0, extension_value = 0;
++      unsigned int ea = 0x10 | g->reg;
++      bool extension = false;
++      enum os3k_form form = os3k_group_form (info, st, g);
++
++      if (g->kind == 8)
++	{
++	  /* The edge writer owns these bytes.  Consume GAS's optional RELA
++	     before deleting its original word field.  */
++	  unsigned int i;
++
++	  for (i = 0; i < c->section->reloc_count; i++)
++	    if (c->old_relocs[i].r_offset >= g->start
++		&& c->old_relocs[i].r_offset < g->start + 4)
++	      {
++		c->relocs[i].r_info = ELF32_R_INFO (0, R_68K_NONE);
++		c->relocs[i].r_offset = at;
++		c->relocs[i].r_addend = 0;
++	      }
++	  continue;
++	}
++      Elf_Internal_Rela *r = &c->relocs[g->relocation];
++      actual = os3k_group_size (g, form, target);
++      if (!os3k_value (info, "__os3k_rom_size", &rom)
++	  || !os3k_value (info, "__os3k_ram_size", &ram)
++	  || !(target <= rom
++	       || (target >= 0x80000000 && target <= 0x80000000 + ram)))
++	return os3k_error (abfd, c->section,
++			   "full-width target outside ROM/RAM");
++      if (actual > g->keep)
++	return os3k_error (abfd, c->section,
++			   "relaxed group became out of range");
++      if (os3k_call_group (g) && (target & 1))
++	return os3k_error (abfd, c->section, "unaligned call target");
++      r->r_info = ELF32_R_INFO (0, R_68K_NONE);
++      r->r_offset = at;
++      r->r_addend = 0;
++      if (form == OS3K_DROP)
++	continue;
++      if (form == OS3K_REGION0)
++	bfd_put_16 (abfd, 0x4e90 | g->base, c->current + at);
++      else if (form == OS3K_REGION16)
++	{
++	  bfd_put_16 (abfd, 0x4ea8 | g->base, c->current + at);
++	  bfd_put_16 (abfd, target - g->region_value, c->current + at + 2);
++	}
++      else if (form == OS3K_CALL8)
++	{
++	  bfd_signed_vma d
++
++	      = (bfd_signed_vma) target - (bfd_signed_vma) (pc + 2);
++	  if (d < -128 || d > 127 || d == 0)
++	    return os3k_error (abfd, c->section, "short call out of range");
++	  bfd_put_16 (abfd, (g->kind == 3 ? 0x6100 : 0x6000) | (d & 255),
++		      c->current + at);
++	}
++      else if (os3k_call_group (g) && form == OS3K_ROM16)
++	{
++	  bfd_put_16 (abfd, g->kind == 3 ? 0x6100 : 0x6000, c->current + at);
++	  bfd_put_16 (abfd, target - (pc + 2), c->current + at + 2);
++	}
++      else if (g->kind == 0)
++	{
++	  if (form == OS3K_RAM_ZERO)
++	    bfd_put_16 (abfd, 0x204d | (g->reg << 9), c->current + at);
++	  else if (form == OS3K_ROM16 || form == OS3K_RAM16)
++	    {
++	      bfd_put_16 (
++		  abfd, (form == OS3K_RAM16 ? 0x41ed : 0x41fa) | (g->reg << 9),
++		  c->current + at);
++	      bfd_put_16 (abfd,
++			  form == OS3K_RAM16 ? target - 0x80000000
++					     : target - (pc + 2),
++			  c->current + at + 2);
++	    }
++	  else if (form == OS3K_ROM_SPLIT)
++	    {
++	      bfd_signed_vma d
++		  = (bfd_signed_vma) target - (bfd_signed_vma) (pc + 2);
++	      bfd_signed_vma first = d < -32768	 ? -32768
++
++				     : d > 32767 ? 32767
++						 : d,
++			     second = d - first;
++	      if (second < -32768 || second > 32767)
++		return os3k_error (abfd, c->section,
++				   "split displacement out of range");
++	      bfd_put_16 (abfd, 0x41fa | (g->reg << 9), c->current + at);
++	      bfd_put_16 (abfd, first, c->current + at + 2);
++	      bfd_put_16 (abfd, 0xd0fc | (g->reg << 9), c->current + at + 4);
++	      bfd_put_16 (abfd, second, c->current + at + 6);
++	    }
++	  else if (target >= 0x80000000)
++	    {
++	      bfd_put_16 (abfd, 0x204d | (g->reg << 9), c->current + at);
++	      bfd_put_16 (abfd, 0xd1fc | (g->reg << 9), c->current + at + 2);
++	      bfd_put_32 (abfd, target - 0x80000000, c->current + at + 4);
++	    }
++	  else
++	    {
++	      bfd_put_16 (abfd, 0x41fa | (g->reg << 9), c->current + at);
++	      bfd_put_16 (abfd, 0, c->current + at + 2);
++	      bfd_put_16 (abfd, 0xd1fc | (g->reg << 9), c->current + at + 4);
++	      bfd_put_32 (abfd, target - (pc + 2), c->current + at + 6);
++	    }
++	}
++      else
++	{
++	  if (form == OS3K_RAM_ZERO)
++	    ea = 0x15;
++	  else if (form == OS3K_ROM16 || form == OS3K_RAM16)
++	    {
++	      ea = form == OS3K_RAM16 ? 0x2d : 0x3a;
++	      extension = true;
++	      extension_value = form == OS3K_RAM16 ? target - 0x80000000
++						   : target - (pc + 2);
++	    }
++	  else if (form == OS3K_ROM_SPLIT || form == OS3K_RAM_SPLIT
++		   || form == OS3K_ROM_STORE)
++	    {
++	      bfd_signed_vma d
++		  = form == OS3K_RAM_SPLIT
++			? (bfd_signed_vma) (target - 0x80000000)
++			: (bfd_signed_vma) target - (bfd_signed_vma) (pc + 2);
++	      bfd_signed_vma first = d < -32768	 ? -32768
++
++				     : d > 32767 ? 32767
++						 : d,
++			     second = d - first;
++	      if (second < -32768 || second > 32767)
++		return os3k_error (abfd, c->section,
++				   "split displacement out of range");
++	      bfd_put_16 (abfd,
++			  (form == OS3K_RAM_SPLIT ? 0x41ed : 0x41fa)
++			      | (g->reg << 9),
++			  c->current + at);
++	      bfd_put_16 (abfd, first, c->current + at + 2);
++	      prefix = 4;
++	      if (form != OS3K_ROM_STORE)
++		{
++		  ea = 0x28 | g->reg;
++		  extension = true;
++		  extension_value = second;
++		}
++	    }
++	  else if (target >= 0x80000000 || !os3k_write_group (g))
++	    {
++	      bool ram_index = target >= 0x80000000;
++	      bfd_put_16 (abfd, 0x207c | (g->reg << 9), c->current + at);
++	      bfd_put_32 (abfd,
++			  ram_index ? target - 0x80000000 : target - (pc + 8),
++			  c->current + at + 2);
++	      prefix = 6;
++	      ea = ram_index ? 0x35 : 0x3b;
++	      extension = true;
++	      extension_value = 0x8800 | (g->reg << 12);
++	    }
++	  else
++	    {
++	      bfd_put_16 (abfd, 0x41fa | (g->reg << 9), c->current + at);
++	      bfd_put_16 (abfd, 0, c->current + at + 2);
++	      bfd_put_16 (abfd, 0xd1fc | (g->reg << 9), c->current + at + 4);
++	      bfd_put_32 (abfd, target - (pc + 2), c->current + at + 6);
++	      prefix = 10;
++	    }
++	  os3k_emit_payload (g, c->current + at + prefix, ea, extension,
++			     extension_value);
++	}
++      while (actual < g->keep)
++	{
++	  bfd_put_16 (abfd, 0x4e71, c->current + at + actual);
++	  actual += 2;
++	}
++    }
++  return true;
++}
++
++static bool
++os3k_write_edges (struct bfd_link_info *info, struct os3k_address_state *st)
++{
++  struct os3k_edge *e;
++
++  for (e = st->edges; e; e = e->next)
++    {
++      struct os3k_code *c = os3k_code_for (st, e->start.section);
++      bfd *abfd = c->object->abfd;
++      bfd_vma at = os3k_map (st, c->section, e->start.offset);
++      bfd_vma length = e->end.offset - e->start.offset;
++      bfd_signed_vma value
++	  = (bfd_signed_vma) os3k_ref_value (info, st, &e->target)
++	    - (bfd_signed_vma) os3k_ref_value (info, st, &e->base);
++      unsigned int word = bfd_get_16 (abfd, c->original + e->start.offset);
++
++      if (e->branch && e->branch->keep == 0 && !c->opaque)
++	continue;
++      if (e->branch && e->branch->keep == 2 && !c->opaque)
++	{
++	  if (value < -128 || value > 127 || value == 0)
++	    return os3k_error (abfd, c->section,
++			       "relaxed local branch out of range");
++	  bfd_put_16 (abfd, (word & 0xff00) | (value & 0xff), c->current + at);
++	}
++      else if (e->kind)
++	{
++	  if (length != (e->kind == 1 ? 2 : 4)
++	      || (e->kind == 1 && (value < -32768 || value > 32767)))
++	    return os3k_error (abfd, c->section,
++			       "jump table displacement overflow");
++	  if (e->kind == 1)
++	    bfd_put_16 (abfd, value, c->current + at);
++	  else
++	    bfd_put_32 (abfd, value, c->current + at);
++	}
++      else if (length == 2 && (word & 0xf000) == 0x6000 && (word & 0xff) != 0)
++	{
++	  if (value < -128 || value > 127)
++	    return os3k_error (abfd, c->section,
++			       "short branch grew out of range");
++	  if (value == 0 && (word & 0xff00) == 0x6100)
++	    return os3k_error (abfd, c->section,
++			       "short call acquired zero displacement");
++	  bfd_put_16 (abfd,
++		      value ? ((word & 0xff00) | (value & 0xff)) : 0x4e71,
++		      c->current + at);
++	}
++      else if (length == 4
++	       && (((word & 0xf000) == 0x6000 && (word & 0xff) == 0)
++		   || (word & 0xf0f8) == 0x50c8))
++	{
++	  if (value < -32768 || value > 32767)
++	    return os3k_error (abfd, c->section,
++			       "word branch grew out of range");
++	  bfd_put_16 (abfd, value, c->current + at + 2);
++	}
++      else
++	return os3k_error (abfd, c->section,
++			   "unsupported compiler branch encoding");
++    }
++  return true;
++}
++
++bool
++bfd_elf_m68k_os3k_addresses (struct bfd_link_info *info, asection *got,
++			     bool relax, bool *changed)
++{
++  struct os3k_address_state *st = elf_m68k_hash_table (info)->os3k_addresses;
++  struct os3k_group *g;
++  *changed = false;
++  if (!relax)
++    {
++      st = bfd_zalloc (got->owner, sizeof (*st));
++      if (!st)
++	return false;
++      elf_m68k_hash_table (info)->os3k_addresses = st;
++      if (!os3k_snapshot (info, st) || !os3k_metadata (info, st)
++	  || !os3k_order_groups (st))
++	return false;
++      return bfd_set_section_size (got, 0);
++    }
++  if (!st || st->final)
++    return st != NULL;
++  for (g = st->groups; g; g = g->next)
++    {
++      bfd_vma value = os3k_ref_value (info, st, &g->target);
++      bfd_vma keep = os3k_group_size (g, os3k_group_form (info, st, g), value);
++
++      if (g->code->opaque)
++	keep = g->length;
++      /* Alignment can make a boundary reference grow during relaxation.
++	 Widen once and pin that group, rather than emitting an invalid short
++	 form or oscillating between two layouts.  Other groups still shrink.
++       */
++      if (keep > g->keep && !g->code->opaque)
++	{
++	  g->wide = true;
++	  keep = os3k_group_size (g, OS3K_FULL, value);
++	}
++      if (keep != g->keep)
++	{
++	  g->keep = keep;
++	  *changed = true;
++	}
++    }
++  if (*changed)
++    return os3k_rebuild (st);
++  os3k_adjust_relocations (st);
++  if (!os3k_write_groups (info, st) || !os3k_write_edges (info, st))
++    return false;
++  st->final = true;
++  return true;
++}
++
++#include "elf32-m68k-os3k-layout.h"
 --- a/bfd/elf32-m68k.c
 +++ b/bfd/elf32-m68k.c
 @@ -903,6 +903,11 @@
@@ -34,17 +2067,6 @@
    /* Multi-GOT data structure.  */
    struct elf_m68k_multi_got multi_got_;
  };
-@@ -2602,8 +2607,8 @@
- 	}
- 
-       switch (ELF32_R_TYPE (rel->r_info))
--	{
--	case R_68K_GOT8:
-+        {
-+        case R_68K_GOT8:
- 	case R_68K_GOT16:
- 	case R_68K_GOT32:
- 	  if (h != NULL
 @@ -3420,6 +3425,8 @@
  
  /* Relocate an M68K ELF section.  */
@@ -69,58 +2091,58 @@
 +
 +      os3k_target = relocation;
 +      if (elf_m68k_hash_table (info)->os3k
-+          && !os3k_validate_reloc (info, input_bfd, input_section, rel,
-+                                   sec, relocation, h))
-+        return false;
++	  && !os3k_validate_reloc (info, input_bfd, input_section, rel, sec,
++				   relocation, h))
++	return false;
  
        resolved_to_zero = (h != NULL
  			  && UNDEFWEAK_NO_DYNAMIC_RELOC (info, h));
-@@ -3708,8 +3722,13 @@
+@@ -3708,8 +3722,12 @@
  		    relocation = sgot->output_offset + off;
  		  }
  
 -		/* This relocation does not use the addend.  */
 -		rel->r_addend = 0;
 +		/* GOT-offset addends select bytes within the slot, not
-+                   bytes past the pointed-to symbol.  OS3K preserves them.  */
-+                if (!elf_m68k_hash_table (info)->os3k
-+                    || (r_type != R_68K_GOT32O
-+                        && r_type != R_68K_GOT16O
-+                        && r_type != R_68K_GOT8O))
-+                  rel->r_addend = 0;
++		   bytes past the pointed-to symbol.  OS3K preserves them.  */
++		if (!elf_m68k_hash_table (info)->os3k
++		    || (r_type != R_68K_GOT32O && r_type != R_68K_GOT16O
++			&& r_type != R_68K_GOT8O))
++		  rel->r_addend = 0;
  	      }
  	    else
  	      relocation = (sgot->output_section->vma + sgot->output_offset
-@@ -3974,6 +3993,34 @@
+@@ -3974,6 +3992,35 @@
  	    }
  	}
  
 +      /* Size-preserving ROM address-load relaxation.  MOVEA and LEA
-+         preserve the entire CCR and the destination register value.
-+         The original GOT allocation remains as conservative fallback.  */
-+      if (elf_m68k_hash_table (info)->os3k_relax_rom
-+          && r_type == R_68K_GOT16O && rel->r_addend == 0
-+          && sec != NULL && !bfd_is_abs_section (sec)
-+          && sec->output_section == input_section->output_section
-+          && (input_section->flags & SEC_CODE) != 0
-+          && rel->r_offset >= 2 && rel->r_offset + 2 <= input_section->size)
-+        {
-+          bfd_vma opcode = bfd_get_16 (input_bfd,
-+                                      contents + rel->r_offset - 2);
-+          bfd_signed_vma displacement = ((bfd_signed_vma) os3k_target
-+            - (bfd_signed_vma) (input_section->output_section->vma
-+              + input_section->output_offset + rel->r_offset));
-+          /* movea.l d16(a5),An; no instruction/relocation guessing.  */
-+          if ((opcode & 0xf1ff) == 0x206d
-+              && displacement >= -32768 && displacement <= 32767)
-+            {
-+              bfd_put_16 (input_bfd, 0x41fa | (opcode & 0x0e00),
-+                          contents + rel->r_offset - 2);
-+              relocation = os3k_target;
-+              rel->r_info = ELF32_R_INFO (r_symndx, R_68K_PC16);
-+              howto = howto_table + R_68K_PC16;
-+            }
-+        }
++	 preserve the entire CCR and the destination register value.
++	 The original GOT allocation remains as conservative fallback.  */
++      if (elf_m68k_hash_table (info)->os3k_relax_rom && r_type == R_68K_GOT16O
++	  && rel->r_addend == 0 && sec != NULL && !bfd_is_abs_section (sec)
++	  && sec->output_section == input_section->output_section
++	  && (input_section->flags & SEC_CODE) != 0 && rel->r_offset >= 2
++	  && rel->r_offset + 2 <= input_section->size)
++	{
++	  bfd_vma opcode
++	      = bfd_get_16 (input_bfd, contents + rel->r_offset - 2);
++	  bfd_signed_vma displacement
++	      = ((bfd_signed_vma) os3k_target
++		 - (bfd_signed_vma) (input_section->output_section->vma
++				     + input_section->output_offset
++				     + rel->r_offset));
++	  /* movea.l d16(a5),An; no instruction/relocation guessing.  */
++	  if ((opcode & 0xf1ff) == 0x206d && displacement >= -32768
++	      && displacement <= 32767)
++	    {
++	      bfd_put_16 (input_bfd, 0x41fa | (opcode & 0x0e00),
++			  contents + rel->r_offset - 2);
++	      relocation = os3k_target;
++	      rel->r_info = ELF32_R_INFO (r_symndx, R_68K_PC16);
++	      howto = howto_table + R_68K_PC16;
++	    }
++	}
 +
 +    os3k_final_relocate:
        r = _bfd_final_link_relocate (howto, input_bfd, input_section,
@@ -135,1320 +2157,28 @@
 +
 +/* Prototype OS3K ABI support.  */
 +extern void bfd_elf_m68k_os3k_enable (struct bfd_link_info *, bool);
-+extern bool bfd_elf_m68k_os3k_table
-+  (struct bfd_link_info *, asection *, bool);
++extern bool bfd_elf_m68k_os3k_table (struct bfd_link_info *, asection *, bool);
 +
-+extern bool bfd_elf_m68k_os3k_addresses
-+  (struct bfd_link_info *, asection *, bool, bool *);
++extern bool bfd_elf_m68k_os3k_addresses (struct bfd_link_info *, asection *,
++					 bool, bool *);
 +
 +extern bool bfd_elf_m68k_os3k_reset (struct bfd_link_info *);
 +extern bool bfd_elf_m68k_os3k_costs (struct bfd_link_info *, int);
-+extern bool bfd_elf_m68k_os3k_order (struct bfd_link_info *, asection **, unsigned int, unsigned int);
++extern bool bfd_elf_m68k_os3k_order (struct bfd_link_info *, asection **,
++				     unsigned int, unsigned int);
 +
 +extern void bfd_elf_m68k_os3k_regions (struct bfd_link_info *, bool);
---- /dev/null
-+++ b/bfd/elf32-m68k-os3k.h
-@@ -0,0 +1,976 @@
-+/* Experimental OS3K static ABI layer for GNU binutils 2.40.
-+   SPDX-License-Identifier: GPL-3.0-or-later
-+
-+   Included by elf32-m68k.c.  Runtime RAM pointers use bit 31 as a tag;
-+   firmware supplies A5 and CRT rebases the GOT plus this sorted table.  */
-+
-+static bool
-+os3k_error (bfd *abfd, asection *sec, const char *message)
-+{
-+  _bfd_error_handler (_("%pB(%pA): OS3K: %s"), abfd, sec, message);
-+  bfd_set_error (bfd_error_bad_value);
-+  return false;
-+}
-+
-+void
-+bfd_elf_m68k_os3k_enable (struct bfd_link_info *info, bool relax_rom)
-+{
-+  elf_m68k_hash_table (info)->os3k = true;
-+  elf_m68k_hash_table (info)->os3k_relax_rom = relax_rom;
-+}
-+
-+static bool
-+os3k_value (struct bfd_link_info *info, const char *name, bfd_vma *value)
-+{
-+  struct elf_link_hash_entry *h = elf_link_hash_lookup
-+    (elf_hash_table (info), name, false, false, true);
-+  if (h == NULL || (h->root.type != bfd_link_hash_defined
-+                    && h->root.type != bfd_link_hash_defweak))
-+    return false;
-+  *value = h->root.u.def.value;
-+  if (!bfd_is_abs_section (h->root.u.def.section))
-+    *value += h->root.u.def.section->output_section->vma
-+              + h->root.u.def.section->output_offset;
-+  return true;
-+}
-+
-+static bool
-+os3k_validate_reloc (struct bfd_link_info *info, bfd *abfd, asection *input,
-+                     Elf_Internal_Rela *rel, asection *target,
-+                     bfd_vma value, struct elf_link_hash_entry *h)
-+{
-+  unsigned int type = ELF32_R_TYPE (rel->r_info);
-+  bfd_vma site, rom, ram, initialized, got;
-+  bool absolute = target != NULL && bfd_is_abs_section (target);
-+
-+  if ((input->flags & SEC_ALLOC) == 0)
-+    return true;
-+  if (!os3k_value (info, "__os3k_rom_size", &rom)
-+      || !os3k_value (info, "__os3k_ram_size", &ram)
-+      || !os3k_value (info, "__os3k_image_size", &initialized)
-+      || !os3k_value (info, "__os3k_got_size", &got))
-+    return os3k_error (abfd, input, "missing ABI size symbols");
-+  site = input->output_section->vma + input->output_offset + rel->r_offset;
-+
-+  if (type == R_68K_GOT32O || type == R_68K_GOT16O || type == R_68K_GOT8O)
-+    {
-+      if (absolute || target == NULL || bfd_is_und_section (target))
-+        return os3k_error (abfd, input, "GOT target must be rebasable");
-+      if (rel->r_addend < 0 || rel->r_addend > 3)
-+        return os3k_error (abfd, input, "GOT slice must be within one longword");
-+      if (!(value <= rom || (value >= 0x80000000
-+                             && value <= 0x80000000 + ram)))
-+        return os3k_error (abfd, input, "GOT pointer target outside ROM/RAM");
-+    }
-+  if (type != R_68K_32 || ELF32_R_SYM (rel->r_info) == 0 || absolute)
-+    return true;
-+  /* These three header words contain link-time metadata, not pointers.  */
-+  if (h != NULL
-+      && ((site == 4 && strcmp (h->root.root.string, "__os3k_rom_size") == 0)
-+          || (site == 8 && strcmp (h->root.root.string, "__os3k_ram_size") == 0)
-+          || (site == 0x84 && strcmp (h->root.root.string, "Os3kEntry") == 0)))
-+    return true;
-+  if (initialized < 4 || site < 0x80000000 + got
-+      || site > 0x80000000 + initialized - 4 || (site & 1) != 0)
-+    return os3k_error (abfd, input, "absolute pointer outside initialized RAM");
-+  value = (value + rel->r_addend) & 0xffffffff;
-+  if (!(value <= rom || (value >= 0x80000000
-+                        && value <= 0x80000000 + ram)))
-+    return os3k_error (abfd, input, "pointer target outside ROM/RAM");
-+  return true;
-+}
-+
-+static int
-+os3k_offset_compare (const void *a, const void *b)
-+{
-+  bfd_vma x = *(const bfd_vma *) a, y = *(const bfd_vma *) b;
-+  return (x > y) - (x < y);
-+}
-+
-+/* Called after GC to size, then after allocation to fill.  Native RELA and
-+   symbol identities avoid disassembly, text parsing, and discovery relinks.
-+   The supplied script keeps .os3k.fixups in .data.reloc.  */
-+bool
-+bfd_elf_m68k_os3k_table (struct bfd_link_info *info, asection *table, bool fill)
-+{
-+  bfd *abfd;
-+  bfd_size_type count = 0, capacity = table->size / 4;
-+  bfd_vma *offsets = fill && capacity ? bfd_malloc (capacity * sizeof (*offsets)) : NULL;
-+  bool ok = false;
-+  if (fill && capacity && offsets == NULL)
-+    return false;
-+  if (table->output_section == NULL
-+      || strcmp (table->output_section->name, ".data.reloc") != 0)
-+    {
-+      os3k_error (table->owner, table, "script must KEEP .os3k.fixups in .data.reloc");
-+      goto done;
-+    }
-+  for (abfd = info->input_bfds; abfd != NULL; abfd = abfd->link.next)
-+    {
-+      asection *s;
-+      Elf_Internal_Shdr *hdr;
-+      Elf_Internal_Sym *locals = NULL;
-+      if (bfd_get_flavour (abfd) != bfd_target_elf_flavour)
-+        { os3k_error (abfd, table, "ELF inputs required"); goto done; }
-+      hdr = &elf_tdata (abfd)->symtab_hdr;
-+      for (s = abfd->sections; s != NULL; s = s->next)
-+        {
-+          Elf_Internal_Rela *rels, *r, *end;
-+          bool failed = false;
-+          if (s == table || (s->flags & SEC_ALLOC) == 0
-+              || (s->flags & SEC_EXCLUDE) != 0
-+              || s->output_section == NULL
-+              || bfd_is_abs_section (s->output_section)
-+              || strcmp (s->output_section->name, ".rom.ram") != 0
-+              || s->reloc_count == 0)
-+            continue;
-+          rels = _bfd_elf_link_read_relocs (abfd, s, NULL, NULL, info->keep_memory);
-+          if (rels == NULL)
-+            { if (locals != (void *) hdr->contents) free (locals); goto done; }
-+          end = rels + s->reloc_count;
-+          for (r = rels; r != end; ++r)
-+            {
-+              unsigned long index = ELF32_R_SYM (r->r_info);
-+              asection *target;
-+              if (ELF32_R_TYPE (r->r_info) != R_68K_32 || index == 0)
-+                continue;
-+              if (index < hdr->sh_info)
-+                {
-+                  if (locals == NULL)
-+                    {
-+                      locals = (Elf_Internal_Sym *) hdr->contents;
-+                      if (locals == NULL)
-+                        locals = bfd_elf_get_elf_syms (abfd, hdr, hdr->sh_info,
-+                                                       0, NULL, NULL, NULL);
-+                    }
-+                  if (locals == NULL) { failed = true; break; }
-+                  if (locals[index].st_shndx == SHN_ABS)
-+                    continue;
-+                  target = bfd_section_from_elf_index (abfd, locals[index].st_shndx);
-+                }
-+              else
-+                {
-+                  struct elf_link_hash_entry *h = elf_sym_hashes (abfd)[index - hdr->sh_info];
-+                  while (h->root.type == bfd_link_hash_indirect
-+                         || h->root.type == bfd_link_hash_warning)
-+                    h = (struct elf_link_hash_entry *) h->root.u.i.link;
-+                  if (h->root.type != bfd_link_hash_defined
-+                      && h->root.type != bfd_link_hash_defweak)
-+                    { failed = true; break; }
-+                  target = h->root.u.def.section;
-+                  if (bfd_is_abs_section (target))
-+                    continue;
-+                }
-+              if (target == NULL || bfd_is_und_section (target))
-+                { failed = true; break; }
-+              if (fill)
-+                {
-+                  if (count >= capacity) { failed = true; break; }
-+                  offsets[count] = s->output_section->vma + s->output_offset
-+                                   + r->r_offset - 0x80000000;
-+                }
-+              ++count;
-+            }
-+          if (elf_section_data (s)->relocs != rels) free (rels);
-+          if (failed)
-+            {
-+              os3k_error (abfd, s, "unresolved fixup or table size changed");
-+              if (locals != (void *) hdr->contents) free (locals);
-+              goto done;
-+            }
-+        }
-+      if (locals != (void *) hdr->contents) free (locals);
-+    }
-+  if (!fill)
-+    ok = bfd_set_section_size (table, count * 4);
-+  else if (count != capacity)
-+    os3k_error (table->owner, table, "fixup count changed after allocation");
-+  else
-+    {
-+      bfd_size_type i;
-+      if (count != 0)
-+        {
-+          qsort (offsets, count, sizeof (*offsets), os3k_offset_compare);
-+          table->contents = bfd_alloc (table->owner, count * 4);
-+          if (table->contents == NULL) goto done;
-+          for (i = 0; i < count; ++i)
-+            {
-+              if ((offsets[i] & 1) != 0 || (i && offsets[i] == offsets[i-1]))
-+                { os3k_error (table->owner, table, "odd or duplicate fixup"); goto done; }
-+              bfd_put_32 (table->owner, offsets[i], table->contents + i * 4);
-+            }
-+        }
-+      ok = true;
-+    }
-+done:
-+  free (offsets);
-+  return ok;
-+}
-+
-+/* Full-width compiler groups and immutable input snapshots.  Only declared
-+   groups may shrink.  GAS-resolved local edges have explicit compiler records. */
-+struct os3k_object;
-+struct os3k_code;
-+struct os3k_ref {
-+  struct os3k_object *object;
-+  struct elf_link_hash_entry *global;
-+  Elf_Internal_Sym local;
-+  asection *section;
-+  bfd_vma offset;
-+  bfd_signed_vma addend;
-+};
-+struct os3k_group {
-+  struct os3k_group *next;
-+  struct os3k_code *code;
-+  struct os3k_ref target;
-+  bfd_vma start, length, keep;
-+  unsigned int kind, reg;
-+  unsigned int relocation;
-+  unsigned int baseline_cost;
-+  bool wide, regional, region_defined;
-+  unsigned int base;
-+  struct os3k_ref anchor;
-+  bfd_vma region_value;
-+};
-+struct os3k_edge {
-+  struct os3k_edge *next;
-+  struct os3k_ref start, end, target, base;
-+  unsigned int kind;
-+  struct os3k_group *branch;
-+};
-+struct os3k_code {
-+  struct os3k_code *next;
-+  struct os3k_object *object;
-+  asection *section;
-+  bfd_vma size;
-+  bfd_byte *original, *current;
-+  Elf_Internal_Rela *relocs, *old_relocs;
-+  bool opaque;
-+  struct os3k_group **ordered;
-+  unsigned int group_count;
-+};
-+struct os3k_object {
-+  struct os3k_object *next;
-+  bfd *abfd;
-+  Elf_Internal_Sym *locals, *old_locals;
-+  unsigned int count;
-+};
-+struct os3k_global {
-+  struct os3k_global *next;
-+  struct elf_link_hash_entry *h;
-+  asection *section;
-+  bfd_vma value, size;
-+};
-+struct os3k_region {
-+  struct os3k_region *next;
-+  struct os3k_ref start, anchor;
-+  unsigned int base;
-+};
-+struct os3k_address_state {
-+  struct os3k_object *objects;
-+  struct os3k_code *codes;
-+  struct os3k_group *groups;
-+  struct os3k_edge *edges;
-+  struct os3k_global *globals;
-+  struct os3k_region *regions;
-+  bool final;
-+};
-+
-+static struct os3k_code *
-+os3k_code_for (struct os3k_address_state *st, asection *section)
-+{
-+  struct os3k_code *c;
-+  for (c=st->codes; c; c=c->next) if (c->section==section) return c;
-+  return NULL;
-+}
-+
-+static bfd_vma
-+os3k_map (struct os3k_address_state *st, asection *section, bfd_vma offset)
-+{
-+  struct os3k_code *c=os3k_code_for(st,section);
-+  struct os3k_group *g;
-+  unsigned int i;
-+  bfd_vma cut=0;
-+  if (!c || !c->original || c->opaque) return offset;
-+  for(i=0;i<c->group_count;i++) if((g=c->ordered[i]) && offset>g->start)
-+    {
-+      bfd_vma part=offset-g->start;
-+      if(part>g->length) part=g->length;
-+      if(part>g->keep) cut+=part-g->keep;
-+    }
-+  return offset-cut;
-+}
-+
-+static bool
-+os3k_bind (struct os3k_object *object, const Elf_Internal_Rela *r, struct os3k_ref *ref)
-+{
-+  bfd *abfd=object->abfd;
-+  unsigned long i=ELF32_R_SYM(r->r_info);
-+  memset(ref,0,sizeof(*ref)); ref->object=object; ref->addend=r->r_addend;
-+  if(i<object->count)
-+    {
-+      ref->local=object->old_locals[i];
-+      if(ref->local.st_shndx==SHN_ABS || ref->local.st_shndx==SHN_UNDEF) return false;
-+      ref->section=bfd_section_from_elf_index(abfd,ref->local.st_shndx);
-+      ref->offset=ref->local.st_value+r->r_addend;
-+    }
-+  else
-+    {
-+      struct elf_link_hash_entry *h=elf_sym_hashes(abfd)[i-object->count];
-+      while(h->root.type==bfd_link_hash_indirect || h->root.type==bfd_link_hash_warning)
-+        h=(struct elf_link_hash_entry *)h->root.u.i.link;
-+      if(h->root.type!=bfd_link_hash_defined && h->root.type!=bfd_link_hash_defweak) return false;
-+      ref->global=h; ref->section=h->root.u.def.section;
-+      ref->offset=h->root.u.def.value+r->r_addend;
-+    }
-+  return ref->section && !bfd_is_abs_section(ref->section) && !bfd_is_und_section(ref->section);
-+}
-+
-+static bfd_vma
-+os3k_ref_value (struct bfd_link_info *info, struct os3k_address_state *st, struct os3k_ref *ref)
-+{
-+  asection *s=ref->section;
-+  bfd_vma value;
-+  if(s->flags & SEC_CODE)
-+    return s->output_section->vma+s->output_offset+os3k_map(st,s,ref->offset);
-+  if(ref->global)
-+    value=ref->global->root.u.def.value+s->output_section->vma+s->output_offset+ref->addend;
-+  else
-+    {
-+      Elf_Internal_Sym sym=ref->local;
-+      Elf_Internal_Rela rel;
-+      /* Final ELF linking normally translates non-section local symbols
-+         in merged strings before relocate_section. Our layout pass runs
-+         earlier, so perform that same translation on an immutable copy. */
-+      if(s->sec_info_type==SEC_INFO_TYPE_MERGE && ELF_ST_TYPE(sym.st_info)!=STT_SECTION)
-+        {
-+          bfd_vma offset=_bfd_merged_section_offset(info->output_bfd,&s,
-+             elf_section_data(s)->sec_info,sym.st_value);
-+          value=s->output_section->vma+s->output_offset+offset+ref->addend;
-+        }
-+      else
-+        {
-+          memset(&rel,0,sizeof(rel)); rel.r_addend=ref->addend;
-+          value=_bfd_elf_rela_local_sym(info->output_bfd,&sym,&s,&rel)+rel.r_addend;
-+        }
-+    }
-+  return value & 0xffffffff;
-+}
-+
-+static bool
-+os3k_snapshot (struct bfd_link_info *info, struct os3k_address_state *st)
-+{
-+  bfd *abfd;
-+  for(abfd=info->input_bfds;abfd;abfd=abfd->link.next)
-+    {
-+      Elf_Internal_Shdr *hdr=&elf_tdata(abfd)->symtab_hdr;
-+      struct os3k_object *o=bfd_zalloc(abfd,sizeof(*o));
-+      asection *s;
-+      unsigned int i,n;
-+      if(!o) return false;
-+      o->abfd=abfd; o->count=hdr->sh_info;
-+      o->locals=(Elf_Internal_Sym *)hdr->contents;
-+      if(!o->locals && o->count)
-+        o->locals=bfd_elf_get_elf_syms(abfd,hdr,o->count,0,NULL,NULL,NULL);
-+      if(o->count && !o->locals) return false;
-+      hdr->contents=(unsigned char *)o->locals;
-+      o->old_locals=bfd_alloc(abfd,o->count*sizeof(*o->locals));
-+      if(o->count && !o->old_locals) return false;
-+      memcpy(o->old_locals,o->locals,o->count*sizeof(*o->locals));
-+      o->next=st->objects; st->objects=o;
-+      for(s=abfd->sections;s;s=s->next)
-+        if((s->flags&SEC_ALLOC) && !(s->flags&SEC_EXCLUDE) && s->output_section
-+            && !bfd_is_abs_section(s->output_section))
-+          {
-+            struct os3k_code *c=bfd_zalloc(abfd,sizeof(*c));
-+            if(!c) return false;
-+            c->object=o; c->section=s; c->size=s->size;
-+            if((s->flags&SEC_CODE) && s->size)
-+              {
-+                c->original=bfd_alloc(abfd,s->size); c->current=bfd_alloc(abfd,s->size);
-+                if(!c->original || !c->current || !bfd_get_section_contents(abfd,s,c->original,0,s->size)) return false;
-+                memcpy(c->current,c->original,s->size);
-+                s->contents=c->current; s->flags|=SEC_IN_MEMORY;
-+                elf_section_data(s)->this_hdr.contents=c->current;
-+              }
-+            if(s->reloc_count)
-+              {
-+                c->relocs=_bfd_elf_link_read_relocs(abfd,s,NULL,NULL,true);
-+                c->old_relocs=bfd_alloc(abfd,s->reloc_count*sizeof(*c->relocs));
-+                if(!c->relocs || !c->old_relocs) return false;
-+                memcpy(c->old_relocs,c->relocs,s->reloc_count*sizeof(*c->relocs));
-+                elf_section_data(s)->relocs=c->relocs;
-+              }
-+            c->next=st->codes; st->codes=c;
-+          }
-+      n=hdr->sh_size/sizeof(Elf32_External_Sym)-hdr->sh_info;
-+      for(i=0;i<n;i++)
-+        {
-+          struct elf_link_hash_entry *h=elf_sym_hashes(abfd)[i];
-+          struct os3k_global *g;
-+          if((h->root.type!=bfd_link_hash_defined && h->root.type!=bfd_link_hash_defweak)
-+              || h->root.u.def.section->owner!=abfd || !(h->root.u.def.section->flags&SEC_CODE)) continue;
-+          for(g=st->globals;g;g=g->next) if(g->h==h) break;
-+          if(g) continue;
-+          g=bfd_zalloc(abfd,sizeof(*g)); if(!g) return false;
-+          g->h=h; g->section=h->root.u.def.section; g->value=h->root.u.def.value; g->size=h->size;
-+          g->next=st->globals; st->globals=g;
-+        }
-+    }
-+  return true;
-+}
-+
-+/* All metadata fields use standard R_68K_32 relocations, except the final
-+   kind word.  They refer to immutable original input offsets. */
-+static bool
-+os3k_call_group (struct os3k_group *g) { return g->kind==3 || g->kind==4; }
-+static bool
-+os3k_write_group (struct os3k_group *g) { return g->kind==2 || g->kind==6; }
-+
-+/* Extension bytes in an ordinary 68000 effective address. No scaled or full
-+   68020 index formats are accepted in compiler group payloads. */
-+static int
-+os3k_ea_extra (unsigned int ea, unsigned int size)
-+{
-+  unsigned int mode=ea>>3,reg=ea&7;
-+  if(mode<=4)return 0;
-+  if(mode<=6)return 2;
-+  if(reg==0 || reg==2 || reg==3)return 2;
-+  if(reg==1)return 4;
-+  if(reg==4)return size==4?4:2;
-+  return -1;
-+}
-+
-+static bool
-+os3k_payload_valid (struct os3k_group *g)
-+{
-+  bfd *abfd=g->code->object->abfd;
-+  unsigned int w=bfd_get_16(abfd,g->code->original+g->start+10);
-+  unsigned int bytes=g->length-10,top=w>>12,size;
-+  int extra;
-+  if(g->kind==1 || g->kind==2)
-+    {
-+      unsigned int src=w&63,dst=(((w>>6)&7)<<3)|((w>>9)&7);
-+      if(top<1 || top>3)return false;
-+      size=top==1?1:top==2?4:2;
-+      if(g->kind==1)
-+        { if(src!=(0x10|g->reg) || (dst>>3==7 && (dst&7)>=2) || (dst>>3==1 && size!=4))return false;
-+          extra=os3k_ea_extra(dst,size); }
-+      else
-+        { if(dst!=(0x10|g->reg))return false;extra=os3k_ea_extra(src,size); }
-+      return extra>=0 && bytes==2+(unsigned int)extra;
-+    }
-+  if(g->kind==3 || g->kind==4)
-+    return bytes==2 && w==((g->kind==3?0x4e90:0x4ed0)|g->reg);
-+  if(g->kind==7)return bytes==2 && w==(0x4850|g->reg);
-+  if((w&63)!=(0x10|g->reg))return false;
-+  if(g->kind==5)
-+    return bytes==2 && ((top==8 || top==9 || top==11 || top==12 || top==13)
-+      && (((w>>6)&7)<=2 || ((top==9 || top==11 || top==13) && ((w>>6)&7)==7)
-+          || ((top==8 || top==12) && (((w>>6)&7)==3 || ((w>>6)&7)==7))));
-+  if(g->kind==6)
-+    {
-+      unsigned int sz=(w>>6)&3;
-+      if(sz==3)return false;
-+      if(top==5 || (w&0xff00)==0x4200 || (w&0xff00)==0x4a00
-+         || (w&0xff00)==0x4400 || (w&0xff00)==0x4600)return bytes==2;
-+      if((top==8 || top==9 || top==11 || top==12 || top==13) && (w&0x100))return bytes==2;
-+      if((w&0xff00)==0x0000 || (w&0xff00)==0x0200 || (w&0xff00)==0x0400
-+         || (w&0xff00)==0x0600 || (w&0xff00)==0x0a00 || (w&0xff00)==0x0c00)
-+        return bytes==(sz==2?6:4);
-+    }
-+  return false;
-+}
-+
-+static bool
-+os3k_metadata (struct bfd_link_info *info, struct os3k_address_state *st)
-+{
-+  struct os3k_object *o;
-+  for(o=st->objects;o;o=o->next)
-+    {
-+      asection *s;
-+      for(s=o->abfd->sections;s;s=s->next)
-+        {
-+          unsigned int width=0,refs=0,i,j;
-+          Elf_Internal_Rela *rels;
-+          bfd_byte *bytes;
-+          if(strcmp(s->name,".os3k.groups")==0 || strcmp(s->name,".os3k.regions")==0) {width=12;refs=2;}
-+          else if(strcmp(s->name,".os3k.edges")==0) {width=20;refs=4;}
-+          else if(strcmp(s->name,".os3k.opaque")==0) {width=4;refs=1;}
-+          else continue;
-+          if((s->flags&SEC_ALLOC) || s->size%width || s->reloc_count!=s->size/width*refs)
-+            return os3k_error(o->abfd,s,"invalid compiler metadata extent");
-+          if(!s->size) continue;
-+          bytes=bfd_alloc(o->abfd,s->size);
-+          rels=_bfd_elf_link_read_relocs(o->abfd,s,NULL,NULL,true);
-+          if(!bytes || !rels || !bfd_get_section_contents(o->abfd,s,bytes,0,s->size)) return false;
-+          for(i=0;i<s->size/width;i++)
-+            {
-+              struct os3k_ref r[4];
-+              struct os3k_code *c=NULL;
-+              for(j=0;j<refs;j++)
-+                {
-+                  if(ELF32_R_TYPE(rels[i*refs+j].r_info)!=R_68K_32
-+                     || rels[i*refs+j].r_offset!=i*width+j*4
-+                     || !os3k_bind(o,&rels[i*refs+j],&r[j]))
-+                    return os3k_error(o->abfd,s,"invalid compiler metadata reference");
-+                  if(j==0)
-+                    {
-+                      c=os3k_code_for(st,r[0].section);
-+                      if(!c || !c->original)break;
-+                    }
-+                }
-+              if(!c || !c->original) continue; /* Ignore dead metadata before resolving its other symbols. */
-+              if(width==4) {c->opaque=true;continue;}
-+              if(strcmp(s->name,".os3k.regions")==0)
-+                {
-+                  struct os3k_region *region=bfd_zalloc(o->abfd,sizeof(*region));
-+                  if(!region)return false;
-+                  region->start=r[0];region->anchor=r[1];
-+                  region->base=bfd_get_32(o->abfd,bytes+i*width+8);
-+                  region->next=st->regions;st->regions=region;continue;
-+                }
-+              if(r[1].section!=r[0].section || r[1].offset<r[0].offset || r[1].offset>c->size)
-+                return os3k_error(o->abfd,s,"metadata crosses a section boundary");
-+              if(width==12)
-+                {
-+                  struct os3k_group *g,*other;
-+                  unsigned int n;
-+                  Elf_Internal_Rela rel;
-+                  g=bfd_zalloc(o->abfd,sizeof(*g)); if(!g) return false;
-+                  g->code=c;g->start=r[0].offset;g->length=r[1].offset-g->start;g->keep=g->length;
-+                  g->kind=bfd_get_32(o->abfd,bytes+i*width+8);
-+                  if(g->kind>7 || (g->kind==0?g->length!=10:(g->length<12 || g->length>20 || (g->length&1))) || (g->start&1))
-+                    return os3k_error(o->abfd,s,"invalid full-width group kind or length");
-+                  for(other=st->groups;other;other=other->next)
-+                    if(other->code==c && g->start<other->start+other->length && other->start<g->start+g->length)
-+                      return os3k_error(o->abfd,s,"overlapping compiler groups");
-+                  for(n=0;n<c->section->reloc_count;n++)
-+                    if(c->old_relocs[n].r_offset==g->start+6) break;
-+                  if(n==c->section->reloc_count || ELF32_R_TYPE(c->old_relocs[n].r_info)!=R_68K_PC32)
-+                    return os3k_error(o->abfd,s,"group lacks its PC32 relocation");
-+                  g->relocation=n;rel=c->old_relocs[n];rel.r_addend-=4;
-+                  if(!os3k_bind(o,&rel,&g->target)) return os3k_error(o->abfd,s,"group target is not rebasable");
-+                  n=bfd_get_16(o->abfd,c->original+g->start);
-+                  g->reg=(n>>9)&7;
-+                  if((n&0xf1ff)!=0x41fa || bfd_get_16(o->abfd,c->original+g->start+2)!=0
-+                     || bfd_get_16(o->abfd,c->original+g->start+4)!=(0xd1fc|(g->reg<<9)))
-+                    return os3k_error(o->abfd,s,"invalid full-width address instructions");
-+                  if(g->kind && !os3k_payload_valid(g))
-+                    return os3k_error(o->abfd,s,"group payload does not match its contract");
-+                  for(n=0;n<c->section->reloc_count;n++)
-+                    if(n!=g->relocation && c->old_relocs[n].r_offset>=g->start
-+                       && c->old_relocs[n].r_offset<g->start+g->length
-+                       && ELF32_R_TYPE(c->old_relocs[n].r_info)!=R_68K_NONE)
-+                      return os3k_error(o->abfd,s,"unexpected relocation inside compiler group");
-+                  g->next=st->groups;st->groups=g;
-+                }
-+              else
-+                {
-+                  struct os3k_edge *e=bfd_zalloc(o->abfd,sizeof(*e)); if(!e) return false;
-+                  e->start=r[0];e->end=r[1];e->target=r[2];e->base=r[3];
-+                  e->kind=bfd_get_32(o->abfd,bytes+i*width+16);
-+                  if(e->kind>2) return os3k_error(o->abfd,s,"unknown local edge kind");
-+                  /* Internal kind 8 shares the normal shrink/remap machinery.
-+                     Only real 68000 Bcc/BRA word encodings are candidates;
-+                     DBcc retains its word displacement. Opaque code stays fixed. */
-+                  if(!e->kind && e->end.offset-e->start.offset==4)
-+                    {
-+                      unsigned int w=bfd_get_16(o->abfd,c->original+e->start.offset);
-+                      if((w&0xf0ff)==0x6000 && w!=0x6100)
-+                        {
-+                          struct os3k_group *g=bfd_zalloc(o->abfd,sizeof(*g));
-+                          if(!g)return false;
-+                          g->code=c;g->target=e->target;g->start=e->start.offset;
-+                          g->length=g->keep=4;g->kind=8;
-+                          g->next=st->groups;st->groups=g;e->branch=g;
-+                        }
-+                    }
-+                  e->next=st->edges;st->edges=e;
-+                }
-+            }
-+        }
-+    }
-+  for(struct os3k_region *region=st->regions;region;region=region->next)
-+    {
-+      struct os3k_group *g;
-+      for(g=st->groups;g;g=g->next)
-+        if(g->code->section==region->start.section && g->start==region->start.offset)break;
-+      if(!g || g->kind!=3 || g->regional || region->base<2 || region->base>6
-+         || region->base==5 || region->base==g->reg)
-+        return os3k_error(region->start.object->abfd,region->start.section,"invalid shared ROM base contract");
-+      g->regional=g->region_defined=true;g->base=region->base;g->anchor=region->anchor;
-+    }
-+  return true;
-+}
-+
-+enum os3k_form { OS3K_FULL, OS3K_ROM16, OS3K_RAM16, OS3K_CALL8,
-+                 OS3K_RAM_ZERO, OS3K_ROM_SPLIT, OS3K_RAM_SPLIT, OS3K_ROM_STORE, OS3K_REGION16, OS3K_DROP, OS3K_REGION0 };
-+
-+static enum os3k_form
-+os3k_choose_form (struct os3k_group *g,bfd_vma target,bfd_vma start)
-+{
-+  if(g->wide)return OS3K_FULL;
-+  if(!g->code->opaque && (g->kind==8 || g->kind==4)
-+     && target==start+g->keep)return OS3K_DROP;
-+  if(g->kind==8)
-+    {
-+      bfd_signed_vma d=(bfd_signed_vma)target-(bfd_signed_vma)(start+2);
-+      return d>=-128 && d<=127 && d!=0?OS3K_CALL8:OS3K_FULL;
-+    }
-+  if(target>=0x80000000)
-+    {
-+      bfd_vma offset=target-0x80000000;
-+      if(offset==0) return OS3K_RAM_ZERO;
-+      if(offset<=32767) return OS3K_RAM16;
-+      if(g->kind && offset<=65500) return OS3K_RAM_SPLIT;
-+    }
-+  else
-+    {
-+      bfd_signed_vma d=(bfd_signed_vma)target-(bfd_signed_vma)(start+2);
-+      if(g->regional && g->region_value==target)return OS3K_REGION0;
-+      /* Width regrowth pins a group if alignment invalidates a boundary. */
-+      if(os3k_call_group(g) && d>=-128 && d<=127 && d!=0) return OS3K_CALL8;
-+      if(d>=-32750 && d<=32750)
-+        return os3k_write_group(g)?OS3K_ROM_STORE:OS3K_ROM16;
-+      if(g->regional && g->region_value<0x80000000)
-+        {
-+          bfd_signed_vma delta=(bfd_signed_vma)target-(bfd_signed_vma)g->region_value;
-+          if(delta>=-32768 && delta<=32767)return OS3K_REGION16;
-+        }
-+      if(d>=-65500 && d<=65500) return OS3K_ROM_SPLIT;
-+    }
-+  return OS3K_FULL;
-+}
-+
-+static enum os3k_form
-+os3k_group_form (struct bfd_link_info *info,struct os3k_address_state *st,struct os3k_group *g)
-+{
-+  bfd_vma start=g->code->section->output_section->vma+g->code->section->output_offset
-+    +os3k_map(st,g->code->section,g->start);
-+  if(g->regional)g->region_value=os3k_ref_value(info,st,&g->anchor);
-+  return os3k_choose_form(g,os3k_ref_value(info,st,&g->target),start);
-+}
-+
-+static bfd_vma
-+os3k_group_size (struct os3k_group *g, enum os3k_form form, bfd_vma target)
-+{
-+  if(form==OS3K_DROP)return 0;
-+  if(form==OS3K_REGION16)return 4;
-+  if(form==OS3K_REGION0)return 2;
-+  if(g->kind==8)return form==OS3K_CALL8?2:4;
-+  bfd_vma payload=g->length-10;
-+  switch(form)
-+    {
-+    case OS3K_CALL8:return 2;
-+    case OS3K_RAM_ZERO:return g->kind?payload:2;
-+    case OS3K_ROM16:case OS3K_RAM16:return g->kind?payload+2:4;
-+    case OS3K_ROM_STORE:return payload+4;
-+    case OS3K_ROM_SPLIT:case OS3K_RAM_SPLIT:return g->kind?payload+6:8;
-+    default:
-+      if(g->kind && (target>=0x80000000 || !os3k_write_group(g)))return payload+8;
-+      return (target>=0x80000000?8:10)+payload;
-+    }
-+}
-+
-+static void
-+os3k_project_symbols (struct os3k_address_state *st)
-+{
-+  struct os3k_object *o;struct os3k_global *g;
-+  for(o=st->objects;o;o=o->next)
-+    {
-+      unsigned int i;
-+      for(i=0;i<o->count;i++)
-+        {
-+          Elf_Internal_Sym *old=&o->old_locals[i],*sym=&o->locals[i];
-+          asection *s;
-+          if(old->st_shndx==SHN_ABS || old->st_shndx==SHN_UNDEF) continue;
-+          s=bfd_section_from_elf_index(o->abfd,old->st_shndx);
-+          if(!s || !(s->flags&SEC_CODE)) continue;
-+          sym->st_value=os3k_map(st,s,old->st_value);
-+          sym->st_size=os3k_map(st,s,old->st_value+old->st_size)-sym->st_value;
-+        }
-+    }
-+  for(g=st->globals;g;g=g->next)
-+    {
-+      g->h->root.u.def.value=os3k_map(st,g->section,g->value);
-+      g->h->size=os3k_map(st,g->section,g->value+g->size)-g->h->root.u.def.value;
-+    }
-+}
-+
-+static int
-+os3k_group_order (const void *a,const void *b)
-+{
-+  bfd_vma x=(*(struct os3k_group *const *)a)->start;
-+  bfd_vma y=(*(struct os3k_group *const *)b)->start;
-+  return (x>y)-(x<y);
-+}
-+
-+static bool
-+os3k_order_groups (struct os3k_address_state *st)
-+{
-+  struct os3k_code *c;struct os3k_group *g;
-+  for(c=st->codes;c;c=c->next)
-+    {
-+      unsigned int n=0;
-+      for(g=st->groups;g;g=g->next) if(g->code==c)n++;
-+      c->group_count=n;
-+      if(!n)continue;
-+      c->ordered=bfd_alloc(c->object->abfd,n*sizeof(*c->ordered));if(!c->ordered)return false;
-+      n=0;for(g=st->groups;g;g=g->next)if(g->code==c)c->ordered[n++]=g;
-+      qsort(c->ordered,n,sizeof(*c->ordered),os3k_group_order);
-+      for(unsigned int i=1;i<n;i++)
-+        if(c->ordered[i-1]->start+c->ordered[i-1]->length>c->ordered[i]->start)
-+          return os3k_error(c->object->abfd,c->section,"overlapping shrink groups");
-+    }
-+  return true;
-+}
-+
-+static bool
-+os3k_rebuild (struct os3k_address_state *st)
-+{
-+  struct os3k_code *c;
-+  for(c=st->codes;c;c=c->next) if(c->original)
-+    {
-+      bfd_vma source=0,output=0;
-+      unsigned int i;
-+      if(!c->opaque) for(i=0;i<c->group_count;i++)
-+        {
-+          struct os3k_group *g=c->ordered[i];
-+          bfd_vma length=g->start-source+g->keep;
-+          memcpy(c->current+output,c->original+source,length);
-+          output+=length;source=g->start+g->length;
-+        }
-+      memcpy(c->current+output,c->original+source,c->size-source);
-+      output+=c->size-source;
-+      if(!bfd_set_section_size(c->section,output)) return false;
-+    }
-+  os3k_project_symbols(st);
-+  return true;
-+}
-+
-+static void
-+os3k_adjust_relocations (struct os3k_address_state *st)
-+{
-+  struct os3k_code *c;
-+  for(c=st->codes;c;c=c->next)
-+    {
-+      unsigned int i;
-+      for(i=0;i<c->section->reloc_count;i++)
-+        {
-+          Elf_Internal_Rela *old=&c->old_relocs[i],*r=&c->relocs[i];
-+          unsigned long index=ELF32_R_SYM(old->r_info);
-+          *r=*old;r->r_offset=os3k_map(st,c->section,old->r_offset);
-+          if(index<c->object->count)
-+            {
-+              Elf_Internal_Sym *sym=&c->object->old_locals[index];
-+              asection *s;
-+              if(sym->st_shndx==SHN_ABS || sym->st_shndx==SHN_UNDEF)continue;
-+              s=bfd_section_from_elf_index(c->object->abfd,sym->st_shndx);
-+              if(s && (s->flags&SEC_CODE))
-+                r->r_addend=os3k_map(st,s,sym->st_value+old->r_addend)-os3k_map(st,s,sym->st_value);
-+            }
-+        }
-+    }
-+}
-+
-+/* MOVE has a separately encoded destination EA and source-before-destination
-+   extensions. Other grouped operations have the EA in the low six bits. */
-+static void
-+os3k_emit_payload (struct os3k_group *g,bfd_byte *out,unsigned int ea,
-+                   bool extension,bfd_vma value)
-+{
-+  bfd *abfd=g->code->object->abfd;
-+  const bfd_byte *old=g->code->original+g->start+10;
-+  unsigned int bytes=g->length-10,w=bfd_get_16(abfd,old);
-+  if(g->kind==2)w=(w&0xf03f)|((ea&7)<<9)|((ea>>3)<<6);
-+  else w=(w&0xffc0)|ea;
-+  bfd_put_16(abfd,w,out);
-+  if(extension && g->kind==1)
-+    { bfd_put_16(abfd,value,out+2);memcpy(out+4,old+2,bytes-2); }
-+  else
-+    { memcpy(out+2,old+2,bytes-2);if(extension)bfd_put_16(abfd,value,out+bytes); }
-+}
-+
-+static bool
-+os3k_write_groups (struct bfd_link_info *info,struct os3k_address_state *st)
-+{
-+  struct os3k_group *g;
-+  for(g=st->groups;g;g=g->next)
-+    {
-+      struct os3k_code *c=g->code; bfd *abfd=c->object->abfd;
-+      bfd_vma at=os3k_map(st,c->section,g->start),target=os3k_ref_value(info,st,&g->target);
-+      bfd_vma pc=c->section->output_section->vma+c->section->output_offset+at;
-+      bfd_vma rom,ram,actual,prefix=0,extension_value=0;
-+      unsigned int ea=0x10|g->reg;
-+      bool extension=false;
-+      enum os3k_form form=os3k_group_form(info,st,g);
-+      if(g->kind==8)
-+        {
-+          /* The edge writer owns these bytes. Consume GAS's optional RELA
-+             before deleting its original word field. */
-+          unsigned int i;
-+          for(i=0;i<c->section->reloc_count;i++)
-+            if(c->old_relocs[i].r_offset>=g->start
-+               && c->old_relocs[i].r_offset<g->start+4)
-+              {c->relocs[i].r_info=ELF32_R_INFO(0,R_68K_NONE);
-+               c->relocs[i].r_offset=at;c->relocs[i].r_addend=0;}
-+          continue;
-+        }
-+      Elf_Internal_Rela *r=&c->relocs[g->relocation];
-+      actual=os3k_group_size(g,form,target);
-+      if(!os3k_value(info,"__os3k_rom_size",&rom) || !os3k_value(info,"__os3k_ram_size",&ram)
-+         || !(target<=rom || (target>=0x80000000 && target<=0x80000000+ram)))
-+        return os3k_error(abfd,c->section,"full-width target outside ROM/RAM");
-+      if(actual>g->keep)return os3k_error(abfd,c->section,"relaxed group became out of range");
-+      if(os3k_call_group(g) && (target&1))return os3k_error(abfd,c->section,"unaligned call target");
-+      r->r_info=ELF32_R_INFO(0,R_68K_NONE);r->r_offset=at;r->r_addend=0;
-+      if(form==OS3K_DROP)continue;
-+      if(form==OS3K_REGION0)
-+        bfd_put_16(abfd,0x4e90|g->base,c->current+at);
-+      else if(form==OS3K_REGION16)
-+        {
-+          bfd_put_16(abfd,0x4ea8|g->base,c->current+at);
-+          bfd_put_16(abfd,target-g->region_value,c->current+at+2);
-+        }
-+      else if(form==OS3K_CALL8)
-+        {
-+          bfd_signed_vma d=(bfd_signed_vma)target-(bfd_signed_vma)(pc+2);
-+          if(d < -128 || d > 127 || d==0)return os3k_error(abfd,c->section,"short call out of range");
-+          bfd_put_16(abfd,(g->kind==3?0x6100:0x6000)|(d&255),c->current+at);
-+        }
-+      else if(os3k_call_group(g) && form==OS3K_ROM16)
-+        { bfd_put_16(abfd,g->kind==3?0x6100:0x6000,c->current+at);
-+          bfd_put_16(abfd,target-(pc+2),c->current+at+2); }
-+      else if(g->kind==0)
-+        {
-+          if(form==OS3K_RAM_ZERO)bfd_put_16(abfd,0x204d|(g->reg<<9),c->current+at);
-+          else if(form==OS3K_ROM16 || form==OS3K_RAM16)
-+            { bfd_put_16(abfd,(form==OS3K_RAM16?0x41ed:0x41fa)|(g->reg<<9),c->current+at);
-+              bfd_put_16(abfd,form==OS3K_RAM16?target-0x80000000:target-(pc+2),c->current+at+2); }
-+          else if(form==OS3K_ROM_SPLIT)
-+            {
-+              bfd_signed_vma d=(bfd_signed_vma)target-(bfd_signed_vma)(pc+2);
-+              bfd_signed_vma first=d < -32768?-32768:d >32767?32767:d,second=d-first;
-+              if(second < -32768 || second>32767)return os3k_error(abfd,c->section,"split displacement out of range");
-+              bfd_put_16(abfd,0x41fa|(g->reg<<9),c->current+at);bfd_put_16(abfd,first,c->current+at+2);
-+              bfd_put_16(abfd,0xd0fc|(g->reg<<9),c->current+at+4);bfd_put_16(abfd,second,c->current+at+6);
-+            }
-+          else if(target>=0x80000000)
-+            { bfd_put_16(abfd,0x204d|(g->reg<<9),c->current+at);bfd_put_16(abfd,0xd1fc|(g->reg<<9),c->current+at+2);
-+              bfd_put_32(abfd,target-0x80000000,c->current+at+4); }
-+          else
-+            { bfd_put_16(abfd,0x41fa|(g->reg<<9),c->current+at);bfd_put_16(abfd,0,c->current+at+2);
-+              bfd_put_16(abfd,0xd1fc|(g->reg<<9),c->current+at+4);bfd_put_32(abfd,target-(pc+2),c->current+at+6); }
-+        }
-+      else
-+        {
-+          if(form==OS3K_RAM_ZERO)ea=0x15;
-+          else if(form==OS3K_ROM16 || form==OS3K_RAM16)
-+            { ea=form==OS3K_RAM16?0x2d:0x3a;extension=true;
-+              extension_value=form==OS3K_RAM16?target-0x80000000:target-(pc+2); }
-+          else if(form==OS3K_ROM_SPLIT || form==OS3K_RAM_SPLIT || form==OS3K_ROM_STORE)
-+            {
-+              bfd_signed_vma d=form==OS3K_RAM_SPLIT?(bfd_signed_vma)(target-0x80000000)
-+                :(bfd_signed_vma)target-(bfd_signed_vma)(pc+2);
-+              bfd_signed_vma first=d < -32768?-32768:d>32767?32767:d,second=d-first;
-+              if(second < -32768 || second>32767)return os3k_error(abfd,c->section,"split displacement out of range");
-+              bfd_put_16(abfd,(form==OS3K_RAM_SPLIT?0x41ed:0x41fa)|(g->reg<<9),c->current+at);
-+              bfd_put_16(abfd,first,c->current+at+2);prefix=4;
-+              if(form!=OS3K_ROM_STORE){ea=0x28|g->reg;extension=true;extension_value=second;}
-+            }
-+          else if(target>=0x80000000 || !os3k_write_group(g))
-+            {
-+              bool ram_index=target>=0x80000000;
-+              bfd_put_16(abfd,0x207c|(g->reg<<9),c->current+at);
-+              bfd_put_32(abfd,ram_index?target-0x80000000:target-(pc+8),c->current+at+2);
-+              prefix=6;ea=ram_index?0x35:0x3b;extension=true;extension_value=0x8800|(g->reg<<12);
-+            }
-+          else
-+            {
-+              bfd_put_16(abfd,0x41fa|(g->reg<<9),c->current+at);bfd_put_16(abfd,0,c->current+at+2);
-+              bfd_put_16(abfd,0xd1fc|(g->reg<<9),c->current+at+4);bfd_put_32(abfd,target-(pc+2),c->current+at+6);prefix=10;
-+            }
-+          os3k_emit_payload(g,c->current+at+prefix,ea,extension,extension_value);
-+        }
-+      while(actual<g->keep){bfd_put_16(abfd,0x4e71,c->current+at+actual);actual+=2;}
-+    }
-+  return true;
-+}
-+
-+static bool
-+os3k_write_edges (struct bfd_link_info *info,struct os3k_address_state *st)
-+{
-+  struct os3k_edge *e;
-+  for(e=st->edges;e;e=e->next)
-+    {
-+      struct os3k_code *c=os3k_code_for(st,e->start.section);
-+      bfd *abfd=c->object->abfd;
-+      bfd_vma at=os3k_map(st,c->section,e->start.offset);
-+      bfd_vma length=e->end.offset-e->start.offset;
-+      bfd_signed_vma value=(bfd_signed_vma)os3k_ref_value(info,st,&e->target)
-+        -(bfd_signed_vma)os3k_ref_value(info,st,&e->base);
-+      unsigned int word=bfd_get_16(abfd,c->original+e->start.offset);
-+      if(e->branch && e->branch->keep==0 && !c->opaque)continue;
-+      if(e->branch && e->branch->keep==2 && !c->opaque)
-+        {
-+          if(value < -128 || value>127 || value==0)
-+            return os3k_error(abfd,c->section,"relaxed local branch out of range");
-+          bfd_put_16(abfd,(word&0xff00)|(value&0xff),c->current+at);
-+        }
-+      else if(e->kind)
-+        {
-+          if(length!=(e->kind==1?2:4) || (e->kind==1 && (value < -32768 || value >32767)))
-+            return os3k_error(abfd,c->section,"jump table displacement overflow");
-+          if(e->kind==1)bfd_put_16(abfd,value,c->current+at);else bfd_put_32(abfd,value,c->current+at);
-+        }
-+      else if(length==2 && (word&0xf000)==0x6000 && (word&0xff)!=0)
-+        {
-+          if(value < -128 || value>127) return os3k_error(abfd,c->section,"short branch grew out of range");
-+          if(value==0 && (word&0xff00)==0x6100)return os3k_error(abfd,c->section,"short call acquired zero displacement");
-+          bfd_put_16(abfd,value?((word&0xff00)|(value&0xff)):0x4e71,c->current+at);
-+        }
-+      else if(length==4 && (((word&0xf000)==0x6000 && (word&0xff)==0) || (word&0xf0f8)==0x50c8))
-+        {
-+          if(value < -32768 || value>32767)return os3k_error(abfd,c->section,"word branch grew out of range");
-+          bfd_put_16(abfd,value,c->current+at+2);
-+        }
-+      else return os3k_error(abfd,c->section,"unsupported compiler branch encoding");
-+    }
-+  return true;
-+}
-+
-+bool
-+bfd_elf_m68k_os3k_addresses (struct bfd_link_info *info,asection *got,bool relax,bool *changed)
-+{
-+  struct os3k_address_state *st=elf_m68k_hash_table(info)->os3k_addresses;
-+  struct os3k_group *g;
-+  *changed=false;
-+  if(!relax)
-+    {
-+      st=bfd_zalloc(got->owner,sizeof(*st));if(!st)return false;
-+      elf_m68k_hash_table(info)->os3k_addresses=st;
-+      if(!os3k_snapshot(info,st) || !os3k_metadata(info,st) || !os3k_order_groups(st))return false;
-+      return bfd_set_section_size(got,0);
-+    }
-+  if(!st || st->final)return st!=NULL;
-+  for(g=st->groups;g;g=g->next)
-+    {
-+      bfd_vma value=os3k_ref_value(info,st,&g->target);
-+      bfd_vma keep=os3k_group_size(g,os3k_group_form(info,st,g),value);
-+      if(g->code->opaque) keep=g->length;
-+      /* Alignment can make a boundary reference grow during relaxation.
-+         Widen once and pin that group, rather than emitting an invalid short
-+         form or oscillating between two layouts. Other groups still shrink. */
-+      if(keep>g->keep && !g->code->opaque)
-+        {g->wide=true;keep=os3k_group_size(g,OS3K_FULL,value);}
-+      if(keep!=g->keep){g->keep=keep;*changed=true;}
-+    }
-+  if(*changed)return os3k_rebuild(st);
-+  os3k_adjust_relocations(st);
-+  if(!os3k_write_groups(info,st) || !os3k_write_edges(info,st))return false;
-+  st->final=true;
-+  return true;
-+}
-+
-+#include "elf32-m68k-os3k-layout.h"
---- /dev/null
-+++ b/bfd/elf32-m68k-os3k-layout.h
-@@ -0,0 +1,318 @@
-+/* Native placement operates on already selected, GC-live input sections. It
-+   never changes archive resolution. The optional speed policy preserves each
-+   group's modeled execution cost; size-first placement only bounds ROM/ranges. */
-+static unsigned int
-+os3k_form_cost (struct os3k_group *g,enum os3k_form form,bfd_vma target)
-+{
-+  unsigned int cost;
-+  if(form==OS3K_DROP)return 0;
-+  if(form==OS3K_REGION16)return 18;
-+  if(form==OS3K_REGION0)return 16;
-+  if(g->kind==8)return form==OS3K_CALL8?10:12;
-+  if(g->kind==0)
-+    cost=form==OS3K_RAM_ZERO?4:form==OS3K_ROM16 || form==OS3K_RAM16?8:
-+         form==OS3K_ROM_SPLIT || target>=0x80000000?20:24;
-+  else if(os3k_call_group(g))
-+    cost=(form==OS3K_CALL8 || form==OS3K_ROM16 || form==OS3K_RAM16)?18:
-+         form==OS3K_RAM_ZERO?16:form==OS3K_ROM_SPLIT || form==OS3K_RAM_SPLIT?26:34;
-+  else if(g->kind==7)
-+    cost=form==OS3K_RAM_ZERO?12:form==OS3K_ROM16 || form==OS3K_RAM16?16:
-+         form==OS3K_ROM_SPLIT || form==OS3K_RAM_SPLIT?24:32;
-+  else
-+    /* Common payload timing cancels. Address-mode deltas from (An) are
-+       +4 for d16, +6 for brief index; prefixes add their own bytes. */
-+    cost=form==OS3K_RAM_ZERO?0:form==OS3K_ROM16 || form==OS3K_RAM16?4:
-+         form==OS3K_ROM_STORE?8:form==OS3K_ROM_SPLIT || form==OS3K_RAM_SPLIT?12:
-+         target>=0x80000000 || !os3k_write_group(g)?18:24;
-+  if(g->kind==4)cost-=8; /* JMP/BRA versus JSR/BSR. */
-+  if(g->code->opaque && g->kind!=4)
-+    cost+=(g->length-os3k_group_size(g,form,target))/2*4;
-+  return cost;
-+}
-+
-+bool
-+bfd_elf_m68k_os3k_reset (struct bfd_link_info *info)
-+{
-+  struct os3k_address_state *st=elf_m68k_hash_table(info)->os3k_addresses;
-+  struct os3k_group *g;struct os3k_code *c;
-+  if(!st)return false;
-+  st->final=false;
-+  for(g=st->groups;g;g=g->next){g->keep=g->length;g->wide=false;}
-+  for(c=st->codes;c;c=c->next)
-+    if(c->relocs)memcpy(c->relocs,c->old_relocs,c->section->reloc_count*sizeof(*c->relocs));
-+  return os3k_rebuild(st);
-+}
-+
-+bool
-+bfd_elf_m68k_os3k_costs (struct bfd_link_info *info,int record)
-+{
-+  struct os3k_address_state *st=elf_m68k_hash_table(info)->os3k_addresses;
-+  struct os3k_group *g;struct os3k_code *c;
-+  if(!st)return false;
-+  for(g=st->groups;g;g=g->next)
-+    {
-+      bfd_vma target=os3k_ref_value(info,st,&g->target);
-+      unsigned int cost=os3k_form_cost(g,os3k_group_form(info,st,g),target);
-+      if(record)g->baseline_cost=record==2?~0u:cost;
-+      else if(cost>g->baseline_cost)return false;
-+    }
-+  /* Unmarked PC8/PC16 references remain ordinary relocations. Layout may
-+     not break their reach even when all marked groups became cheaper. */
-+  for(c=st->codes;c;c=c->next)
-+    {
-+      unsigned int i;
-+      for(i=0;i<c->section->reloc_count;i++)
-+        {
-+          Elf_Internal_Rela *r=&c->old_relocs[i];
-+          unsigned int type=ELF32_R_TYPE(r->r_info);
-+          struct os3k_ref ref; bfd_signed_vma d;
-+          if(type!=R_68K_PC8 && type!=R_68K_PC16)continue;
-+          if(!os3k_bind(c->object,r,&ref))continue;
-+          d=(bfd_signed_vma)os3k_ref_value(info,st,&ref)
-+            -(bfd_signed_vma)(c->section->output_section->vma+c->section->output_offset+os3k_map(st,c->section,r->r_offset));
-+          if(d < (type==R_68K_PC8?-128:-32768) || d > (type==R_68K_PC8?127:32767))return false;
-+        }
-+    }
-+  return true;
-+}
-+
-+struct os3k_layout_edge { unsigned int a,b,weight; };
-+struct os3k_layout_ref {
-+  struct os3k_group *group;
-+  int source,target,anchor;
-+  unsigned int bits;
-+  bfd_vma source_offset,target_offset,target_fixed,anchor_offset,anchor_fixed;
-+};
-+
-+static int
-+os3k_section_index (asection **sections,unsigned int n,asection *section)
-+{
-+  unsigned int i;for(i=0;i<n;i++)if(sections[i]==section)return i;
-+  return -1;
-+}
-+
-+static int
-+os3k_edge_key (const void *a,const void *b)
-+{
-+  const struct os3k_layout_edge *x=a,*y=b;
-+  if(x->a!=y->a)return x->a<y->a?-1:1;
-+  return x->b<y->b?-1:x->b>y->b;
-+}
-+static int
-+os3k_edge_weight (const void *a,const void *b)
-+{
-+  const struct os3k_layout_edge *x=a,*y=b;
-+  if(x->weight!=y->weight)return x->weight>y->weight?-1:1;
-+  return os3k_edge_key(a,b);
-+}
-+
-+static unsigned int
-+os3k_root (unsigned int *parent,unsigned int i)
-+{
-+  while(parent[i]!=i){parent[i]=parent[parent[i]];i=parent[i];}return i;
-+}
-+
-+static void
-+os3k_reverse_chain (int *next,int *prev,int *head,int *tail,unsigned int root)
-+{
-+  int i=*head,p;
-+  while(i>=0){p=next[i];next[i]=prev[i];prev[i]=p;i=p;}
-+  i=*head;*head=*tail;*tail=i;(void)root;
-+}
-+
-+static bfd_vma
-+os3k_layout_positions (asection **sections,unsigned int n,unsigned int *order,
-+                       bfd_vma start,bfd_vma *positions)
-+{
-+  unsigned int i;
-+  for(i=0;i<n;i++)
-+    { unsigned int id=order[i];bfd_vma align=((bfd_vma)1<<sections[id]->alignment_power)-1;
-+      start=(start+align)&~align;positions[id]=start;start+=sections[id]->size; }
-+  return start;
-+}
-+
-+static bool
-+os3k_layout_evaluate (struct os3k_layout_ref *refs,unsigned int count,bfd_vma *positions,
-+                      bfd_vma *bytes,bfd_vma *distance)
-+{
-+  unsigned int i;*bytes=0;*distance=0;
-+  for(i=0;i<count;i++)
-+    {
-+      struct os3k_layout_ref *r=&refs[i];struct os3k_group *g=r->group;
-+      bfd_vma source=r->source>=0?positions[r->source]+r->source_offset:r->source_offset;
-+      bfd_vma target=r->target>=0?positions[r->target]+r->target_offset:r->target_fixed;
-+      enum os3k_form form;
-+      if(!g)
-+        {
-+          bfd_signed_vma d=(bfd_signed_vma)target-(bfd_signed_vma)source;
-+          if(d < (r->bits==8?-128:-32768) || d > (r->bits==8?127:32767))return false;
-+          continue;
-+        }
-+      if(g->regional)g->region_value=r->anchor>=0?positions[r->anchor]+r->anchor_offset:r->anchor_fixed;
-+      form=os3k_choose_form(g,target,source);
-+      unsigned int cost=os3k_form_cost(g,form,target);
-+      bfd_vma d=target>source?target-source:source-target;
-+      if(cost>g->baseline_cost)return false;
-+      *bytes+=g->code->opaque?g->length:os3k_group_size(g,form,target);
-+      if(target<0x80000000)*distance+=d;
-+    }
-+  return true;
-+}
-+
-+bool
-+bfd_elf_m68k_os3k_order (struct bfd_link_info *info,asection **sections,unsigned int n,unsigned int mode)
-+{
-+  struct os3k_address_state *st=elf_m68k_hash_table(info)->os3k_addresses;
-+  struct os3k_group *g;struct os3k_code *code;unsigned int i,j,count=0,ne=0,cap=0;
-+  struct os3k_layout_ref *refs;
-+  struct os3k_layout_edge *edges;
-+  asection **result;
-+  unsigned int *order,*trial,*parent;
-+  bfd_vma *positions,*sizes;
-+  int *next,*prev,*head,*tail;
-+  if(!st || !st->groups || n<2)return true;
-+  for(g=st->groups;g;g=g->next)cap+=g->regional?2:1;
-+  for(code=st->codes;code;code=code->next)cap+=code->section->reloc_count;
-+  refs=bfd_malloc(cap*sizeof(*refs));edges=bfd_malloc(cap*sizeof(*edges));
-+  result=bfd_malloc(n*sizeof(*result));order=bfd_malloc(n*sizeof(*order));trial=bfd_malloc(n*sizeof(*trial));
-+  parent=bfd_malloc(n*sizeof(*parent));positions=bfd_malloc(n*sizeof(*positions));sizes=bfd_malloc(n*sizeof(*sizes));
-+  next=bfd_malloc(n*sizeof(*next));prev=bfd_malloc(n*sizeof(*prev));head=bfd_malloc(n*sizeof(*head));tail=bfd_malloc(n*sizeof(*tail));
-+  if(!refs || !edges || !result || !order || !trial || !parent || !positions || !sizes || !next || !prev || !head || !tail)return false;
-+  for(i=0;i<n;i++){order[i]=parent[i]=i;next[i]=prev[i]=-1;head[i]=tail[i]=i;sizes[i]=sections[i]->size;}
-+  for(g=st->groups;g;g=g->next)
-+    {
-+      int a=os3k_section_index(sections,n,g->code->section),b=-1;
-+      bfd_vma target=os3k_ref_value(info,st,&g->target);
-+      b=os3k_section_index(sections,n,g->target.section);
-+      if(b<0 || target<sections[b]->output_section->vma+sections[b]->output_offset
-+         || target>sections[b]->output_section->vma+sections[b]->output_offset+sections[b]->size)
-+        {
-+          b=-1;
-+          for(i=0;i<n;i++)if(target>=sections[i]->output_section->vma+sections[i]->output_offset
-+              && target<sections[i]->output_section->vma+sections[i]->output_offset+sections[i]->size){b=i;break;}
-+        }
-+      refs[count].group=g;refs[count].source=a;refs[count].target=b;
-+      refs[count].anchor=-1;refs[count].anchor_offset=refs[count].anchor_fixed=0;
-+      if(g->regional)
-+        {
-+          bfd_vma anchor=os3k_ref_value(info,st,&g->anchor);
-+          int index=os3k_section_index(sections,n,g->anchor.section);
-+          refs[count].anchor=index;refs[count].anchor_fixed=anchor;
-+          if(index>=0)refs[count].anchor_offset=anchor-sections[index]->output_section->vma-sections[index]->output_offset;
-+        }
-+      refs[count].source_offset=os3k_map(st,g->code->section,g->start);
-+      if(a<0)refs[count].source_offset+=g->code->section->output_section->vma+g->code->section->output_offset;
-+      refs[count].target_fixed=target;
-+      refs[count].target_offset=b<0?0:target-sections[b]->output_section->vma-sections[b]->output_offset;
-+      count++;
-+      if(a>=0 && b>=0 && b!=a)
-+        { edges[ne].a=a<(int)b?a:b;edges[ne].b=a<(int)b?b:a;edges[ne].weight=os3k_call_group(g)?6:2;ne++; }
-+      if(g->regional && refs[count-1].anchor>=0 && b>=0 && refs[count-1].anchor!=b)
-+        {
-+          int anchor=refs[count-1].anchor;
-+          edges[ne].a=anchor<b?anchor:b;edges[ne].b=anchor<b?b:anchor;
-+          edges[ne].weight=8;ne++;
-+        }
-+    }
-+  for(code=st->codes;code;code=code->next)
-+    for(i=0;i<code->section->reloc_count;i++)
-+      {
-+        Elf_Internal_Rela *rel=&code->old_relocs[i];
-+        unsigned int type=ELF32_R_TYPE(rel->r_info),k;
-+        int a,b;struct os3k_ref ref;bfd_vma target;
-+        if(type!=R_68K_PC8 && type!=R_68K_PC16)continue;
-+        if(!os3k_bind(code->object,rel,&ref))continue;
-+        a=os3k_section_index(sections,n,code->section);
-+        target=os3k_ref_value(info,st,&ref);b=os3k_section_index(sections,n,ref.section);
-+        if(b<0 || target<sections[b]->output_section->vma+sections[b]->output_offset
-+           || target>sections[b]->output_section->vma+sections[b]->output_offset+sections[b]->size)
-+          {b=-1;for(k=0;k<n;k++)if(target>=sections[k]->output_section->vma+sections[k]->output_offset
-+              && target<sections[k]->output_section->vma+sections[k]->output_offset+sections[k]->size){b=k;break;}}
-+        refs[count].group=NULL;refs[count].source=a;refs[count].target=b;refs[count].bits=type==R_68K_PC8?8:16;
-+        refs[count].source_offset=os3k_map(st,code->section,rel->r_offset);
-+        if(a<0)refs[count].source_offset+=code->section->output_section->vma+code->section->output_offset;
-+        refs[count].target_fixed=target;
-+        refs[count].target_offset=b<0?0:target-sections[b]->output_section->vma-sections[b]->output_offset;count++;
-+        if(a>=0 && b>=0 && a!=b)
-+          {edges[ne].a=a<b?a:b;edges[ne].b=a<b?b:a;edges[ne].weight=100000;ne++;}
-+      }
-+  qsort(edges,ne,sizeof(*edges),os3k_edge_key);
-+  for(i=0,j=0;i<ne;i++)
-+    {if(j && edges[j-1].a==edges[i].a && edges[j-1].b==edges[i].b)edges[j-1].weight+=edges[i].weight;
-+     else edges[j++]=edges[i];}
-+  ne=j;qsort(edges,ne,sizeof(*edges),os3k_edge_weight);
-+  if(mode==1)
-+    {
-+      for(i=0;i<ne;i++)
-+        {
-+          unsigned int a=os3k_root(parent,edges[i].a),b=os3k_root(parent,edges[i].b);
-+          bfd_vma da=0,db=0;int k;
-+          if(a==b || sizes[a]+sizes[b]>28000)continue;
-+          for(k=head[a];k>=0 && k!=(int)edges[i].a;k=next[k])da+=sections[k]->size;
-+          for(k=head[b];k>=0 && k!=(int)edges[i].b;k=next[k])db+=sections[k]->size;
-+          if(da<sizes[a]/2)os3k_reverse_chain(next,prev,&head[a],&tail[a],a);
-+          if(db>sizes[b]/2)os3k_reverse_chain(next,prev,&head[b],&tail[b],b);
-+          next[tail[a]]=head[b];prev[head[b]]=tail[a];tail[a]=tail[b];sizes[a]+=sizes[b];parent[b]=a;
-+        }
-+      j=0;
-+      for(i=0;i<n;i++)if(parent[i]==i && sizes[i]<=30000)
-+        {int k;for(k=head[i];k>=0;k=next[k])order[j++]=k;}
-+      for(i=0;i<n;i++)if(parent[i]==i && sizes[i]>30000)
-+        {int k;for(k=head[i];k>=0;k=next[k])order[j++]=k;}
-+    }
-+  else if(mode==2)
-+    {
-+      /* Stable per-object code/constant adjacency, without archive reordering. */
-+      j=0;
-+      for(i=0;i<n;i++)if(parent[i]==i)
-+        {unsigned int k;for(k=i;k<n;k++)if(sections[k]->owner==sections[i]->owner)
-+          {parent[k]=i;if(sections[k]->size<=30000)order[j++]=k;}}
-+      for(i=0;i<n;i++)if(sections[i]->size>30000)order[j++]=i;
-+    }
-+  else
-+    {
-+      bfd_vma first=sections[0]->output_section->vma+sections[0]->output_offset;
-+      bfd_vma current_bytes,current_distance;
-+      os3k_layout_positions(sections,n,order,first,positions);
-+      if(!os3k_layout_evaluate(refs,count,positions,&current_bytes,&current_distance))goto unchanged;
-+      /* Propose small section moves toward their strongest reference partner.
-+         Each move obeys the selected per-site cost bounds. */
-+      for(j=0;j<3;j++)for(i=0;i<ne;i++)
-+        {
-+          unsigned int which;
-+          for(which=0;which<4;which++)
-+            {
-+              unsigned int moving=(which&1)?edges[i].b:edges[i].a,anchor=(which&1)?edges[i].a:edges[i].b;
-+              unsigned int a=0,b=0,k,out=0;
-+              bfd_vma bytes,distance;
-+              if(sections[moving]->size>16000)continue;
-+              for(k=0;k<n;k++){if(order[k]==moving)a=k;if(order[k]==anchor)b=k;}
-+              if(a==b || ((which&2)?a+1==b:a==b+1))continue;
-+              for(k=0;k<n;k++)if(order[k]!=moving)
-+                {if(order[k]==anchor && (which&2))trial[out++]=moving;
-+                 trial[out++]=order[k];if(order[k]==anchor && !(which&2))trial[out++]=moving;}
-+              os3k_layout_positions(sections,n,trial,first,positions);
-+              if(os3k_layout_evaluate(refs,count,positions,&bytes,&distance)
-+                 && (bytes<current_bytes || (bytes==current_bytes && distance<current_distance)))
-+                {memcpy(order,trial,n*sizeof(*order));current_bytes=bytes;current_distance=distance;}
-+            }
-+        }
-+    }
-+  for(i=0;i<n;i++)result[i]=sections[order[i]];
-+  memcpy(sections,result,n*sizeof(*sections));
-+unchanged:
-+  free(refs);free(edges);free(result);free(order);free(trial);free(parent);free(positions);free(sizes);
-+  free(next);free(prev);free(head);free(tail);
-+  return true;
-+}
-+
-+/* Planning may ignore shared windows to explore a different clustering.
-+   Final candidate emission always reenables every valid shared-base contract. */
-+void
-+bfd_elf_m68k_os3k_regions (struct bfd_link_info *info,bool enabled)
-+{
-+  struct os3k_address_state *st=elf_m68k_hash_table(info)->os3k_addresses;
-+  if(!st)return;
-+  for(struct os3k_group *g=st->groups;g;g=g->next)
-+    g->regional=enabled && g->region_defined;
-+}
 --- a/ld/emultempl/m68kelf.em
 +++ b/ld/emultempl/m68kelf.em
-@@ -54,6 +54,13 @@
+@@ -47,13 +47,20 @@
+ 
+ #include "elf32-m68k.h"
+ 
+-#define GOT_HANDLING_SINGLE   (0)
++#define GOT_HANDLING_SINGLE (0)
+ #define GOT_HANDLING_NEGATIVE (1)
+ #define GOT_HANDLING_MULTIGOT (2)
+ #define GOT_HANDLING_TARGET_DEFAULT ${got_handling_target_default}
  
  /* How to generate GOT.  */
  static int got_handling = GOT_HANDLING_DEFAULT;
@@ -1462,65 +2192,128 @@
  
  #ifdef SUPPORT_EMBEDDED_RELOCS
  static void check_sections (bfd *, asection *, void *);
-@@ -66,6 +73,24 @@
- {
+@@ -67,9 +74,28 @@
    /* Call the standard elf routine.  */
    gld${EMULATION_NAME}_after_open ();
-+
+ 
 +  if (os3k)
 +    {
 +      bfd *abfd = link_info.input_bfds;
++
 +      if (bfd_link_relocatable (&link_info) || bfd_link_pic (&link_info)
-+          || got_handling > 0 || abfd == NULL)
-+        einfo (_("%F%P: --os3k requires a static final single-GOT link\n"));
-+      os3k_table = bfd_make_section_with_flags
-+        (abfd, ".os3k.fixups", SEC_ALLOC | SEC_LOAD | SEC_READONLY
-+         | SEC_HAS_CONTENTS | SEC_IN_MEMORY | SEC_KEEP);
-+      os3k_got = bfd_make_section_with_flags
-+        (abfd, ".got.os3k", SEC_ALLOC | SEC_LOAD | SEC_HAS_CONTENTS
-+         | SEC_IN_MEMORY | SEC_KEEP);
++	  || got_handling > 0 || abfd == NULL)
++	einfo (_ ("%F%P: --os3k requires a static final single-GOT link\n"));
++      os3k_table = bfd_make_section_with_flags (
++	  abfd, ".os3k.fixups",
++	  SEC_ALLOC | SEC_LOAD | SEC_READONLY | SEC_HAS_CONTENTS
++	      | SEC_IN_MEMORY | SEC_KEEP);
++      os3k_got = bfd_make_section_with_flags (
++	  abfd, ".got.os3k",
++	  SEC_ALLOC | SEC_LOAD | SEC_HAS_CONTENTS | SEC_IN_MEMORY | SEC_KEEP);
 +      if (os3k_got == NULL || !bfd_set_section_alignment (os3k_got, 2))
-+        einfo (_("%F%P: cannot create OS3K GOT: %E\n"));
++	einfo (_ ("%F%P: cannot create OS3K GOT: %E\n"));
 +      if (os3k_table == NULL || !bfd_set_section_alignment (os3k_table, 2))
-+        einfo (_("%F%P: cannot create OS3K fixup table: %E\n"));
++	einfo (_ ("%F%P: cannot create OS3K fixup table: %E\n"));
 +    }
- 
++
  #ifdef SUPPORT_EMBEDDED_RELOCS
-   if (command_line.embedded_relocs
-@@ -133,6 +158,102 @@
+-  if (command_line.embedded_relocs
+-      && (!bfd_link_relocatable (&link_info)))
++  if (command_line.embedded_relocs && (!bfd_link_relocatable (&link_info)))
+     {
+       bfd *abfd;
+ 
+@@ -82,8 +108,8 @@
+ 	  asection *datasec;
+ 
+ 	  if (bfd_get_flavour (abfd) != bfd_target_elf_flavour)
+-	    einfo (_("%F%P: %pB: all input objects must be ELF "
+-		     "for --embedded-relocs\n"));
++	    einfo (_ ("%F%P: %pB: all input objects must be ELF "
++		      "for --embedded-relocs\n"));
+ 
+ 	  datasec = bfd_get_section_by_name (abfd, ".data");
+ 
+@@ -98,15 +124,12 @@
+ 	    {
+ 	      asection *relsec;
+ 
+-	      relsec = bfd_make_section_with_flags (abfd, ".emreloc",
+-						    (SEC_ALLOC
+-						    | SEC_LOAD
+-						    | SEC_HAS_CONTENTS
+-						    | SEC_IN_MEMORY));
+-	      if (relsec == NULL
+-		  || !bfd_set_section_alignment (relsec, 2)
++	      relsec = bfd_make_section_with_flags (
++		  abfd, ".emreloc",
++		  (SEC_ALLOC | SEC_LOAD | SEC_HAS_CONTENTS | SEC_IN_MEMORY));
++	      if (relsec == NULL || !bfd_set_section_alignment (relsec, 2)
+ 		  || !bfd_set_section_size (relsec, datasec->reloc_count * 12))
+-		einfo (_("%F%P: %pB: can not create .emreloc section: %E\n"));
++		einfo (_ ("%F%P: %pB: can not create .emreloc section: %E\n"));
+ 	    }
+ 
+ 	  /* Double check that all other data sections are empty, as is
+@@ -124,14 +147,151 @@
+ static void
+ check_sections (bfd *abfd, asection *sec, void *datasec)
+ {
+-  if ((bfd_section_flags (sec) & SEC_DATA)
+-      && sec != datasec
++  if ((bfd_section_flags (sec) & SEC_DATA) && sec != datasec
+       && sec->reloc_count != 0)
+-    einfo (_("%X%P: %pB: section %s has relocs; can not use --embedded-relocs\n"),
+-	   abfd, bfd_section_name (sec));
++    einfo (
++	_ ("%X%P: %pB: section %s has relocs; can not use --embedded-relocs\n"),
++	abfd, bfd_section_name (sec));
+ }
  
  #endif /* SUPPORT_EMBEDDED_RELOCS */
- 
-+/* Placement changes the already matched input-section nodes only. Archive
-+   extraction, file chains, KEEP entries and fixed font/header regions survive. */
++
++/* Placement changes the already matched input-section nodes only.  Archive
++   extraction, file chains, KEEP entries and fixed font/header regions survive.
++ */
 +static lang_input_section_type **os3k_nodes;
 +static unsigned int os3k_node_count;
 +
 +static void
-+os3k_collect_nodes (lang_statement_union_type *list,bool eligible,asection *rom)
++os3k_collect_nodes (lang_statement_union_type *list, bool eligible,
++		    asection *rom)
 +{
 +  lang_statement_union_type *s;
-+  for(s=list;s;s=s->header.next)
++  for (s = list; s; s = s->header.next)
 +    {
-+      if(s->header.type==lang_wild_statement_enum)
-+        {
-+          lang_wild_statement_type *w=&s->wild_statement;
-+          struct wildcard_list *p;
-+          bool broad=false;
-+          for(p=w->section_list;p;p=p->next)
-+            if(strcmp(p->spec.name,".text")==0 || strcmp(p->spec.name,".text.*")==0
-+               || strcmp(p->spec.name,".rodata")==0 || strcmp(p->spec.name,".rodata.*")==0)broad=true;
-+          os3k_collect_nodes(w->children.head,broad && !w->filename && !w->keep_sections,rom);
-+        }
-+      else if(s->header.type==lang_group_statement_enum)
-+        os3k_collect_nodes(s->group_statement.children.head,eligible,rom);
-+      else if(s->header.type==lang_input_section_enum && eligible)
-+        {
-+          asection *sec=s->input_section.section;
-+          if(sec && sec->size && sec->output_section==rom && !(sec->flags&(SEC_KEEP|SEC_EXCLUDE)))
-+            { os3k_nodes=xrealloc(os3k_nodes,(os3k_node_count+1)*sizeof(*os3k_nodes));
-+              os3k_nodes[os3k_node_count++]=&s->input_section; }
-+        }
++      if (s->header.type == lang_wild_statement_enum)
++	{
++	  lang_wild_statement_type *w = &s->wild_statement;
++	  struct wildcard_list *p;
++	  bool broad = false;
++
++	  for (p = w->section_list; p; p = p->next)
++	    if (strcmp (p->spec.name, ".text") == 0
++		|| strcmp (p->spec.name, ".text.*") == 0
++		|| strcmp (p->spec.name, ".rodata") == 0
++		|| strcmp (p->spec.name, ".rodata.*") == 0)
++	      broad = true;
++	  os3k_collect_nodes (w->children.head,
++			      broad && !w->filename && !w->keep_sections, rom);
++	}
++      else if (s->header.type == lang_group_statement_enum)
++	os3k_collect_nodes (s->group_statement.children.head, eligible, rom);
++      else if (s->header.type == lang_input_section_enum && eligible)
++	{
++	  asection *sec = s->input_section.section;
++
++	  if (sec && sec->size && sec->output_section == rom
++	      && !(sec->flags & (SEC_KEEP | SEC_EXCLUDE)))
++	    {
++	      os3k_nodes = xrealloc (os3k_nodes, (os3k_node_count + 1)
++						     * sizeof (*os3k_nodes));
++	      os3k_nodes[os3k_node_count++] = &s->input_section;
++	    }
++	}
 +    }
 +}
 +
@@ -1530,81 +2323,139 @@
 +  bool changed;
 +  do
 +    {
-+      if(!bfd_elf_m68k_os3k_addresses(&link_info,os3k_got,true,&changed))
-+        einfo(_("%F%P: cannot relax OS3K addresses: %E\n"));
-+      if(changed)ldelf_map_segments(true);
++      if (!bfd_elf_m68k_os3k_addresses (&link_info, os3k_got, true, &changed))
++	einfo (_ ("%F%P: cannot relax OS3K addresses: %E\n"));
++      if (changed)
++	ldelf_map_segments (true);
 +    }
-+  while(changed);
++  while (changed);
 +}
 +
 +static void
 +os3k_apply_order (asection **sections)
 +{
 +  unsigned int i;
-+  for(i=0;i<os3k_node_count;i++)os3k_nodes[i]->section=sections[i];
-+  if(!bfd_elf_m68k_os3k_reset(&link_info))einfo(_("%F%P: cannot reset OS3K layout: %E\n"));
-+  ldelf_map_segments(true);
-+  os3k_relax_layout();
++
++  for (i = 0; i < os3k_node_count; i++)
++    os3k_nodes[i]->section = sections[i];
++  if (!bfd_elf_m68k_os3k_reset (&link_info))
++    einfo (_ ("%F%P: cannot reset OS3K layout: %E\n"));
++  ldelf_map_segments (true);
++  os3k_relax_layout ();
 +}
 +
 +static void
 +os3k_place_sections (void)
 +{
-+  lang_output_section_statement_type *output=lang_output_section_find(".rom");
-+  asection **original,**trial,**best;
++  lang_output_section_statement_type *output
++      = lang_output_section_find (".rom");
++  asection **original, **trial, **best;
 +  bfd_vma best_size;
-+  unsigned int i,mode,accepted=0,rejected=0;
-+  if(!output || !output->bfd_section)return;
-+  if(!bfd_elf_m68k_os3k_costs(&link_info,os3k_size_placement?2:1))
-+    einfo(_("%F%P: invalid baseline OS3K PC-relative range\n"));
-+  os3k_collect_nodes(output->children.head,false,output->bfd_section);
-+  if(os3k_node_count<2)goto done;
-+  original=xmalloc(os3k_node_count*sizeof(*original));
-+  trial=xmalloc(os3k_node_count*sizeof(*trial));best=xmalloc(os3k_node_count*sizeof(*best));
-+  for(i=0;i<os3k_node_count;i++)original[i]=best[i]=os3k_nodes[i]->section;
-+  best_size=output->bfd_section->size;
-+  for(mode=1;mode<=(os3k_size_placement?6u:3u);mode++)
-+    {
-+      bool same=true;
-+      bfd_elf_m68k_os3k_regions(&link_info,mode<=3);
-+      os3k_apply_order(original);
-+      memcpy(trial,original,os3k_node_count*sizeof(*trial));
-+      if(!bfd_elf_m68k_os3k_order(&link_info,trial,os3k_node_count,(mode-1)%3+1))
-+        einfo(_("%F%P: cannot plan OS3K placement: %E\n"));
-+      bfd_elf_m68k_os3k_regions(&link_info,true);
-+      for(i=0;i<os3k_node_count;i++)if(trial[i]!=original[i]){same=false;break;}
-+      if(same)continue;
-+      os3k_apply_order(trial);
-+      if(bfd_elf_m68k_os3k_costs(&link_info,false) && output->bfd_section->size<best_size)
-+        { memcpy(best,trial,os3k_node_count*sizeof(*best));best_size=output->bfd_section->size;accepted++; }
-+      else rejected++;
-+    }
-+  os3k_apply_order(best);
-+  free(original);free(trial);free(best);
-+done:
-+  if(os3k_report)einfo(_("%P: OS3K placement: %u sections, %u improving candidates, %u rejected\n"),
-+    os3k_node_count,accepted,rejected);
-+  free(os3k_nodes);os3k_nodes=NULL;os3k_node_count=0;
-+}
++  unsigned int i, mode, accepted = 0, rejected = 0;
 +
++  if (!output || !output->bfd_section)
++    return;
++  if (!bfd_elf_m68k_os3k_costs (&link_info, os3k_size_placement ? 2 : 1))
++    einfo (_ ("%F%P: invalid baseline OS3K PC-relative range\n"));
++  os3k_collect_nodes (output->children.head, false, output->bfd_section);
++  if (os3k_node_count < 2)
++    goto done;
++  original = xmalloc (os3k_node_count * sizeof (*original));
++  trial = xmalloc (os3k_node_count * sizeof (*trial));
++  best = xmalloc (os3k_node_count * sizeof (*best));
++  for (i = 0; i < os3k_node_count; i++)
++    original[i] = best[i] = os3k_nodes[i]->section;
++  best_size = output->bfd_section->size;
++  for (mode = 1; mode <= (os3k_size_placement ? 6u : 3u); mode++)
++    {
++      bool same = true;
++      bfd_elf_m68k_os3k_regions (&link_info, mode <= 3);
++      os3k_apply_order (original);
++      memcpy (trial, original, os3k_node_count * sizeof (*trial));
++      if (!bfd_elf_m68k_os3k_order (&link_info, trial, os3k_node_count,
++				    (mode - 1) % 3 + 1))
++	einfo (_ ("%F%P: cannot plan OS3K placement: %E\n"));
++      bfd_elf_m68k_os3k_regions (&link_info, true);
++      for (i = 0; i < os3k_node_count; i++)
++	if (trial[i] != original[i])
++	  {
++	    same = false;
++	    break;
++	  }
++      if (same)
++	continue;
++      os3k_apply_order (trial);
++      if (bfd_elf_m68k_os3k_costs (&link_info, false)
++	  && output->bfd_section->size < best_size)
++	{
++	  memcpy (best, trial, os3k_node_count * sizeof (*best));
++	  best_size = output->bfd_section->size;
++	  accepted++;
++	}
++      else
++	rejected++;
++    }
++  os3k_apply_order (best);
++  free (original);
++  free (trial);
++  free (best);
++done:
++  if (os3k_report)
++    einfo (
++	_ ("%P: OS3K placement: %u sections, %u improving candidates, %u rejected\n"),
++	os3k_node_count, accepted, rejected);
++  free (os3k_nodes);
++  os3k_nodes = NULL;
++  os3k_node_count = 0;
++}
+ 
  /* This function is called after the section sizes and offsets have
     been set.  */
- 
-@@ -141,6 +262,13 @@
+@@ -141,10 +301,17 @@
  {
    /* Call the standard elf routine.  */
    gld${EMULATION_NAME}_after_allocation ();
 +  if (os3k)
 +    {
-+      os3k_relax_layout();
-+      if(os3k_placement)os3k_place_sections();
++      os3k_relax_layout ();
++      if (os3k_placement)
++	os3k_place_sections ();
 +    }
 +  if (os3k && !bfd_elf_m68k_os3k_table (&link_info, os3k_table, true))
-+    einfo (_("%F%P: cannot fill OS3K fixup table: %E\n"));
++    einfo (_ ("%F%P: cannot fill OS3K fixup table: %E\n"));
  
  #ifdef SUPPORT_EMBEDDED_RELOCS
-   if (command_line.embedded_relocs
-@@ -186,6 +314,20 @@
+-  if (command_line.embedded_relocs
+-      && (!bfd_link_relocatable (&link_info)))
++  if (command_line.embedded_relocs && (!bfd_link_relocatable (&link_info)))
+     {
+       bfd *abfd;
+ 
+@@ -165,17 +332,16 @@
+ 
+ 	  if (bfd_get_flavour (abfd) == bfd_target_elf_flavour)
+ 	    {
+-	      if (! bfd_m68k_elf32_create_embedded_relocs (abfd, &link_info,
+-							   datasec, relsec,
+-							   &errmsg))
++	      if (!bfd_m68k_elf32_create_embedded_relocs (
++		      abfd, &link_info, datasec, relsec, &errmsg))
+ 		{
+ 		  if (errmsg == NULL)
+-		    einfo (_("%X%P: %pB: can not create "
+-			     "runtime reloc information: %E\n"),
++		    einfo (_ ("%X%P: %pB: can not create "
++			      "runtime reloc information: %E\n"),
+ 			   abfd);
+ 		  else
+-		    einfo (_("%X%P: %pB: can not create "
+-			     "runtime reloc information: %s\n"),
++		    einfo (_ ("%X%P: %pB: can not create "
++			      "runtime reloc information: %s\n"),
+ 			   abfd, errmsg);
+ 		}
+ 	    }
+@@ -186,6 +352,21 @@
  #endif /* SUPPORT_EMBEDDED_RELOCS */
  }
  
@@ -1615,28 +2466,32 @@
 +  if (os3k)
 +    {
 +      bool changed;
++
 +      if (!bfd_elf_m68k_os3k_addresses (&link_info, os3k_got, false, &changed))
-+        einfo (_("%F%P: cannot size OS3K GOT: %E\n"));
++	einfo (_ ("%F%P: cannot size OS3K GOT: %E\n"));
 +    }
 +  if (os3k && !bfd_elf_m68k_os3k_table (&link_info, os3k_table, false))
-+    einfo (_("%F%P: cannot size OS3K fixup table: %E\n"));
++    einfo (_ ("%F%P: cannot size OS3K fixup table: %E\n"));
 +}
 +
  /* This is a convenient point to tell BFD about target specific flags.
     After the output has been created, but before inputs are read.  */
  
-@@ -193,6 +335,10 @@
+@@ -193,8 +374,11 @@
  elf_m68k_create_output_section_statements (void)
  {
    bfd_elf_m68k_set_target_options (&link_info, got_handling);
+-}
+-
 +  if (os3k_relax_rom && !os3k)
-+    einfo (_("%F%P: --os3k-relax-rom requires --os3k\n"));
++    einfo (_ ("%F%P: --os3k-relax-rom requires --os3k\n"));
 +  if (os3k)
 +    bfd_elf_m68k_os3k_enable (&link_info, os3k_relax_rom);
- }
- 
++}
  EOF
-@@ -202,17 +348,53 @@
+ 
+ # Define some shell vars to insert bits of code into the standard elf
+@@ -202,17 +386,60 @@
  #
  PARSE_AND_LIST_PROLOGUE='
  #define OPTION_GOT	301
@@ -1649,7 +2504,8 @@
  '
  
  PARSE_AND_LIST_LONGOPTS='
-   { "got", required_argument, NULL, OPTION_GOT},
+-  { "got", required_argument, NULL, OPTION_GOT},
++  { "got", required_argument, NULL, OPTION_GOT },
 +  { "os3k", no_argument, NULL, OPTION_OS3K},
 +  { "os3k-relax-rom", no_argument, NULL, OPTION_OS3K_RELAX_ROM},
 +  { "os3k-no-place", no_argument, NULL, OPTION_OS3K_NO_PLACE},
@@ -1659,13 +2515,21 @@
  '
  
  PARSE_AND_LIST_OPTIONS='
-+  fprintf (file, _("  --os3k                     Generate native OS3K RAM fixups\n"));
-+  fprintf (file, _("  --os3k-no-place            Keep original input-section placement\n"));
-+  fprintf (file, _("  --os3k-speed-placement     Reject per-reference cycle regressions\n"));
-+  fprintf (file, _("  --os3k-size-placement      Allow per-reference cycle tradeoffs in placement\n"));
-+  fprintf (file, _("  --os3k-report              Report native placement decisions\n"));
-+  fprintf (file, _("  --os3k-relax-rom           Relax near ROM MOVEA loads to LEA\n"));
-   fprintf (file, _("  --got=<type>                Specify GOT handling scheme\n"));
+-  fprintf (file, _("  --got=<type>                Specify GOT handling scheme\n"));
++  fprintf (file,
++	   _ ("  --os3k                     Generate native OS3K RAM fixups\n"));
++  fprintf (file,
++	   _ ("  --os3k-no-place            Keep original input-section placement\n"));
++  fprintf (file,
++	   _ ("  --os3k-speed-placement     Reject per-reference cycle regressions\n"));
++  fprintf (file,
++	   _ ("  --os3k-size-placement      Allow per-reference cycle tradeoffs in placement\n"));
++  fprintf (file,
++	   _ ("  --os3k-report              Report native placement decisions\n"));
++  fprintf (file,
++	   _ ("  --os3k-relax-rom           Relax near ROM MOVEA loads to LEA\n"));
++  fprintf (file,
++	   _ ("  --got=<type>                Specify GOT handling scheme\n"));
  '
  
  PARSE_AND_LIST_ARGS_CASES='
@@ -1690,7 +2554,16 @@
      case OPTION_GOT:
        if (strcmp (optarg, "target") == 0)
  	got_handling = GOT_HANDLING_TARGET_DEFAULT;
-@@ -232,3 +414,5 @@
+@@ -223,7 +450,7 @@
+       else if (strcmp (optarg, "multigot") == 0)
+ 	got_handling = 2;
+       else
+-	einfo (_("%P: unrecognized --got argument '\''%s'\''\n"), optarg);
++	einfo (_ ("%P: unrecognized --got argument '\''%s'\''\n"), optarg);
+       break;
+ '
+ 
+@@ -232,3 +459,5 @@
  LDEMUL_AFTER_OPEN=m68k_elf_after_open
  LDEMUL_AFTER_ALLOCATION=m68k_elf_after_allocation
  LDEMUL_CREATE_OUTPUT_SECTION_STATEMENTS=elf_m68k_create_output_section_statements

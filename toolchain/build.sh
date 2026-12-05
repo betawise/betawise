@@ -40,7 +40,23 @@ if [ "$mode" = binutils ] || [ "$mode" = all ]; then
         (cd "$work/binutils-2.40"; patch --batch -p1 < "$here/patches/binutils-2.40-no-got.patch")
         cat "$here/patches/binutils-2.40-os3k.patch" "$here/patches/binutils-2.40-elf-header.patch" "$here/patches/binutils-2.40-no-got.patch" | sha256 | cut -d' ' -f1 > "$work/binutils-2.40/.os3k-patched"
     fi
-    test "$(cat "$work/binutils-2.40/.os3k-patched")" = "$(cat "$here/patches/binutils-2.40-os3k.patch" "$here/patches/binutils-2.40-elf-header.patch" "$here/patches/binutils-2.40-no-got.patch" | sha256 | cut -d' ' -f1)" || {
+    previous=$(cat "$here/patches/binutils-2.40-os3k.patch" "$here/patches/binutils-2.40-elf-header.patch" "$here/patches/binutils-2.40-no-got.patch" | sha256 | cut -d' ' -f1)
+    refinement=$(cat "$here/patches/binutils-2.40-os3k.patch" "$here/patches/binutils-2.40-elf-header.patch" "$here/patches/binutils-2.40-no-got.patch" "$here/patches/binutils-2.40-refinement.patch" | sha256 | cut -d' ' -f1)
+    if [ "$(cat "$work/binutils-2.40/.os3k-patched")" = "$previous" ]; then
+        (cd "$work/binutils-2.40"; patch --batch -p1 < "$here/patches/binutils-2.40-refinement.patch")
+        printf '%s\n' "$refinement" > "$work/binutils-2.40/.os3k-patched"
+    fi
+    gas_stamp=$(cat "$here/patches/binutils-2.40-os3k.patch" "$here/patches/binutils-2.40-elf-header.patch" "$here/patches/binutils-2.40-no-got.patch" "$here/patches/binutils-2.40-refinement.patch" "$here/patches/binutils-2.40-gas-metadata.patch" | sha256 | cut -d' ' -f1)
+    if [ "$(cat "$work/binutils-2.40/.os3k-patched")" = "$refinement" ]; then
+        (cd "$work/binutils-2.40"; patch --batch -p1 < "$here/patches/binutils-2.40-gas-metadata.patch")
+        printf '%s\n' "$gas_stamp" > "$work/binutils-2.40/.os3k-patched"
+    fi
+    fast_stamp=$(cat "$here/patches/binutils-2.40-os3k.patch" "$here/patches/binutils-2.40-elf-header.patch" "$here/patches/binutils-2.40-no-got.patch" "$here/patches/binutils-2.40-refinement.patch" "$here/patches/binutils-2.40-gas-metadata.patch" "$here/patches/binutils-2.40-fast-layout.patch" | sha256 | cut -d' ' -f1)
+    if [ "$(cat "$work/binutils-2.40/.os3k-patched")" = "$gas_stamp" ]; then
+        (cd "$work/binutils-2.40"; patch --batch -p1 < "$here/patches/binutils-2.40-fast-layout.patch")
+        printf '%s\n' "$fast_stamp" > "$work/binutils-2.40/.os3k-patched"
+    fi
+    test "$(cat "$work/binutils-2.40/.os3k-patched")" = "$fast_stamp" || {
         echo 'Binutils patch changed: select a fresh NATIVE_WORK.' >&2; exit 1;
     }
     mkdir -p "$work/build-binutils"
@@ -79,7 +95,12 @@ patch_softfloat() {
             (cd "$work/build-gcc"; make clean-target-libgcc)
         fi
     fi
-    test "$(cat "$gcc_tree/.os3k-patched")" = "$abi_stamp" || {
+    gas_stamp=$(cat "$here/patches/gcc-12.2.0-a5.patch" "$here/patches/gcc-12.2.0-relative.patch" "$here/patches/gcc-12.2.0-elf-runtime.patch" "$here/patches/gcc-12.2.0-m68k-softfloat.patch" "$here/patches/gcc-12.2.0-elf-abi.patch" "$here/patches/gcc-12.2.0-gas-metadata.patch" | sha256 | cut -d' ' -f1)
+    if [ "$(cat "$gcc_tree/.os3k-patched")" = "$abi_stamp" ]; then
+        (cd "$gcc_tree"; patch --batch -p1 < "$here/patches/gcc-12.2.0-gas-metadata.patch")
+        printf '%s\n' "$gas_stamp" > "$gcc_tree/.os3k-patched"
+    fi
+    test "$(cat "$gcc_tree/.os3k-patched")" = "$gas_stamp" || {
         echo 'GCC patch changed: select a fresh NATIVE_WORK.' >&2; exit 1;
     }
 }

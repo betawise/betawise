@@ -1,0 +1,314 @@
+{
+  "baseline_revision": "5975366b5c8debe6ee05057b443f1b3f7083bba9",
+  "source_sha256": "be5448320df58bbf44a6872e7f6cf88f3aa16c14532c2b28ce20937891a27d8c",
+  "baseline_tools": {
+    "gcc": "17910554d363d50c201930127d8a6d3f08859caa5757ab68480becb33c0843ee",
+    "as": "3e6e541dbbf48f6af4620346f2cb50e8b2529dc4f668c2d2b580ae5a9cc00f2a",
+    "ld": "5e18f345e6811a94040bdedbf80cd87fd4375df946620b9c322c7db522de4740",
+    "objcopy": "615fd7e30252be7191707192804c391d8bf3be72e6528bb3a66a49e819b1008b"
+  },
+  "runtime_sha256": "abc4b003385e12e6dc162d8b368e0980f5636e0faf0b2bcb3801e9567bc0cd93",
+  "control_images_byte_identical": 28,
+  "images": [
+    {
+      "image": "applets/BibleWise/build/KJV/BibleWise.elf",
+      "before_rom": 1306552,
+      "after_rom": 1306528,
+      "ram": 360,
+      "ram_delta": 0,
+      "rom_delta": -24,
+      "placement_only_delta": 0,
+      "runtime_only_delta": -24
+    },
+    {
+      "image": "applets/DebugTool/build/DebugTool.elf",
+      "before_rom": 7030,
+      "after_rom": 6984,
+      "ram": 468,
+      "ram_delta": 0,
+      "rom_delta": -46,
+      "placement_only_delta": 0,
+      "runtime_only_delta": -40
+    },
+    {
+      "image": "applets/FileManager/build/FileManager.elf",
+      "before_rom": 4600,
+      "after_rom": 4600,
+      "ram": 632,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "applets/HelloWorld/build/HelloWorld.elf",
+      "before_rom": 1384,
+      "after_rom": 1384,
+      "ram": 72,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "applets/MicroPython/build/basic/MicroPython.elf",
+      "before_rom": 159572,
+      "after_rom": 159224,
+      "ram": 26052,
+      "ram_delta": 0,
+      "rom_delta": -348,
+      "placement_only_delta": 0,
+      "runtime_only_delta": -348
+    },
+    {
+      "image": "applets/MicroPython/build/core/MicroPython.elf",
+      "before_rom": 156708,
+      "after_rom": 156376,
+      "ram": 25984,
+      "ram_delta": 0,
+      "rom_delta": -332,
+      "placement_only_delta": 0,
+      "runtime_only_delta": -332
+    },
+    {
+      "image": "applets/MicroPython/build/extra/MicroPython.elf",
+      "before_rom": 212888,
+      "after_rom": 212560,
+      "ram": 79672,
+      "ram_delta": 0,
+      "rom_delta": -328,
+      "placement_only_delta": 0,
+      "runtime_only_delta": -328
+    },
+    {
+      "image": "applets/MicroPython/build/minimal/MicroPython.elf",
+      "before_rom": 113100,
+      "after_rom": 112636,
+      "ram": 22864,
+      "ram_delta": 0,
+      "rom_delta": -464,
+      "placement_only_delta": -100,
+      "runtime_only_delta": -352
+    },
+    {
+      "image": "applets/UCBLogo/build/UCBLogo.elf",
+      "before_rom": 69192,
+      "after_rom": 68764,
+      "ram": 79040,
+      "ram_delta": 0,
+      "rom_delta": -428,
+      "placement_only_delta": -12,
+      "runtime_only_delta": -400
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Large/BetaWiseBook-Large.elf",
+      "before_rom": 38734,
+      "after_rom": 38734,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Medium/BetaWiseBook-Medium.elf",
+      "before_rom": 21786,
+      "after_rom": 21786,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Small/BetaWiseBook-Small.elf",
+      "before_rom": 19876,
+      "after_rom": 19876,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Tiny/BetaWiseBook-Tiny.elf",
+      "before_rom": 17784,
+      "after_rom": 17784,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Large/BetaWiseMono-Large.elf",
+      "before_rom": 43690,
+      "after_rom": 43690,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Medium/BetaWiseMono-Medium.elf",
+      "before_rom": 24780,
+      "after_rom": 24780,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Small/BetaWiseMono-Small.elf",
+      "before_rom": 17744,
+      "after_rom": 17744,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Tiny/BetaWiseMono-Tiny.elf",
+      "before_rom": 16032,
+      "after_rom": 16032,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Large/BetaWiseSans-Large.elf",
+      "before_rom": 38432,
+      "after_rom": 38432,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Medium/BetaWiseSans-Medium.elf",
+      "before_rom": 22584,
+      "after_rom": 22584,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Small/BetaWiseSans-Small.elf",
+      "before_rom": 19292,
+      "after_rom": 19292,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Tiny/BetaWiseSans-Tiny.elf",
+      "before_rom": 17130,
+      "after_rom": 17130,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Large/BetaWiseSerif-Large.elf",
+      "before_rom": 36188,
+      "after_rom": 36188,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Medium/BetaWiseSerif-Medium.elf",
+      "before_rom": 21296,
+      "after_rom": 21296,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Small/BetaWiseSerif-Small.elf",
+      "before_rom": 18556,
+      "after_rom": 18556,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Tiny/BetaWiseSerif-Tiny.elf",
+      "before_rom": 16552,
+      "after_rom": 16552,
+      "ram": 80,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Medium/BetaWiseTerminal-Medium.elf",
+      "before_rom": 1826,
+      "after_rom": 1826,
+      "ram": 16,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Small/BetaWiseTerminal-Small.elf",
+      "before_rom": 1568,
+      "after_rom": 1568,
+      "ram": 16,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Tiny/BetaWiseTerminal-Tiny.elf",
+      "before_rom": 1312,
+      "after_rom": 1312,
+      "ram": 16,
+      "ram_delta": 0,
+      "rom_delta": 0,
+      "placement_only_delta": 0,
+      "runtime_only_delta": 0
+    }
+  ],
+  "refined_tools": {
+    "gcc": "17910554d363d50c201930127d8a6d3f08859caa5757ab68480becb33c0843ee",
+    "as": "3e6e541dbbf48f6af4620346f2cb50e8b2529dc4f668c2d2b580ae5a9cc00f2a",
+    "ld": "785792f4b1bd7c5cc95ba6c3dfc85484d0d46e62db4248bfa826034a22dbd875",
+    "objcopy": "615fd7e30252be7191707192804c391d8bf3be72e6528bb3a66a49e819b1008b"
+  },
+  "patch_sha256": {
+    "binutils-2.40-refinement.patch": "552280dcb2cb4f9739b96a31a3a0198bd55ced290f0dea1825fefb0e1ebe05ce",
+    "gcc-12.2.0-libgcc-edges.patch": "ca225f8d8157e1e5b3b998b0423f38bbf7734661992028edd2801218e131a09c"
+  },
+  "validation": {
+    "neo_deterministic_assertions": 127,
+    "native_passed": 33,
+    "native_optional_math_skipped": 1,
+    "matching_site_cycle_bounds": 28393,
+    "declared_sites": 29112,
+    "padding_before": 1232,
+    "padding_after": 114,
+    "runtime_members": 107
+  }
+}

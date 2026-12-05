@@ -9,8 +9,8 @@
  
  static bool
  os3k_error (bfd *abfd, asection *sec, const char *message)
-@@ -40,28 +40,20 @@
-                      bfd_vma value, struct elf_link_hash_entry *h)
+@@ -42,29 +42,21 @@
+ 		     struct elf_link_hash_entry *h)
  {
    unsigned int type = ELF32_R_TYPE (rel->r_info);
 -  bfd_vma site, rom, ram, initialized, got, entry;
@@ -30,57 +30,119 @@
 -  if (type == R_68K_GOT32O || type == R_68K_GOT16O || type == R_68K_GOT8O)
 -    {
 -      if (absolute || target == NULL || bfd_is_und_section (target))
--        return os3k_error (abfd, input, "GOT target must be rebasable");
+-	return os3k_error (abfd, input, "GOT target must be rebasable");
 -      if (rel->r_addend < 0 || rel->r_addend > 3)
--        return os3k_error (abfd, input, "GOT slice must be within one longword");
--      if (!(value <= rom || (value >= 0x80000000
--                             && value <= 0x80000000 + ram)))
--        return os3k_error (abfd, input, "GOT pointer target outside ROM/RAM");
+-	return os3k_error (abfd, input,
+-			   "GOT slice must be within one longword");
+-      if (!(value <= rom
+-	    || (value >= 0x80000000 && value <= 0x80000000 + ram)))
+-	return os3k_error (abfd, input, "GOT pointer target outside ROM/RAM");
 -    }
 +  if (type >= R_68K_GOT8 && type <= R_68K_PLT8O)
-+    return os3k_error (abfd, input,
-+                      "GOT/PLT references are unsupported; rebuild with the OS3K ELF toolchain");
++    return os3k_error (
++	abfd, input,
++	"GOT/PLT references are unsupported; rebuild with the OS3K ELF toolchain");
    if (type != R_68K_32 || ELF32_R_SYM (rel->r_info) == 0 || absolute)
      return true;
    /* These three header words contain link-time metadata, not pointers.  */
-@@ -75,7 +67,7 @@
+@@ -80,7 +72,7 @@
        && os3k_value (info, "Os3kEntry", &entry) && entry < rom
        && value + rel->r_addend == entry)
      return true;
 -  if (initialized < 4 || site < 0x80000000 + got
 +  if (initialized < 4 || site < 0x80000000
        || site > 0x80000000 + initialized - 4 || (site & 1) != 0)
-     return os3k_error (abfd, input, "absolute pointer outside initialized RAM");
-   value = (value + rel->r_addend) & 0xffffffff;
-@@ -946,17 +938,17 @@
+     return os3k_error (abfd, input,
+ 		       "absolute pointer outside initialized RAM");
+@@ -1394,7 +1386,7 @@
  }
  
  bool
--bfd_elf_m68k_os3k_addresses (struct bfd_link_info *info,asection *got,bool relax,bool *changed)
-+bfd_elf_m68k_os3k_addresses (struct bfd_link_info *info,bfd *owner,bool relax,bool *changed)
+-bfd_elf_m68k_os3k_addresses (struct bfd_link_info *info, asection *got,
++bfd_elf_m68k_os3k_addresses (struct bfd_link_info *info, bfd *owner,
+ 			     bool relax, bool *changed)
  {
-   struct os3k_address_state *st=elf_m68k_hash_table(info)->os3k_addresses;
-   struct os3k_group *g;
-   *changed=false;
-   if(!relax)
+   struct os3k_address_state *st = elf_m68k_hash_table (info)->os3k_addresses;
+@@ -1402,14 +1394,14 @@
+   *changed = false;
+   if (!relax)
      {
--      st=bfd_zalloc(got->owner,sizeof(*st));if(!st)return false;
-+      st=bfd_zalloc(owner,sizeof(*st));if(!st)return false;
-       elf_m68k_hash_table(info)->os3k_addresses=st;
-       if(!os3k_snapshot(info,st) || !os3k_metadata(info,st) || !os3k_order_groups(st))return false;
--      return bfd_set_section_size(got,0);
+-      st = bfd_zalloc (got->owner, sizeof (*st));
++      st = bfd_zalloc (owner, sizeof (*st));
+       if (!st)
+ 	return false;
+       elf_m68k_hash_table (info)->os3k_addresses = st;
+       if (!os3k_snapshot (info, st) || !os3k_metadata (info, st)
+ 	  || !os3k_order_groups (st))
+ 	return false;
+-      return bfd_set_section_size (got, 0);
 +      return true;
      }
-   if(!st || st->final)return st!=NULL;
-   for(g=st->groups;g;g=g->next)
+   if (!st || st->final)
+     return st != NULL;
+--- a/bfd/elf32-m68k.c
++++ b/bfd/elf32-m68k.c
+@@ -3471,7 +3471,6 @@
+       bool unresolved_reloc;
+       bfd_reloc_status_type r;
+       bool resolved_to_zero;
+-      bfd_vma os3k_target;
+ 
+       r_type = ELF32_R_TYPE (rel->r_info);
+       if (r_type < 0 || r_type >= (int) R_68K_max)
+@@ -3511,7 +3510,6 @@
+       if (bfd_link_relocatable (info))
+ 	continue;
+ 
+-      os3k_target = relocation;
+       if (elf_m68k_hash_table (info)->os3k
+ 	  && !os3k_validate_reloc (info, input_bfd, input_section, rel, sec,
+ 				   relocation, h))
+@@ -3989,34 +3987,6 @@
+ 		 (uint64_t) rel->r_offset,
+ 		 howto->name,
+ 		 name);
+-	    }
+-	}
+-
+-      /* Size-preserving ROM address-load relaxation.  MOVEA and LEA
+-	 preserve the entire CCR and the destination register value.
+-	 The original GOT allocation remains as conservative fallback.  */
+-      if (elf_m68k_hash_table (info)->os3k_relax_rom && r_type == R_68K_GOT16O
+-	  && rel->r_addend == 0 && sec != NULL && !bfd_is_abs_section (sec)
+-	  && sec->output_section == input_section->output_section
+-	  && (input_section->flags & SEC_CODE) != 0 && rel->r_offset >= 2
+-	  && rel->r_offset + 2 <= input_section->size)
+-	{
+-	  bfd_vma opcode
+-	      = bfd_get_16 (input_bfd, contents + rel->r_offset - 2);
+-	  bfd_signed_vma displacement
+-	      = ((bfd_signed_vma) os3k_target
+-		 - (bfd_signed_vma) (input_section->output_section->vma
+-				     + input_section->output_offset
+-				     + rel->r_offset));
+-	  /* movea.l d16(a5),An; no instruction/relocation guessing.  */
+-	  if ((opcode & 0xf1ff) == 0x206d && displacement >= -32768
+-	      && displacement <= 32767)
+-	    {
+-	      bfd_put_16 (input_bfd, 0x41fa | (opcode & 0x0e00),
+-			  contents + rel->r_offset - 2);
+-	      relocation = os3k_target;
+-	      rel->r_info = ELF32_R_INFO (r_symndx, R_68K_PC16);
+-	      howto = howto_table + R_68K_PC16;
+ 	    }
+ 	}
+ 
 --- a/bfd/elf32-m68k.h
 +++ b/bfd/elf32-m68k.h
-@@ -30,7 +30,7 @@
-   (struct bfd_link_info *, asection *, bool);
+@@ -28,8 +28,8 @@
+ extern void bfd_elf_m68k_os3k_enable (struct bfd_link_info *, bool);
+ extern bool bfd_elf_m68k_os3k_table (struct bfd_link_info *, asection *, bool);
  
- extern bool bfd_elf_m68k_os3k_addresses
--  (struct bfd_link_info *, asection *, bool, bool *);
-+  (struct bfd_link_info *, bfd *, bool, bool *);
+-extern bool bfd_elf_m68k_os3k_addresses (struct bfd_link_info *, asection *,
+-					 bool, bool *);
++extern bool bfd_elf_m68k_os3k_addresses (struct bfd_link_info *, bfd *, bool,
++					 bool *);
  
  extern bool bfd_elf_m68k_os3k_reset (struct bfd_link_info *);
  extern bool bfd_elf_m68k_os3k_costs (struct bfd_link_info *, int);
@@ -94,92 +156,43 @@
  
  #ifdef SUPPORT_EMBEDDED_RELOCS
  static void check_sections (bfd *, asection *, void *);
-@@ -79,15 +78,10 @@
-       bfd *abfd = link_info.input_bfds;
+@@ -80,16 +79,11 @@
+ 
        if (bfd_link_relocatable (&link_info) || bfd_link_pic (&link_info)
-           || got_handling > 0 || abfd == NULL)
--        einfo (_("%F%P: --os3k requires a static final single-GOT link\n"));
-+        einfo (_("%F%P: --os3k requires a static final link\n"));
-       os3k_table = bfd_make_section_with_flags
-         (abfd, ".os3k.fixups", SEC_ALLOC | SEC_LOAD | SEC_READONLY
-          | SEC_HAS_CONTENTS | SEC_IN_MEMORY | SEC_KEEP);
--      os3k_got = bfd_make_section_with_flags
--        (abfd, ".got.os3k", SEC_ALLOC | SEC_LOAD | SEC_HAS_CONTENTS
--         | SEC_IN_MEMORY | SEC_KEEP);
+ 	  || got_handling > 0 || abfd == NULL)
+-	einfo (_ ("%F%P: --os3k requires a static final single-GOT link\n"));
++	einfo (_ ("%F%P: --os3k requires a static final link\n"));
+       os3k_table = bfd_make_section_with_flags (
+ 	  abfd, ".os3k.fixups",
+ 	  SEC_ALLOC | SEC_LOAD | SEC_READONLY | SEC_HAS_CONTENTS
+ 	      | SEC_IN_MEMORY | SEC_KEEP);
+-      os3k_got = bfd_make_section_with_flags (
+-	  abfd, ".got.os3k",
+-	  SEC_ALLOC | SEC_LOAD | SEC_HAS_CONTENTS | SEC_IN_MEMORY | SEC_KEEP);
 -      if (os3k_got == NULL || !bfd_set_section_alignment (os3k_got, 2))
--        einfo (_("%F%P: cannot create OS3K GOT: %E\n"));
+-	einfo (_ ("%F%P: cannot create OS3K GOT: %E\n"));
        if (os3k_table == NULL || !bfd_set_section_alignment (os3k_table, 2))
-         einfo (_("%F%P: cannot create OS3K fixup table: %E\n"));
+ 	einfo (_ ("%F%P: cannot create OS3K fixup table: %E\n"));
      }
-@@ -197,7 +191,7 @@
+@@ -207,7 +201,8 @@
    bool changed;
    do
      {
--      if(!bfd_elf_m68k_os3k_addresses(&link_info,os3k_got,true,&changed))
-+      if(!bfd_elf_m68k_os3k_addresses(&link_info,link_info.input_bfds,true,&changed))
-         einfo(_("%F%P: cannot relax OS3K addresses: %E\n"));
-       if(changed)ldelf_map_segments(true);
-     }
-@@ -321,8 +315,8 @@
-   if (os3k)
+-      if (!bfd_elf_m68k_os3k_addresses (&link_info, os3k_got, true, &changed))
++      if (!bfd_elf_m68k_os3k_addresses (&link_info, link_info.input_bfds, true,
++					&changed))
+ 	einfo (_ ("%F%P: cannot relax OS3K addresses: %E\n"));
+       if (changed)
+ 	ldelf_map_segments (true);
+@@ -360,8 +355,9 @@
      {
        bool changed;
+ 
 -      if (!bfd_elf_m68k_os3k_addresses (&link_info, os3k_got, false, &changed))
--        einfo (_("%F%P: cannot size OS3K GOT: %E\n"));
-+      if (!bfd_elf_m68k_os3k_addresses (&link_info, link_info.input_bfds, false, &changed))
-+        einfo (_("%F%P: cannot initialize OS3K address groups: %E\n"));
+-	einfo (_ ("%F%P: cannot size OS3K GOT: %E\n"));
++      if (!bfd_elf_m68k_os3k_addresses (&link_info, link_info.input_bfds,
++					false, &changed))
++	einfo (_ ("%F%P: cannot initialize OS3K address groups: %E\n"));
      }
    if (os3k && !bfd_elf_m68k_os3k_table (&link_info, os3k_table, false))
-     einfo (_("%F%P: cannot size OS3K fixup table: %E\n"));
---- a/bfd/elf32-m68k.c
-+++ b/bfd/elf32-m68k.c
-@@ -3473,7 +3473,6 @@
-       bool unresolved_reloc;
-       bfd_reloc_status_type r;
-       bool resolved_to_zero;
--      bfd_vma os3k_target;
- 
-       r_type = ELF32_R_TYPE (rel->r_info);
-       if (r_type < 0 || r_type >= (int) R_68K_max)
-@@ -3513,7 +3512,6 @@
-       if (bfd_link_relocatable (info))
- 	continue;
- 
--      os3k_target = relocation;
-       if (elf_m68k_hash_table (info)->os3k
-           && !os3k_validate_reloc (info, input_bfd, input_section, rel,
-                                    sec, relocation, h))
-@@ -3994,33 +3992,6 @@
- 		 name);
- 	    }
- 	}
--
--      /* Size-preserving ROM address-load relaxation.  MOVEA and LEA
--         preserve the entire CCR and the destination register value.
--         The original GOT allocation remains as conservative fallback.  */
--      if (elf_m68k_hash_table (info)->os3k_relax_rom
--          && r_type == R_68K_GOT16O && rel->r_addend == 0
--          && sec != NULL && !bfd_is_abs_section (sec)
--          && sec->output_section == input_section->output_section
--          && (input_section->flags & SEC_CODE) != 0
--          && rel->r_offset >= 2 && rel->r_offset + 2 <= input_section->size)
--        {
--          bfd_vma opcode = bfd_get_16 (input_bfd,
--                                      contents + rel->r_offset - 2);
--          bfd_signed_vma displacement = ((bfd_signed_vma) os3k_target
--            - (bfd_signed_vma) (input_section->output_section->vma
--              + input_section->output_offset + rel->r_offset));
--          /* movea.l d16(a5),An; no instruction/relocation guessing.  */
--          if ((opcode & 0xf1ff) == 0x206d
--              && displacement >= -32768 && displacement <= 32767)
--            {
--              bfd_put_16 (input_bfd, 0x41fa | (opcode & 0x0e00),
--                          contents + rel->r_offset - 2);
--              relocation = os3k_target;
--              rel->r_info = ELF32_R_INFO (r_symndx, R_68K_PC16);
--              howto = howto_table + R_68K_PC16;
--            }
--        }
- 
-     os3k_final_relocate:
-       r = _bfd_final_link_relocate (howto, input_bfd, input_section,
+     einfo (_ ("%F%P: cannot size OS3K fixup table: %E\n"));

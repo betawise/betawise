@@ -96,3 +96,94 @@ Historical implementation/size findings are retained in
 [earlier results](../research/toolchains/native-os3k/RESULTS.md). Commit
 `ec0bc31` preserves the native runtime baseline. `9739504` checkpoints
 the final Python pipeline and its benchmark/RTL refinements.
+
+## Relaxation diagnostics
+
+Add `--os3k-report-sites=FILE` to an OS3K link for a JSON report of the
+linker's declared groups: selected form, final footprint, retained padding,
+range/pinning reason and modeled cycle cost. It does not infer missing
+compiler folds from arbitrary disassembly. Summarize with:
+
+```sh
+python3 tests/toolchain/remaining-sites.py path/to/reports
+```
+
+Placement now refines the existing six-candidate winner with at most two
+local-move rounds. GAS records instruction extents and local branches and
+preserves PC-relative relocations, permitting assembly padding removal. Both refinements accept
+only smaller ROM with no declared site exceeding its original winner's
+modeled cycle cost. Assembly without complete GAS coverage remains fixed. Use
+`--os3k-no-compose` and `--os3k-no-runtime-relax` for controlled comparisons;
+`--os3k-no-place` disables reordering without disabling runtime shrinking.
+
+For a reproducible same-input comparison, freeze the current sources and
+installed toolchain **before** installing the changed tools, then relink:
+
+```sh
+python3 tests/toolchain/relaxation-study.py freeze --work /path/to/study
+# Build/install the changed linker and libgcc.
+python3 tests/toolchain/relaxation-study.py relink --work /path/to/study \
+  --mode control --no-compose --runtime /path/to/study/baseline-toolchain/lib/gcc/m68k-elf/12.2.0/libgcc.a
+python3 tests/toolchain/relaxation-study.py relink --work /path/to/study
+python3 tests/toolchain/remaining-sites.py /path/to/study/artifacts/final \
+  --baseline /path/to/study/artifacts/control
+python3 tests/toolchain/accept.py --artifacts /path/to/study/artifacts/final
+```
+
+The study copies current tracked first-party bytes, pins upstream worktrees
+and version metadata, and preserves object/archive inputs. Its Python only
+orchestrates links and reads results; stock objcopy extracts all images.
+Study directories contain disposable generated tools, objects and images.
+
+## GAS dependency tracking
+
+The OS3K GCC driver passes `--os3k-metadata` to GAS when relative relaxation
+is enabled. GAS emits non-allocating instruction-extent and branch records,
+and retains local PC-relative relocations. Objcopy and firmware A-line stubs
+are unchanged. No assembly-string recognizer or source attribute is used in
+GCC. The redundant libgcc branch macros and explicit continuation relocations
+have been removed; the existing whole-section opaque marker remains as the
+baseline until GAS coverage is verified.
+
+"Unknown" means an unrepresented position dependency, rather than an unknown
+mnemonic (which GAS already rejects). Raw `.word`/`.byte` instructions or
+inline data leave coverage gaps. Literal PC displacements, unsupported
+symbol arithmetic and code-distance aliases prevent certification. Debug
+and unwind programs also remain conservative. A symbolic PC reference is
+supported because its relocation retains the target; a raw numeric PC offset
+has no such target. Pure constants and differences within one unshrunk data
+section are safe. The literal `LEA 0(PC)` prefix is accepted only inside an
+independently validated compiler address group.
+
+Only complete coverage releases an opaque section, under ld's existing ROM
+and cycle guards. Otherwise its footprint is preserved. GCC still refuses
+its late instruction-moving pass across inline assembly; GAS certification
+only permits safe shrinking, and does not change clobbers or ordering.
+
+## Linker performance and equivalence checks
+
+Address mapping uses BFD section IDs and BFD-owned lookup storage. A small
+Fenwick tree maintains prefix cuts after each individual shrink, regrowth and
+reset; queries retain the original partial-group boundary behavior. Placement
+precomputes invariant same-section/A5 terms and instruction-form costs, and
+uses an inverse order vector. Candidate order, pass counts, bounds and
+lexicographic tie-breaking are unchanged. No custom hash table, disk cache or
+persistent invalidation policy is introduced.
+
+`OS3K_VERIFY_FAST=1` enables the original linear lookups/maps and full scorer
+as runtime oracles for the linker itself. It checks optimized answers on each
+queried mapping and scored proposal, including the inverse-order lookups.
+Use it for qualification rather than timing:
+
+```sh
+OS3K_VERIFY_FAST=1 python3 tests/toolchain/check.py \
+  --prefix "$PWD/toolchain/build/install/bin/m68k-elf-"
+```
+
+The ordinary native suite also exercises the oracle on placement and mapping
+boundaries. The frozen-cohort `relaxation-study.py relink` records linker wall
+and CPU seconds per image, excluding objcopy and validation. CPU time is null
+on hosts without Python's `resource` module. Before/after modes consume the
+same checked objects; compare both ELF and flat image bytes. Measurements
+and qualification are recorded in `tests/toolchain/link-speed.json` and
+`toolchain/RESULTS.md`.

@@ -1,7 +1,7 @@
 --- a/bfd/elf32-m68k-os3k.h
 +++ b/bfd/elf32-m68k-os3k.h
-@@ -40,7 +40,7 @@
-                      bfd_vma value, struct elf_link_hash_entry *h)
+@@ -42,7 +42,7 @@
+ 		     struct elf_link_hash_entry *h)
  {
    unsigned int type = ELF32_R_TYPE (rel->r_info);
 -  bfd_vma site, rom, ram, initialized, got;
@@ -9,16 +9,17 @@
    bool absolute = target != NULL && bfd_is_abs_section (target);
  
    if ((input->flags & SEC_ALLOC) == 0)
-@@ -67,8 +67,13 @@
-   /* These three header words contain link-time metadata, not pointers.  */
+@@ -71,8 +71,14 @@
    if (h != NULL
        && ((site == 4 && strcmp (h->root.root.string, "__os3k_rom_size") == 0)
--          || (site == 8 && strcmp (h->root.root.string, "__os3k_ram_size") == 0)
--          || (site == 0x84 && strcmp (h->root.root.string, "Os3kEntry") == 0)))
-+          || (site == 8 && strcmp (h->root.root.string, "__os3k_ram_size") == 0)))
+ 	  || (site == 8
+-	      && strcmp (h->root.root.string, "__os3k_ram_size") == 0)
+-	  || (site == 0x84 && strcmp (h->root.root.string, "Os3kEntry") == 0)))
++	      && strcmp (h->root.root.string, "__os3k_ram_size") == 0)))
 +    return true;
 +  /* Bare-metal GAS can canonicalize a global entry alias to its section.
-+     Recognize that equivalent header relocation by its exact resolved value. */
++     Recognize that equivalent header relocation by its exact resolved value.
++   */
 +  if (site == 0x84 && target != NULL && (target->flags & SEC_CODE)
 +      && os3k_value (info, "Os3kEntry", &entry) && entry < rom
 +      && value + rel->r_addend == entry)

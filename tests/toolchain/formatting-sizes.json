@@ -1,0 +1,447 @@
+{
+  "baseline": "273a42a; current frozen 28-image cohort from link-speed.json",
+  "source_sha256": "4be2d2b77de5d19007fb854f3d413f081156cdd3d6a06647b284737a3369a6a2",
+  "formatter": {
+    "name": "clang-format",
+    "version": "18.1.8",
+    "style": "GNU with syntax-aware manual whitespace cleanup; literals preserved"
+  },
+  "before_patch_sha256": {
+    "gcc-12.2.0-a5.patch": "cb779048dbb0fabc9cceacb017ee03c633867fba21e764b7f023b6c9c4c7a058",
+    "gcc-12.2.0-relative.patch": "18fe4dfd882a04c91694d26f6150fcec94a2289afbed8562d003b9c9d48b50d7",
+    "gcc-12.2.0-elf-abi.patch": "d81f370b8885284dc8a418d9a79c070adaa19c07f8475028a61e9f682388277f",
+    "gcc-12.2.0-gas-metadata.patch": "bb7d4f12336f8268140402a42d895c2d6f58f328bbc350081a6a5bbbf33d68aa",
+    "binutils-2.40-gas-metadata.patch": "441944f985dbda1391117ada9de9f59665f28e7272c622e2d11721384c63f66c",
+    "binutils-2.40-os3k.patch": "b61638ea97886fa854150156cfa9de67915e7218040eb166e61dccf0969ad52b",
+    "gcc-12.2.0-m68k-softfloat.patch": "51c095abb6ee93749c18dee94eb6f8f38f75433315ef98527299e508a1abf8de",
+    "binutils-2.40-no-got.patch": "6eb1da43f1d5bac09c451c74865db295bc1470bbc297f65f63eb8b9ca77d9f58",
+    "binutils-2.40-fast-layout.patch": "f519beb618ed8644ec02fa30e0c552da6430a46e4545fccfc2afc7912f6e0c02",
+    "gcc-12.2.0-elf-runtime.patch": "f084d963486e0afbecc2175dbc761ea28ae4d96b5bedc7e419835d7b327c1c5d",
+    "binutils-2.40-elf-header.patch": "99df048379ef4db88a1696ee95be83c8210742b90c04f5068c0bd896f4add6ff",
+    "binutils-2.40-refinement.patch": "552280dcb2cb4f9739b96a31a3a0198bd55ced290f0dea1825fefb0e1ebe05ce"
+  },
+  "after_patch_sha256": {
+    "binutils-2.40-os3k.patch": "e405aaae908afd6a7e8175026e66bb20da27ed897c434c8d308f11f14e414fe8",
+    "binutils-2.40-elf-header.patch": "61f6eb5852c6d6708a3b4342bcce6f1db1913f01a33c00d1086b58fc8de86a8e",
+    "binutils-2.40-no-got.patch": "f6df7c118f34d50657b24a49191afc6a2c903547a9927552c31271baa6b8ddfe",
+    "binutils-2.40-refinement.patch": "67db5b7c2a1f7e25014472f422aa0b25adba2607ca5875a4b8c4a9cc7d3afc0d",
+    "binutils-2.40-gas-metadata.patch": "4bfd3664633d02363fa4b7253e0eb161ad7d5f6ecbfefa6d0390faea57dc8e18",
+    "binutils-2.40-fast-layout.patch": "ca10e02b3756effe0ea9eec39013614fe23aba5e27270413f8164333ed7a7610",
+    "gcc-12.2.0-a5.patch": "140331d05117114423670a3fcf0fecbe4cb04685e5ec565a0e7d77ce8273656c",
+    "gcc-12.2.0-relative.patch": "8ebb9e52cbe02bfec1eeed7f32d622ffd1858a1ae9b90b187dc5b6bdfa7920e5",
+    "gcc-12.2.0-elf-runtime.patch": "273f9ef0a9af39fefbe2f7106913e9a8797e0d4a517ee0501a8c72b2cfc6f20f",
+    "gcc-12.2.0-m68k-softfloat.patch": "97f4b2d2b6281bb14bc12ba1fe524da5a605e37c2fd015ca4a650754960e8df2",
+    "gcc-12.2.0-elf-abi.patch": "a11963ad47f81813939a1cbf714e0818a570306ff1845dbfca8e850b5fcfc3fd",
+    "gcc-12.2.0-gas-metadata.patch": "46d8369455db2bfbb6b1610b90afc9b45ea2052fc3b047b2f26df623f743c3b9"
+  },
+  "before_tools": {
+    "gcc": "74f891263aee9e904bbd1c932ef24e3a67309f0fa0674759e2fabc9b328e8369",
+    "as": "867a54aaa1410225c8e9a2263be07b8f3ddbc4f7c715a25ad63141706f13d23f",
+    "ld": "583bd03fa6696d7bd115554805bb9ceb46b873368a3671a3f8fc09490b1b357a",
+    "objcopy": "615fd7e30252be7191707192804c391d8bf3be72e6528bb3a66a49e819b1008b"
+  },
+  "fresh_tools": {
+    "gcc": "3fdeebf23e89da49017059f0c52b230597949bb3e9763c9acd9d07e060bb93e6",
+    "as": "4c33114ca913b4750bdc57a32be6c7f5f119b8fc18b9d67c9d6ccaa0d0fd7626",
+    "ld": "17fd705b6973f3ef35d2c295dad6b92cf4f17324972995cf797b2127b08540c7",
+    "objcopy": "aa259dca7395cd84fd7e3588a94d09209bee92bc4599125f96698a4408b5c547"
+  },
+  "runtime": {
+    "members": 107,
+    "retained_allocated_contents_identical": true,
+    "excluded_sections": [
+      ".eh_frame"
+    ],
+    "exclusion_reason": "The SDK script discards .eh_frame; fresh configure enables CFI, unlike the cached baseline.",
+    "full_archive_identical": false,
+    "before_sha256": "2d812a9d4b8a1e0f6dd4072cbb25b9aafa15391e2d0e636927754597e283e2d9",
+    "after_sha256": "b33276305dbb741ef1e339a80204dbb1e72477239f2fb71c4b411f9511d4d677",
+    "full_member_matches": 73
+  },
+  "fresh_configure_differences": {
+    "HAVE_GAS_CFI_DIRECTIVE": [
+      0,
+      1
+    ],
+    "USE_AS_TRADITIONAL_FORMAT": [
+      1,
+      0
+    ],
+    "note": "Fresh capability probes differ from the cached baseline. Seven full ELF files differ only in non-allocated metadata; all retained sections and all packaged images match."
+  },
+  "validation": {
+    "patches_apply_without_fuzz_or_offsets": 12,
+    "source_tokens_and_literals_identical": true,
+    "controlled_relink_identical_full_elf_files": 28,
+    "controlled_relink_identical_packaged_images": 28,
+    "fresh_build_identical_packaged_images": 28,
+    "fresh_build_identical_full_elf_files": 21,
+    "fresh_build_identical_retained_elf_sections": 28,
+    "libgcc_members_with_identical_retained_sections": 107,
+    "native_passed": 35,
+    "native_optional_math_skipped": 1,
+    "neo_deterministic_assertions": 127
+  },
+  "images": [
+    {
+      "image": "applets/BibleWise/build/KJV/BibleWise.elf",
+      "rom": 1306520,
+      "ram": 360,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "f17ae6f24859ce775bcd44928471c6af6b87e8c6793f9b8b4d8f0309d678c9d7",
+      "controlled_elf_sha256": "b5a766d2ec6cc6a1876f8f2c8a45a4965f64f67b6b18c9f635adcde8a44a1d48",
+      "fresh_elf_sha256": "cfcc11964446b1bf43c8f156f6820c6c796c8bec510f88cdf01a6c4e877111e3",
+      "fresh_elf_byte_identical": false,
+      "fresh_elf_differing_metadata": [
+        ".symtab"
+      ]
+    },
+    {
+      "image": "applets/DebugTool/build/DebugTool.elf",
+      "rom": 6984,
+      "ram": 468,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "dad687b6a277d1ba9481865f1bae0efd31941fb439f6576b91f44aa2de133e12",
+      "controlled_elf_sha256": "497916910cb52a85015b623c2fdd9f1c14bd11a7b90a90b3ccd65a5feac4161a",
+      "fresh_elf_sha256": "c6aede18e08cc64378331474cfbfc052cce1923ef1a12137a55d89200b5c36bf",
+      "fresh_elf_byte_identical": false,
+      "fresh_elf_differing_metadata": [
+        ".symtab"
+      ]
+    },
+    {
+      "image": "applets/FileManager/build/FileManager.elf",
+      "rom": 4600,
+      "ram": 632,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "ba18fb2ec24edfa58c4554b9e6720a317c69f5cff1ff99239a39ce8b9bfcbdd7",
+      "controlled_elf_sha256": "747087583de2d781b3bf9dde192e7482d4a88eaede8254086b6ad847debf64eb",
+      "fresh_elf_sha256": "747087583de2d781b3bf9dde192e7482d4a88eaede8254086b6ad847debf64eb",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "applets/HelloWorld/build/HelloWorld.elf",
+      "rom": 1384,
+      "ram": 72,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "f02ec3494009ecd2df2c1cceb0f160c16a3c4848ebfe9978644a01484e168b19",
+      "controlled_elf_sha256": "25e04d9cb73a1a028d9d3fc6df712b6fde8abacc9de6d744eb19610614d656a6",
+      "fresh_elf_sha256": "25e04d9cb73a1a028d9d3fc6df712b6fde8abacc9de6d744eb19610614d656a6",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "applets/MicroPython/build/basic/MicroPython.elf",
+      "rom": 159196,
+      "ram": 26052,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "d1177fbde55629d96110ddf8096685dda20228e48d2c16c6e045764cd79e42ac",
+      "controlled_elf_sha256": "4db31334174f092f2425e46d803f64109be8fe1a438db12ee54cb60735415974",
+      "fresh_elf_sha256": "d51e7c73d3990ed5ed4e01f0cdb99e1874a07561f5088d5a0d891efa5553a922",
+      "fresh_elf_byte_identical": false,
+      "fresh_elf_differing_metadata": [
+        ".rela.rom",
+        ".symtab",
+        ".shstrtab"
+      ]
+    },
+    {
+      "image": "applets/MicroPython/build/core/MicroPython.elf",
+      "rom": 156360,
+      "ram": 25984,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "6403b41a12cd435eea278a8c9e825c4e98c0033313678d33f34f54672c083161",
+      "controlled_elf_sha256": "67b3cc69c4368006f0c2b656df79a6fea8ab7f6a3426f660e4646ba88cf99463",
+      "fresh_elf_sha256": "dda96aff6d7175a78a94edbdf15057ae8313e8b5e7cb3d7eb0d63dacbe3d5790",
+      "fresh_elf_byte_identical": false,
+      "fresh_elf_differing_metadata": [
+        ".rela.rom",
+        ".symtab",
+        ".shstrtab"
+      ]
+    },
+    {
+      "image": "applets/MicroPython/build/extra/MicroPython.elf",
+      "rom": 212528,
+      "ram": 79672,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "4cc5e1c924b97dc198fa3570bfe529023e713f7a569c700cc4e1b7ee3495e71a",
+      "controlled_elf_sha256": "c2053390f7758caee9c4e3cd6f51b65fa75d2d47feb38bec8acb04414e65615a",
+      "fresh_elf_sha256": "9c680e53ade2d25740d6d1203b19e93614206757d3354ed7970d025ed023974b",
+      "fresh_elf_byte_identical": false,
+      "fresh_elf_differing_metadata": [
+        ".rela.rom",
+        ".symtab",
+        ".shstrtab"
+      ]
+    },
+    {
+      "image": "applets/MicroPython/build/minimal/MicroPython.elf",
+      "rom": 112584,
+      "ram": 22864,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "2d4cce5dd2136426ae8f603efcbdda6ae9107d2b2d50320a3b79a6f77b283d60",
+      "controlled_elf_sha256": "8d491bd2707247055c92175d364b6202cadc530d28c4355c48448dddf374c4ee",
+      "fresh_elf_sha256": "ed2fa39cd31b648641d9cc163d1fa2f336a5691c94eb4eb1bf9ae56cbd15e1de",
+      "fresh_elf_byte_identical": false,
+      "fresh_elf_differing_metadata": [
+        ".rela.rom",
+        ".symtab",
+        ".shstrtab"
+      ]
+    },
+    {
+      "image": "applets/UCBLogo/build/UCBLogo.elf",
+      "rom": 68764,
+      "ram": 79040,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "d6578d9509c945bc497ff171667e9949da2eea626959f02dac2298f64b5eb853",
+      "controlled_elf_sha256": "d6d18991b8365678156648a62389f03190271aae97f5d75eb1cf29d06bdcc34f",
+      "fresh_elf_sha256": "772c1abee7aa1657a668521030d8a1f8d5bac64b2a04d8a826a5c74c6bd8394c",
+      "fresh_elf_byte_identical": false,
+      "fresh_elf_differing_metadata": [
+        ".rela.rom",
+        ".symtab",
+        ".shstrtab"
+      ]
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Large/BetaWiseBook-Large.elf",
+      "rom": 38734,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "6a0f97d3652e6335b39f295f467dc0a72c8d3a8697e7a1fd2de7dcc555a95eb1",
+      "controlled_elf_sha256": "99883763b98ad69cebd37e9951fac1a9874164ac6e554b4bbcff2c36677e6780",
+      "fresh_elf_sha256": "99883763b98ad69cebd37e9951fac1a9874164ac6e554b4bbcff2c36677e6780",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Medium/BetaWiseBook-Medium.elf",
+      "rom": 21786,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "48e7b72d85b0982064176ed17e4a3ef08ee6f366c3c1b8bb0cd21ee3170a3088",
+      "controlled_elf_sha256": "f14084497d62f4a5b60d6270cc789683462393e20dcc171fb7756d833439043a",
+      "fresh_elf_sha256": "f14084497d62f4a5b60d6270cc789683462393e20dcc171fb7756d833439043a",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Small/BetaWiseBook-Small.elf",
+      "rom": 19876,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "bf1aea23f834465c02a676ef1c0d0703de1eda0c2cfcdd3014ccbef40cf74949",
+      "controlled_elf_sha256": "b9b1b7e9ad09592290a60fba8c99a4f9d9020a9f19faf01b42a26da021888695",
+      "fresh_elf_sha256": "b9b1b7e9ad09592290a60fba8c99a4f9d9020a9f19faf01b42a26da021888695",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Tiny/BetaWiseBook-Tiny.elf",
+      "rom": 17784,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "97d3847501c99f6479489d26cfb524cf0ff29b73555a85de1d929ad42786a26d",
+      "controlled_elf_sha256": "8aab8ba7a59a0ce8f1e6b2dc293b6e1275627ef7b716e9be97474e4189dab186",
+      "fresh_elf_sha256": "8aab8ba7a59a0ce8f1e6b2dc293b6e1275627ef7b716e9be97474e4189dab186",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Large/BetaWiseMono-Large.elf",
+      "rom": 43690,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "e5b1c631a7f0a9ff57cf8c40adf49af311b7225f55d45786aeecd360ab449208",
+      "controlled_elf_sha256": "8b8d427fed7334f3f28f002977959fc78672170b0fe355e0c9499c883d1e4b44",
+      "fresh_elf_sha256": "8b8d427fed7334f3f28f002977959fc78672170b0fe355e0c9499c883d1e4b44",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Medium/BetaWiseMono-Medium.elf",
+      "rom": 24780,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "dc5c6b0ae1822809f869841b7662a600106a4eaab13b3032d69f715b0f47840a",
+      "controlled_elf_sha256": "1edaea275b485ee1d86d9fbb410d9f93aae8ded5da5010706383cbbed4172aef",
+      "fresh_elf_sha256": "1edaea275b485ee1d86d9fbb410d9f93aae8ded5da5010706383cbbed4172aef",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Small/BetaWiseMono-Small.elf",
+      "rom": 17744,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "511c826b68091ba01cd0e0f9df6938c06acbf0e975ddf97e91999c2e331fc094",
+      "controlled_elf_sha256": "267004a09145348b7a2c5e1e1fda7b5adc7481d46c4350a9efa305c3e2712ef1",
+      "fresh_elf_sha256": "267004a09145348b7a2c5e1e1fda7b5adc7481d46c4350a9efa305c3e2712ef1",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Tiny/BetaWiseMono-Tiny.elf",
+      "rom": 16032,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "ba9759bcbdef4f8d953f42975090ad4bb35361f367cfedf82ed965b2e81aff04",
+      "controlled_elf_sha256": "3499c1f3b53f5e8ecbe38f898281be07e94a2b4a767e2cba00a7090e3d4825b5",
+      "fresh_elf_sha256": "3499c1f3b53f5e8ecbe38f898281be07e94a2b4a767e2cba00a7090e3d4825b5",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Large/BetaWiseSans-Large.elf",
+      "rom": 38432,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "6f99b31a21accdae2b5180992d07ea516cc19243f527f8b3f197f666c333ed88",
+      "controlled_elf_sha256": "79f2be025ce750212cc16ca6c1b52ad9d81fa5c751ca5b083441d36c3e3efed6",
+      "fresh_elf_sha256": "79f2be025ce750212cc16ca6c1b52ad9d81fa5c751ca5b083441d36c3e3efed6",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Medium/BetaWiseSans-Medium.elf",
+      "rom": 22584,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "f0c4c759d1bd1f34e2b3d54864721020f260a966195c999d4751eb6e93632e48",
+      "controlled_elf_sha256": "3f4b8a53eb3f79c159fed8c186141e60caa5ad517693572e5d53b4174d68738c",
+      "fresh_elf_sha256": "3f4b8a53eb3f79c159fed8c186141e60caa5ad517693572e5d53b4174d68738c",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Small/BetaWiseSans-Small.elf",
+      "rom": 19292,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "e96a7070aacaca91048361e407c1816e232e443bfb1eb4064ec57546327abf1d",
+      "controlled_elf_sha256": "90035641389114054ea121f6c58f16a90ecd8a58107193f3d3cc689c73c3d573",
+      "fresh_elf_sha256": "90035641389114054ea121f6c58f16a90ecd8a58107193f3d3cc689c73c3d573",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Tiny/BetaWiseSans-Tiny.elf",
+      "rom": 17130,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "9ac2cfa2d2594a4c5a833421bb18096a699d7f7ed73cb1e956a5bc53a6aa8262",
+      "controlled_elf_sha256": "f94fa75bb225ab4c4b8ca8ca56067c78ae9d784aa8ef5f9d608cd7298844c840",
+      "fresh_elf_sha256": "f94fa75bb225ab4c4b8ca8ca56067c78ae9d784aa8ef5f9d608cd7298844c840",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Large/BetaWiseSerif-Large.elf",
+      "rom": 36188,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "0d1f05d696869043cbc5ee42a31e176b8f526080092d0d573d96480a79df9e9e",
+      "controlled_elf_sha256": "607614ec535d5eace84184388dca5515f444b3b83939cc6ac92c5be7b55cd19b",
+      "fresh_elf_sha256": "607614ec535d5eace84184388dca5515f444b3b83939cc6ac92c5be7b55cd19b",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Medium/BetaWiseSerif-Medium.elf",
+      "rom": 21296,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "8fbb85abeb17649c457319178fd9a8007c02f95846f413a8c6e6ed0952770ada",
+      "controlled_elf_sha256": "46318f67b8f8bddf07222169ae813c11eb79b845885ba56b420eea5b319465b8",
+      "fresh_elf_sha256": "46318f67b8f8bddf07222169ae813c11eb79b845885ba56b420eea5b319465b8",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Small/BetaWiseSerif-Small.elf",
+      "rom": 18556,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "a8cae31f525c65a0d902f008b65e297b4532fe3ed571fd82b3b59e0a6f313391",
+      "controlled_elf_sha256": "b3e518d307d398de46da487d51739befe30f6e0299c3b92875464d1b5193b552",
+      "fresh_elf_sha256": "b3e518d307d398de46da487d51739befe30f6e0299c3b92875464d1b5193b552",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Tiny/BetaWiseSerif-Tiny.elf",
+      "rom": 16552,
+      "ram": 80,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "641aa5aee76e55ad9a7cb756c920e090e8c3136419f0857483f70cf3370b2b36",
+      "controlled_elf_sha256": "c804074b83579a1f039693d1180f2375eb744f1cb19ca006d13689dd3e81ae18",
+      "fresh_elf_sha256": "c804074b83579a1f039693d1180f2375eb744f1cb19ca006d13689dd3e81ae18",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Medium/BetaWiseTerminal-Medium.elf",
+      "rom": 1826,
+      "ram": 16,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "77588b63799c50efc6fff4e94e7db61f8d82040ea807dfa20c155544991abd82",
+      "controlled_elf_sha256": "e0884336a2e35d2452aa38e1249c2d7d7e762f8769b8b07cf70ab3db78c73bcd",
+      "fresh_elf_sha256": "e0884336a2e35d2452aa38e1249c2d7d7e762f8769b8b07cf70ab3db78c73bcd",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Small/BetaWiseTerminal-Small.elf",
+      "rom": 1568,
+      "ram": 16,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "dabaf650fc259e79790feb647d54fdb60790fa5a7ecd79a7b8ca13d8b009a551",
+      "controlled_elf_sha256": "2e83f986f160c62b62cfc464a5c11a9a12da24013b3d099814dd96ff082bef91",
+      "fresh_elf_sha256": "2e83f986f160c62b62cfc464a5c11a9a12da24013b3d099814dd96ff082bef91",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Tiny/BetaWiseTerminal-Tiny.elf",
+      "rom": 1312,
+      "ram": 16,
+      "rom_delta": 0,
+      "ram_delta": 0,
+      "sha256": "984b267df6798865c36f482873965a720788d3bb53b5e3b14b188cc0d6437554",
+      "controlled_elf_sha256": "15daa74e35d64c030d730c52947928c1b4d40b31c193016b60726692e1a61353",
+      "fresh_elf_sha256": "15daa74e35d64c030d730c52947928c1b4d40b31c193016b60726692e1a61353",
+      "fresh_elf_byte_identical": true,
+      "fresh_elf_differing_metadata": []
+    }
+  ]
+}
