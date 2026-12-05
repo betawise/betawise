@@ -22,6 +22,7 @@ published-applets:
 	      case "$$image" in \
 	        MicroPython/*) [[ "$$image" == MicroPython/build/MicroPython-*.OS3KApp ]] || continue ;; \
 	        BibleWise/*) [[ "$$image" == BibleWise/build/KJV/BibleWise.OS3KApp ]] || continue ;; \
+	        BrainWise/*) [[ "$$image" == BrainWise/build/BrainWise.OS3KApp ]] || continue ;; \
 	      esac; \
 	      printf "applets/%s\n" "$$image"; \
 	    done; \

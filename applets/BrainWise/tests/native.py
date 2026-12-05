@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Packaged Neo acceptance with native keys, exact LCD RAM and independent pixels.
+
+Generated records live in a temporary directory and are deleted by default.
+Use --output DIR to retain a diagnostic run, or --prepare-only for manual play.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+from reference import reference
+
+APP=Path(__file__).resolve().parents[1]
+ROOT=APP.parents[2]
+HERE=ROOT/'betawise/tests/mame/asneo'
+sys.path.insert(0,str(HERE))
+from check import prepare_session
+from screen_bitmap import compare
+FIELDS=['random','score','hits','misses','elapsed','motion','spawn','lock','enemies','input','mode','topic','difficulty','menu_row','lives','lanes','input_length','beam_lane','beam_x','beam_ms','activity']
+EFIELDS=['expression','answer','x','width','height','active']
+
+def run(out,prepare=False,screenshots=None,sprites='dialog',benchmark=False,repeats=25,vendors=False):
+    built=out/'benchmark-build' if benchmark else APP/('build' if sprites=='dialog' else 'build/'+sprites)
+    command=['make','-C',str(APP),'SPRITES='+sprites,'BUILD_DIR='+str(built)]
+    if benchmark:command.append('BENCHMARK=1')
+    subprocess.run(command,check=True,stdout=subprocess.DEVNULL)
+    cross=ROOT/'betawise/toolchain/build/install/bin/m68k-elf-'
+    # Ask the actual target compiler for structure layout, never assume host ABI.
+    source=out/'layout.c'
+    names=FIELDS+['enemy_'+k for k in EFIELDS]+['size','enemy_size','bitmap_offset']
+    values=[f'offsetof(BWGame,{k})' for k in FIELDS]+[f'offsetof(BWEnemy,{k})' for k in EFIELDS]+['sizeof(BWGame)','sizeof(BWEnemy)', 'offsetof(BWEnemy,bitmap)' if sprites in ['dialog','cached'] else '0']
+    source.write_text('#include <stddef.h>\n#include "MathDefense.h"\nconst unsigned short offsets[]={'+','.join(values)+'};\n')
+    subprocess.run([str(cross)+'gcc','-I'+str(APP),'-DBW_CACHE_BITMAPS='+str(int(sprites=='cached')),'-DBW_DIALOG_CACHE='+str(int(sprites=='dialog')),'-c',str(source),'-o',str(out/'layout.o')],check=True)
+    subprocess.run([str(cross)+'objcopy','-O','binary','-j','.rodata',str(out/'layout.o'),str(out/'layout.bin')],check=True)
+    layout=dict(zip(names,struct.unpack('>'+str(len(names))+'H',(out/'layout.bin').read_bytes())))
+    symbols={p[2]:int(p[0],16)&0x7fffffff for line in subprocess.check_output([str(cross)+'nm',str(built/'BrainWise.elf')],text=True).splitlines() if len(p:=line.split())==3}
+    firmware=ROOT/'Ghidra/Alphasmart Neo/SmartApplets';mame=ROOT/'mame/neodiag'
+    images=[firmware/'alphawordplus.os3kapp',built/'BrainWise.OS3KApp']
+    if vendors:images.append(firmware/'mathfactsoffline.os3kapp')
+    prepare_session(out,firmware,'extra',mame,images)
+    if prepare:
+        import shlex
+        command=[str(mame),'asneo','-rompath',str(out/'roms'),'-cfg_directory',str(out/'cfg'),'-nvram_directory',str(out/'nvram'),'-window','-resolution','1056x260','-intscalex','4','-intscaley','4','-nounevenstretch','-nofilter','-skip_gameinfo']
+        print('Disposable manual session:',out);print(shlex.join(command));return
+    checks=[
+      dict(name='practice menu',keys=[],expect=dict(mode=0,topic=0,difficulty=0,menu_row=1,activity=0)),
+      dict(name='number keys do not change topic',keys=['6'],expect=dict(mode=0,topic=0,menu_row=1)),
+      dict(name='game selector',keys=['Tab','Tab','Tab'],expect=dict(mode=0,activity=0,menu_row=0)),
+      dict(name='single activity selector bounds',keys=['Left','Right','Tab'],expect=dict(mode=0,activity=0,menu_row=1)),
+      dict(name='choose nested powers',keys=['Down']*5+['Right','Right'],expect=dict(mode=0,topic=5,difficulty=2,menu_row=1)),
+      dict(name='level selector',keys=['Tab'],expect=dict(mode=0,topic=5,difficulty=2,menu_row=2)),
+      dict(name='cycle fields back to practice',keys=['Tab']*3,expect=dict(mode=0,topic=5,menu_row=1)),
+      dict(name='start powers',keys=['Enter'],seed=1,expect=dict(mode=1,lives=3,hits=0,lanes=3)),
+      dict(name='native digits auto-zap',answer=True,expect=dict(mode=1,hits=1,score=30)),
+      dict(name='wrong digit locks firing',keys=['0'],expect=dict(mode=1,misses=1)),
+      dict(name='cooldown expires',keys=[],expect=dict(mode=1,lock=0)),
+      dict(name='pause',keys=['Space'],expect=dict(mode=2)),
+      dict(name='menu retains selection',keys=['Escape'],expect=dict(mode=0,topic=5,difficulty=2)),
+      dict(name='choose fractions',keys=['Up'],expect=dict(mode=0,topic=4)),
+      dict(name='start fractions',keys=['Enter'],seed=2,expect=dict(mode=1,hits=0,lives=3,lanes=3)),
+      dict(name='fraction auto-zap',answer=True,expect=dict(mode=1,hits=1,score=30)),
+      dict(name='pause fractions',keys=['Space'],expect=dict(mode=2)),
+      dict(name='resume fractions',keys=['Space'],expect=dict(mode=1)),
+      dict(name='vendor AlphaWord active',keys=['Applets','Home','Enter'],expect=dict(mode=2,topic=4,hits=1),vendor_alpha=True),
+      dict(name='focus loss keeps paused game',keys=['Applets','Home','Down','Enter'],expect=dict(mode=2,topic=4,hits=1)),
+      dict(name='choose addition',keys=['Escape']+['Up']*4,expect=dict(mode=0,topic=0)),
+      dict(name='start button',keys=['Tab','Tab'],expect=dict(mode=0,topic=0,menu_row=3)),
+      dict(name='four simultaneous addition problems',keys=['Space'],seed=3,min_active=4,expect=dict(mode=1,hits=0,lives=3,lanes=4)),
+    ]
+    if not vendors:checks=[c for c in checks if not c.get('vendor_alpha')]
+    if vendors:
+        checks += [dict(name='pause before vendor',keys=['Space'],expect=dict(mode=2,hits=0))]
+        for visit in range(2):
+            checks += [
+                dict(name=f'vendor MathFacts visit {visit+1}',keys=['Applets','Home','Down','Down','Enter'],expect=dict(mode=2),vendor=True),
+                dict(name=f'return from MathFacts {visit+1}',keys=['Applets','Home','Down','Enter'],expect=dict(mode=2,lives=3,hits=0,topic=0),pool_empty=True),
+                dict(name=f'resume after MathFacts {visit+1}',keys=['Space'],expect=dict(mode=1,hits=0)),
+                dict(name=f'pause after MathFacts {visit+1}',keys=['Space'],expect=dict(mode=2,hits=0)),
+            ]
+    if not benchmark:checks.append(dict(name='refresh rebuilds overwritten cache',keys=[],refresh=True,expect=dict(mode=2 if vendors else 1)))
+    if benchmark:
+        checks=[dict(name=f'{["arithmetic","fractions","powers"][case//2]} step {case%2+1}',benchcase=case,keys=[],expect=dict(mode=1,lives=3,hits=0,score=0,lanes=3 if case//2 else 4)) for case in range(6)]
+    if screenshots:
+        # Let actual gameplay populate both lanes; no synthetic board fixtures.
+        for c in checks:
+            if c['name'] in ['start powers','start fractions']:
+                c['min_active']=3
+    (out/'checks.json').write_text(json.dumps(checks))
+    def lua(v):
+        if isinstance(v,str):return json.dumps(v)
+        if isinstance(v,bool):return str(v).lower()
+        if isinstance(v,list):return '{'+','.join(map(lua,v))+'}'
+        if isinstance(v,dict):return '{'+','.join('['+lua(k)+']='+lua(x) for k,x in v.items())+'}'
+        return str(v)
+    widths={k:4 if k in FIELDS[:8] else 2 if k in ['beam_x','beam_ms'] else 1 for k in FIELDS}
+    prelude='\n'.join(k+'='+lua(v) for k,v in dict(output=str(out),lcd_module=str(HERE/'NeoLCD.lua'),layout=layout,widths=widths,symbols=symbols,checks=checks,repeats=repeats,dialog_cache=sprites=='dialog').items())+'\n'
+    (out/'run.lua').write_text(prelude+(APP/'tests/BrainHarness.lua').read_text())
+    command=[str(mame),'asneo','-rompath',str(out/'roms'),'-cfg_directory',str(out/'cfg'),'-nvram_directory',str(out/'nvram'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(out/'run.lua')]
+    with (out/'mame.log').open('w') as f:subprocess.run(command,cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=f,stderr=subprocess.STDOUT,check=True,timeout=600)
+    log=(out/'mame.log').read_text();assert 'PASS BrainWise native checkpoints=' in log and 'FAIL' not in log,log[-5000:]
+    def decode(raw):
+        def get(k):return int.from_bytes(raw[layout[k]:layout[k]+widths[k]],'big')
+        s={k:get(k) for k in widths if k not in ['enemies','input']}
+        s['input']=raw[layout['input']:layout['input']+5].split(b'\0')[0].decode()
+        s['enemies']=[]
+        for i in range(4):
+            p=layout['enemies']+i*layout['enemy_size'];e={}
+            for k in EFIELDS:
+                a=p+layout['enemy_'+k];w=48 if k=='expression' else 5 if k=='answer' else 1 if k=='active' else 2
+                b=raw[a:a+w];e[k]=b.split(b'\0')[0].decode() if k in ['expression','answer'] else int.from_bytes(b,'big')
+            s['enemies'].append(e)
+        return s
+    for i,c in enumerate(checks,1):
+        s=decode((out/f'state-{i:02}.bin').read_bytes())
+        assert all(s[k]==v for k,v in c['expect'].items()),(c,s)
+        if benchmark:
+            from reference import formula,expression
+            fixtures=[['7*8','12+9','99-37','8*9'],['8/10*20','3/4*8','1/3*9'],['2^(3^2)','(2^3)^2','3^4']][c['benchcase']//2]
+            answers=[['56','21','62','72'],['16','6','3'],['512','64','81']][c['benchcase']//2]
+            for e,text,answer in zip(s['enemies'],fixtures,answers):
+                size=formula(expression(text))[0].size
+                assert (e['expression'],e['answer'],e['width'],e['height'],e['x'],e['active'])==(text,answer,*size,263-size[0]-repeats*(c['benchcase']%2+1),1)
+            assert s['beam_ms']==0 and s['input']==''
+        capture=json.loads((out/f'screen-{i:02}.lcd.json').read_text())
+        for sample in capture['samples']:
+            for controller in sample['controllers']:
+                assert controller['m_start_line']==0 and controller['m_display_on']==1 and controller['m_all_points']==0 and controller['m_reset']==0
+        if c.get('vendor') or c.get('vendor_alpha'):
+            # Original vendor pixels are compared against the independent
+            # non-borrowing cached-build session by switching.py.
+            print('PASS native vendor lifecycle:',c['name']);continue
+        if sprites=='dialog':
+            from reference import formula,expression
+            cache=(out/f'cache-{i:02}.bin').read_bytes()
+            raw=(out/f'state-{i:02}.bin').read_bytes()
+            for lane,e in enumerate(s['enemies']):
+                off=layout['enemies']+lane*layout['enemy_size']+layout['bitmap_offset']
+                assert int.from_bytes(raw[off:off+4],'big')==0x3f10+lane*144
+                if e['active']:
+                    expected=formula(expression(e['expression']))[0]
+                    bits=cache[lane*144:(lane+1)*144]
+                    assert all(bool(bits[y//8*e['width']+x]>>(y%8)&1)==bool(expected.getpixel((x,y))) for y in range(e['height']) for x in range(e['width']))
+        ref=reference(s,rom=(firmware/'os3kneorom.os3kos').read_bytes());path=out/f'ref-{i:02}.png';ref.convert('L').point(lambda v:0 if v else 255).save(path)
+        compare([out/f'screen-{i:02}.lcd.json'],path,out/f'compare-{i:02}',screen_size=(264,65))
+        shot={'practice menu':'menu','game selector':'menu-game','choose nested powers':'menu-powers','level selector':'menu-level','start powers':'nested-powers','start fractions':'fractions','four simultaneous addition problems':'addition'}.get(c['name'])
+        if screenshots and shot:
+            from PIL import Image
+            screenshots.mkdir(parents=True,exist_ok=True)
+            # This is the comparator's ACTUAL LCD RAM image, never its reference.
+            with Image.open(out/f'compare-{i:02}.actual.png') as image:
+                image.save(screenshots/(shot+'.png'))
+                image.resize((1056,260),Image.Resampling.NEAREST).save(screenshots/(shot+'-4x.png'))
+        print('PASS native:',c['name'])
+    print(f'PASS BrainWise {sprites}: {len(checks)} native checkpoints; independent exact pixels; cursor hide/restore; stable LCD RAM')
+
+def main():
+    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--output',type=Path);ap.add_argument('--prepare-only',action='store_true');ap.add_argument('--sprites',choices=['dialog','cached','expression','screen'],default='dialog');ap.add_argument('--screenshots',type=Path,help='Export validated actual menu/powers/fractions LCD pixels, native and 4x');a=ap.parse_args()
+    shots=a.screenshots.resolve() if a.screenshots else None
+    if a.output:
+        out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);run(out,a.prepare_only,shots,a.sprites)
+    elif a.prepare_only:
+        run(Path(tempfile.mkdtemp(prefix='brainwise-play-')),True,sprites=a.sprites)
+    else:
+        with tempfile.TemporaryDirectory(prefix='brainwise-neo-') as tmp:run(Path(tmp),screenshots=shots,sprites=a.sprites)
+if __name__=='__main__':main()
