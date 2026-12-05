@@ -131,3 +131,10 @@ font, not the editor/provider selection.
 
 The SDK [shared proportional font picker](font-picker.md) provides uncached
 family/size selection without changing the global text-editor font choice.
+
+## Neo-only installation policy
+
+[Manager platform flags](manager-platform-flags.md) traces header bit `0x10`
+through AlphaSmart Manager's AS3000 rejection path, inventories vendor flags,
+and records a narrow unmodified Neo AlphaWord-on-AS3000 execution check.
+This host-side bit does not specify a minimum firmware version.

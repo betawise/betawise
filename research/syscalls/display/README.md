@@ -84,8 +84,8 @@ coordinate type.
 
 ## Vendor RasterOp callers and applet header flags
 
-A scan of the 54 distinct original images in the shared vendor inventory found
-14 images with the validated `A048 A04C A06C` export sequence. Exporting a stub
+A scan of the 56 distinct original images in the shared vendor inventory found
+16 images with the validated `A048 A04C A06C` export sequence. Exporting a stub
 alone does not establish that an applet calls it. Resolved call candidates occur
 in these four images; the first call in each was independently disassembled and
 its indexed-PC destination checked against the A04C stub:
@@ -132,3 +132,65 @@ Cursor RAM portability and syscall-based font discovery are documented in
 [cursor-and-font-discovery.md](cursor-and-font-discovery.md). The hash-checked
 `audit-cursor-access.py` preserves original-ROM disassembly and vendor reference
 candidates, distinguishing PC-relative deltas from absolute-address evidence.
+
+## Neo 3.01 internal RasterOp (2026-12-05)
+
+The empty A04C slot does **not** mean the raster implementation is absent.
+Read-only static inspection of the hash-pinned Neo 3.01 image identifies its
+internal six-argument raster entry at `0x5CFFAC`. It has the same argument
+loads, width-264/height-66 checks, capture-buffer initialization, screen-roll
+adjustment and controller-splitting structure as the later exported entry at
+`0x420C20`. The old entry calls controller helpers `0x5D010E` and `0x5D05E2`.
+
+The old left-controller operation switch at `0x5D01AA` subtracts one from the
+operation and accepts values 0–5. Its table at `0x5D01C2` maps operation codes:
+
+| Code | Case address | Operation |
+|---:|---|---|
+| 1 | `0x5D01CE` | Capture |
+| 2 | `0x5D01D8` | Destination invert |
+| 3 | `0x5D01E4` | Source XOR destination |
+| 4 | `0x5D01EC` | Inverted source copy |
+| 5 | `0x5D01FA` | White |
+| 6 | `0x5D01FE` | Black |
+
+The later ROM's corresponding table at `0x420E30` has seven cases, adding
+source OR (`ROP_SRCPAINT`, code 7). Do not assume all later modes exist in the
+old routine.
+
+There are 13 direct-call candidates to `0x5CFFAC` in the old ROM's display
+code. For example, `PutChar` (entry `0x5D0ABE`) calls it at `0x5D0B2E`;
+`SetCursorMode` (entry `0x5D0EE6`) calls it at `0x5D0F62` and `0x5D0FBC`.
+Thus this is internally used code, not merely an unreferenced byte signature.
+The A04C table entry remains zero. BetaWise's current A-line binding cannot
+reach this implementation on that ROM. A fixed internal address would require
+explicit ROM identification and a separately validated ABI/behavior contract.
+No runtime fallback or direct call was added, and no old-ROM execution or pixel
+validation was performed for this static finding.
+
+Reproduce from the workspace root (requires `m68k-linux-gnu-objdump`):
+
+```sh
+python3 betawise/research/syscalls/display/audit-rasterop-internals.py
+```
+
+The script verifies original-image hashes and export slots, checks the reviewed
+operation-switch bounds, prints the wrapper/switch disassembly, and enumerates
+direct call candidates. Result: both pinned images pass these static checks;
+Neo 3.01 contains an unexported six-mode implementation. Raw output is disposable.
+
+## RasterOp, model requirements, and ROM numbering
+
+The four resolved vendor callers above all set `0x100` (wireless required).
+Only Wireless File Transfer additionally sets `0x10` (Neo required); both
+MathFacts images and KeyWords Wireless leave `0x10` clear. No RasterOp-specific
+header capability or minimum-ROM field was found. See the verified
+[Manager platform-bit trace](../applet/manager-platform-flags.md).
+
+This is a correlation with the Neo 2/wireless applet ecosystem, not proof that
+RasterOp requires Neo 2 hardware. The inspected wrapper checks rectangle bounds,
+initializes capture storage and splits LCD operations across the controllers;
+it does not query radio availability or distinguish Neo 1 from Neo 2. The old
+Neo 3.01 image already contains an internally used six-mode implementation,
+although its public A04C slot is empty. Availability through that slot is a
+firmware/export question; physical Neo 1 behavior has not been newly qualified.

@@ -212,3 +212,22 @@ Therefore adjacency cannot be inferred from the ROM small-font getter, and the
 A1 route is not a general cross-ROM fallback API. Prefer the public 6×16 getter
 for a portable complete fallback; a Neo 3.21-specific 11px adapter would need
 separate initialization/version validation and a safe fallback.
+
+## Confirmed provider bit versus header correlation (2026-12-05)
+
+At native chooser address `42290E`,
+`btst #5,19(a0)` tests bit 5 of the final byte of the big-endian flags word
+(header offset `10`), i.e. **`flags & 0x20`**. At `422914`, a clear bit branches
+past the candidate. `422918` calls `AppletGetDisableMask` (`4383C2`), with a
+separate exclusion at `422922`. This is firmware consumer evidence, not merely
+a shared value in vendor font headers. `0x10` has the separate Manager-side
+Neo requirement; the SDK's combined font declaration retains both bits.
+
+Reproduce the decisive chooser excerpt from the workspace root:
+
+```sh
+m68k-linux-gnu-objdump -D -b binary -m m68k --adjust-vma=4259840 --start-address=4335878 --stop-address=4335910 'Ghidra/Alphasmart Neo/SmartApplets/os3kneorom.os3kos'
+```
+
+Fresh static inspection confirms the same bit test and separate mask check.
+No font provider or target execution behavior was changed by this clarification.
