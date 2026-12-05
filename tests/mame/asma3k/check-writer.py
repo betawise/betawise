@@ -14,7 +14,7 @@ WORKSPACE=REPO.parent
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output',type=Path,required=True)
 parser.add_argument('--no-build',action='store_true')
-parser.add_argument('--case',choices=['foundation','spelling','thesaurus','fonts'],default='foundation')
+parser.add_argument('--case',choices=['foundation','spelling','thesaurus','fonts','catalog'],default='foundation')
 args=parser.parse_args()
 out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
 image=REPO/'applets/BetaWriter/build/as3000-a000/BetaWriter.OS3KApp'
@@ -52,6 +52,6 @@ for path in out.glob('file-*.bin'):
     source=(out/path.name.replace('file-','source-')).read_bytes().decode('latin1')
     validate_source(source,root)
 count=log.count('PASS AS3000 writer checkpoint ')
-assert count==(25 if args.case=='foundation' else 13 if args.case=='fonts' else 12),('incomplete AS3000 checkpoints',count)
+assert count==(25 if args.case=='foundation' else 19 if args.case=='catalog' else 13 if args.case=='fonts' else 12),('incomplete AS3000 checkpoints',count)
 (out/'results.json').write_text(json.dumps(dict(checkpoints=count,journals='independently replayed',screen='exact native DDRAM and cursor'))+'\n')
 print('PASS AS3000 writer shared dialogs, search/replace, list assistance, files and history',count,out)

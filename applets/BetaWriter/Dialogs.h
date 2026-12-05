@@ -15,5 +15,5 @@ bool WriterFieldKey(WriterField* field, uint16_t key);
 bool WriterFieldCharacter(WriterField* field, uint8_t character);
 void WriterDialogChoices(const char* title, const char* const* choices, uint16_t count,
                          uint16_t choice);
-void WriterDialogList(const char* title, char names[][16], uint16_t count, uint16_t choice);
+void WriterDialogList(const char* title, uint16_t* count, uint16_t* choice);
 #endif

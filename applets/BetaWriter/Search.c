@@ -13,9 +13,14 @@ static void StopAll(void) {
         busy_power_saved = false;
     }
 }
-static uint8_t failure[WRITER_FIELD_LIMIT], folded[WRITER_FIELD_LIMIT];
-static uint32_t positions[WRITER_FIELD_LIMIT];
-static uint8_t previous_characters[WRITER_FIELD_LIMIT];
+typedef struct {
+    uint32_t positions[WRITER_FIELD_LIMIT];
+    uint8_t failure[WRITER_FIELD_LIMIT];
+    uint8_t folded[WRITER_FIELD_LIMIT];
+    uint8_t previous_characters[WRITER_FIELD_LIMIT];
+} SearchScratch;
+
+_Static_assert(sizeof(SearchScratch) <= 896, "Search scratch exceeds foreground storage");
 
 static uint8_t Fold(uint8_t character) {
     return g_search.case_sensitive ? character : tolower(character);
@@ -27,7 +32,8 @@ static bool WordCharacter(uint8_t character) {
 
 /* KMP keeps work linear in source length, including repeated 100-byte queries.
  * The bounded ring records source offsets across zero-width native controls. */
-static bool FindRange(const TextView* view, uint32_t start, uint32_t start_limit) {
+static bool FindRange(const TextView* view, uint32_t start, uint32_t start_limit,
+                      SearchScratch* scratch) {
     uint32_t length = strlen(g_search.query), matched = 0, ring = 0, before = start;
     TextReader reader = {start, TextSourceFlagsAt(view, start)};
     TextAtom atom;
@@ -35,17 +41,17 @@ static bool FindRange(const TextView* view, uint32_t start, uint32_t start_limit
     TextSourcePrevious(view, &before, &preceding);
     while(TextSourceNext(view, &reader, &atom) > 0) {
         uint8_t character = Fold(atom.character);
-        positions[ring] = atom.text_offset;
-        previous_characters[ring] = preceding;
+        scratch->positions[ring] = atom.text_offset;
+        scratch->previous_characters[ring] = preceding;
         preceding = atom.character;
         if(++ring == length) ring = 0;
-        while(matched && folded[matched] != character)
-            matched = failure[matched - 1];
-        if(folded[matched] == character) ++matched;
+        while(matched && scratch->folded[matched] != character)
+            matched = scratch->failure[matched - 1];
+        if(scratch->folded[matched] == character) ++matched;
         if(matched == length) {
-            uint32_t match_start = positions[ring];
+            uint32_t match_start = scratch->positions[ring];
             if(match_start >= start_limit) return false;
-            if(!g_search.whole_words || !WordCharacter(previous_characters[ring])) {
+            if(!g_search.whole_words || !WordCharacter(scratch->previous_characters[ring])) {
                 TextReader lookahead = reader;
                 TextAtom following;
                 if(!g_search.whole_words || TextSourceNext(view, &lookahead, &following) <= 0 ||
@@ -55,7 +61,7 @@ static bool FindRange(const TextView* view, uint32_t start, uint32_t start_limit
                     return true;
                 }
             }
-            matched = failure[matched - 1];
+            matched = scratch->failure[matched - 1];
         }
         if(atom.text_offset >= start_limit && !matched) return false;
     }
@@ -73,17 +79,24 @@ int32_t SearchFindNext(bool wrap, bool from_start) {
     g_editor.native = editor;
     TextSourceInvalidate();
     if((error = TextSourceOpen(&view))) return error;
+    /* Disposable matcher tables live only during this synchronous scan. Each
+     * search reacquires and rebuilds them, including every Replace All step.
+     * Query/preferences remain applet state across dialogs and focus changes. */
+    size_t scratch_capacity;
+    SearchScratch* scratch = BorrowForegroundStorage(&scratch_capacity);
+    if(scratch_capacity < sizeof(*scratch)) return TEXT_ERROR_INVALID_TEXT;
     for(uint32_t index = 0; index < length; ++index) {
-        folded[index] = Fold((uint8_t)g_search.query[index]);
-        while(matched && folded[matched] != folded[index])
-            matched = failure[matched - 1];
-        if(index && folded[matched] == folded[index]) ++matched;
-        failure[index] = matched;
+        scratch->folded[index] = Fold((uint8_t)g_search.query[index]);
+        while(matched && scratch->folded[matched] != scratch->folded[index])
+            matched = scratch->failure[matched - 1];
+        if(index && scratch->folded[matched] == scratch->folded[index]) ++matched;
+        scratch->failure[index] = matched;
     }
     start = from_start ? 0 : TextSourceLogicalOffset(editor->caret_offset);
     anchor = TextSourceLogicalOffset(editor->selection_anchor);
     if(!from_start && editor->selection_state && anchor > start) start = anchor;
-    if(!FindRange(&view, start, view.length) && (!wrap || !start || !FindRange(&view, 0, start)))
+    if(!FindRange(&view, start, view.length, scratch) &&
+       (!wrap || !start || !FindRange(&view, 0, start, scratch)))
         return 1; /* Normal not-found result; document/selection remain untouched. */
     editor->selection_anchor = TextSourcePhysicalOffset(g_search.match_start);
     editor->selection_flags = TextSourceFlagsAt(&view, g_search.match_start);

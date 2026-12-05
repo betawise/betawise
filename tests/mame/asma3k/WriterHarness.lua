@@ -59,7 +59,25 @@ local stages={
  {lines={'- first','- last'},source='- first\r- last',keys={'Left Ctrl','z  Z'}},
  {lines={'- first','- '..string.rep(string.char(255),6)..string.char(235)},source='- first\r- second'}
 }
-if case_name=='fonts' then
+if case_name=='catalog' then
+ stages={stages[1],stages[2],stages[3],
+  {lines={},text='one'},
+  {lines={'one'},keys={'Left Ctrl','s  S'}},
+  {contains='Name document',text='First\r'},
+  {lines={'one'},keys={'Clear File'}},
+  {lines={},text='two'},
+  {lines={'two'},keys={'Left Ctrl','s  S'}},
+  {contains='Name document',text='Second\r'},
+  {lines={'two'},keys={'Clear File'}},
+  {lines={},text='three'},
+  {lines={'three'},keys={'Left Ctrl','s  S'}},
+  {contains='Name document',text='Third\r'},
+  {lines={'three'},keys={'Clear File'}},
+  {lines={},keys={'Left Ctrl','o  O'}},
+  {lines={'Open document','> First','  Second','  Third'},keys={'Cursor Down'}},
+  {lines={'Open document','  First','> Second','  Third'},text='\r'},
+  {lines={'two'},source='two'}}
+elseif case_name=='fonts' then
  stages={stages[1],stages[2],stages[3],
   {lines={},text='font body'},
   {lines={'font body'},source='font body',keys={'Left Ctrl','Left Alt/Option','Command','f  F'}},

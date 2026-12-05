@@ -457,7 +457,7 @@ int32_t DocumentsDelete(void) {
     return DocumentsActivate(g_active_slot);
 }
 
-unsigned DocumentsList(uint16_t ids[127], char names[127][16]) {
+unsigned DocumentsScanCatalog(unsigned selected, uint16_t* selected_id, char selected_name[16]) {
     unsigned id, count = 0;
     /* Neo 3.15 FileCreate caps the entire RAM table at 127 records. Group 0
      * is the single-user namespace; multi-user startup is rejected above. */
@@ -470,7 +470,12 @@ unsigned DocumentsList(uint16_t ids[127], char names[127][16]) {
             }
             if(i == WRITER_SLOTS) continue;
         }
-        if(DocumentsNamed(id) && FileAccessName(id, names[count], 0)) ids[count++] = id;
+        if(!DocumentsNamed(id)) continue;
+        if(count == selected) {
+            if(selected_name && !FileAccessName(id, selected_name, 0)) continue;
+            if(selected_id) *selected_id = id;
+        }
+        ++count;
     }
     return count;
 }

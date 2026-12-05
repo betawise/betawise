@@ -81,6 +81,7 @@ local function fixture_call()
   m:write_u32(scratch+1104,m:read_u32(record+4))
  end
  layout_started=nil;layout_elapsed=nil
+ if op.catalog_name then for i=1,#op.catalog_name do m:write_u8(scratch+511+i,op.catalog_name:byte(i))end;m:write_u8(scratch+512+#op.catalog_name,0)end
  if op.payload then for i=1,#op.payload do m:write_u8(scratch+511+i,op.payload:byte(i))end end
  if op.event then
   local e=op.event
@@ -160,7 +161,21 @@ fixture_begin=function(check)
    end
   end)
  end
- if f.prescroll then
+ if f.catalog then
+  local total=f.catalog.total;assert(total>=9 and total<=127)
+  if f.catalog.rename_slots then
+   for id=1,8 do
+    add(0xa1f0,{id,scratch+512,1},nil,'catalog-rename')
+    fixture_ops[#fixture_ops].catalog_name=string.format('Catalog %03d end',id)
+   end
+  end
+  for id=9,total do
+   add(0xa1cc,{},nil)
+   add(0xa1e8,{0,scratch+512,512,512},id,'catalog-create')
+   fixture_ops[#fixture_ops].catalog_name=string.format('Catalog %03d end',id)
+   add(0xa1f4,{id,0xff,0},0,'catalog-tag')
+  end
+ elseif f.prescroll then
   measure_calls({0x429102,0x4291be,0x42882c})
   add(0xa2c8,{ed,scratch+1100,1},0,'scan-init');fixture_ops[#fixture_ops].measure=0x429102
   add(0xa2cc,{scratch+1100,1,0,0,0,1,1,0,1,0},nil,'prescroll-step');fixture_ops[#fixture_ops].measure=0x4291be
@@ -220,6 +235,7 @@ local function capture()
  if check.mode~=nil then assert(ui==check.mode,'wrong UI mode '..ui)end
  if check.error~=nil then assert(err==check.error,'wrong operation status '..err)end
  if check.document_font or check.family_picker then dump(string.format('global-font-%02d.bin',index),0x5c7a,20)end
+ if check.catalog then assert(m:read_u16(a+symbols.g_list_count)==check.catalog.count,'catalog count');assert(m:read_u16(a+symbols.g_list_choice)==check.catalog.choice,'catalog selection')end
  if check.font_height then assert(m:read_u8(m:read_u32(ed+78))==check.font_height,'selected font height')end
  if check.family_picker then
   local fp=a+symbols.g_font_picker;local handle=m:read_u16(fp)
@@ -576,6 +592,7 @@ emu.register_frame_done(function()
      table.insert(fixture_ops,fixture_index+1,{0xa1e8,{0,scratch+512,capacity,capacity},nil,'pressure'})
     elseif op[4]=='pressure'then
      assert(result>0 and result<128,'pressure file creation');pressure_id=result
+     if fixture_check.fixture.pressure_hidden then table.insert(fixture_ops,fixture_index+1,{0xa1f4,{pressure_id,0x7e,0},0,'pressure-internal-tag'})end
     end
     fixture_index=fixture_index+1
     if fixture_index<=#fixture_ops then fixture_call()

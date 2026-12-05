@@ -62,8 +62,8 @@ volatile uint16_t g_event_phase;
 volatile uint32_t g_event_message;
 int32_t g_error;
 uint16_t g_mode, g_list_count, g_list_choice;
-static uint16_t list_ids[127], pending_open;
-static char list_names[127][16], input[16];
+static uint16_t pending_open;
+static char input[16];
 static WriterField name_field, find_field, replacement_field;
 static uint16_t search_field, search_choice;
 static char search_notice[40];
@@ -97,7 +97,7 @@ static void Redraw(void) {
         Row(4, "Enter:save  Escape:cancel");
         WriterFieldDraw(&name_field, 2, "Name:", true);
     } else if(g_mode == LIST) {
-        WriterDialogList("Open document", list_names, g_list_count, g_list_choice);
+        WriterDialogList("Open document", &g_list_count, &g_list_choice);
     } else if(g_mode == CLEAR || g_mode == DELETE) {
         Row(1, g_mode == DELETE ? "Permanently delete document?" : "Clear unnamed text?");
         Row(4, "Enter:confirm  Escape:cancel");
@@ -170,8 +170,9 @@ static void Confirm(void) {
         if(!result && pending_open) result = DocumentsOpen(pending_open);
         pending_open = 0;
     } else if(mode == LIST && g_list_count) {
-        pending_open = list_ids[g_list_choice];
-        result = DocumentsOpen(pending_open);
+        pending_open = 0;
+        DocumentsScanCatalog(g_list_choice, &pending_open, NULL);
+        result = pending_open ? DocumentsOpen(pending_open) : TEXT_ERROR_FILE;
         if(result == WRITER_ERROR_KEEP_TEXT) {
             BeginName();
             return;
@@ -512,7 +513,6 @@ static void Dispatch(Message_e message, uint32_t param, uint32_t* status) {
                 }
                 if(key == KEY_O) {
                     g_error = DocumentsSave();
-                    g_list_count = DocumentsList(list_ids, list_names);
                     g_list_choice = 0;
                     g_mode = LIST;
                     Redraw();

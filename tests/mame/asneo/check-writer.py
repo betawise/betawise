@@ -19,7 +19,7 @@ APP = REPO/'applets/BetaWriter'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output', type=Path)
 parser.add_argument('--verify-only', type=Path, help='recheck retained RAM/LCD assertions without running the guest')
-parser.add_argument('--case', choices=['fonts', 'fonts-resume', 'fonts-scroll', 'fonts-system', 'fonts-initial', 'fonts-wordtools', 'fonts-fixed', 'fonts-no-providers', 'fonts-usb', 'word-parity', 'word-services', 'word-missing', 'spelling', 'thesaurus', 'thesaurus-spanish', 'history', 'history-pressure', 'history-search', 'history-manager', 'history-memory', 'history-large', 'history-malformed', 'history-bytes', 'history-input', 'history-budget', 'history-recovery', 'history-settings', 'history-resume', 'search', 'foundation', 'files', 'stock', 'adopt', 'rollback', 'resume', 'protected', 'memory', 'viewport', 'usb', 'settings', 'manager', 'markdown', 'lists', 'editing', 'punctuation', 'markdown-edges', 'markdown-large', 'markdown-capacity', 'markdown-incremental', 'splice', 'splice-memory', 'splice-limits', 'splice-long', 'typing-cost', 'wrap-cost', 'scroll-cost', 'prescroll', 'paste-fallback', 'paste-fallback-styled', 'layout'], default='foundation')
+parser.add_argument('--case', choices=['catalog', 'catalog-limit', 'fonts', 'fonts-resume', 'fonts-scroll', 'fonts-system', 'fonts-initial', 'fonts-wordtools', 'fonts-fixed', 'fonts-no-providers', 'fonts-usb', 'word-parity', 'word-services', 'word-missing', 'spelling', 'thesaurus', 'thesaurus-spanish', 'history', 'history-pressure', 'history-search', 'history-manager', 'history-memory', 'history-large', 'history-malformed', 'history-bytes', 'history-input', 'history-budget', 'history-recovery', 'history-settings', 'history-resume', 'search', 'foundation', 'files', 'stock', 'adopt', 'rollback', 'resume', 'protected', 'memory', 'viewport', 'usb', 'settings', 'manager', 'markdown', 'lists', 'editing', 'punctuation', 'markdown-edges', 'markdown-large', 'markdown-capacity', 'markdown-incremental', 'splice', 'splice-memory', 'splice-limits', 'splice-long', 'typing-cost', 'wrap-cost', 'scroll-cost', 'prescroll', 'paste-fallback', 'paste-fallback-styled', 'layout'], default='foundation')
 parser.add_argument('--session', type=Path, help='clone only a disposable test session, never a user session')
 parser.add_argument('--stock',action='store_true',help='use original AlphaWord for the layout comparison')
 parser.add_argument('--styled',action='store_true',help='exercise USB/updater transfers with visible Markdown source')
@@ -249,6 +249,21 @@ elif args.case == 'search':
     long_query='abcdefghij'*10
     check('100 character field limit',['Escape',['Left Ctrl','F'],'Clear File']+typing(long_query+'EXTRA'),'**new** ',mode=7,screen='Find  Case:on Word:on\nFind:<'+long_query[-32:]+' ]\nCtrl-T:case  Ctrl-W:whole word\nEnter:find Tab:field Esc:cancel')
     check('Cancel long search',['Escape'],'**new** ',render=[('**',0),('new',1),('** ',0)])
+    repeated_query='i'*100
+    repeated_source=repeated_query+'\r'+repeated_query
+    # Terminal forces a 100-character word into 44/44/12 cells. Sans Small's
+    # reviewed regular i is two pixels wide, so each query fits one row.
+    display_line=repeated_query if args.font=='sans' else 'i'*44+'\r'+'i'*44+'\r'+'i'*12
+    display=display_line+'\r'+display_line
+    first_end=len(display_line)
+    first_cursor=[200,0] if args.font=='sans' else [72,16]
+    second_cursor=[200,13] if args.font=='sans' else [72,40]
+    long_view=dict(screen=display,source_render=[(repeated_source,0)],viewport=0)
+    check('Prepare full matcher ring',['File 3','End'],repeated_source,fixture=dict(slot=3,text=repeated_source),caret=201,cursor=second_cursor,**long_view)
+    check('Find full length repeated query',[['Left Ctrl','F'],'Clear File']+typing(repeated_query)+['Enter'],repeated_source,caret=100,selection=True,invert=[0,first_end],cursor=first_cursor,**long_view)
+    check('Find again rebuilds borrowed matcher',[['Left Ctrl','G']],repeated_source,caret=201,selection=True,invert=[first_end+1,len(display)],cursor=second_cursor,**long_view)
+    check('Native action dialog overwrites matcher storage',[['Left Ctrl','Left Shift','F'],'Enter','Escape'],repeated_source,caret=201,selection=True,invert=[first_end+1,len(display)],cursor=second_cursor,**long_view)
+    check('Find again after native table reuse',[['Left Ctrl','G']],repeated_source,caret=100,selection=True,invert=[0,first_end],cursor=first_cursor,**long_view)
 elif args.case == 'fonts':
     source='**a** *b*'
     chord=['Left Ctrl','Left Alt','Command','F']
@@ -714,6 +729,36 @@ elif args.case == 'foundation':
     for slot in range(3,9): check(f'Workspace {slot}',[f'File {slot}']+typing(str(slot)),str(slot))
     check('Native Applets focus cycle',['Applets','Home']+(['Down'] if args.private else [])+['Enter'], '8',focus_min=2)
     check('First workspace remains intact',['File 1'], 'alpha bXta',caret=8)
+elif args.case in ('catalog','catalog-limit'):
+    def page(names,selected):
+        first=max(0,selected-1)
+        return 'Open document\n'+'\n'.join(('> 'if i==selected else'  ')+names[i]for i in range(first,min(first+3,len(names))))
+    if args.case=='catalog-limit':
+        names=[f'Catalog {n:03d} end'for n in range(1,128)]
+        check('Create full native catalog',[],'',fixture=dict(catalog=dict(total=127,rename_slots=True)),file_count=127,filename=names[0])
+        for n,keys in [(0,[['Left Ctrl','O']]),(1,['Down']),(2,['Down']),(63,['Down']*61),(64,['Down']),(126,['Down']*62),(126,['Down']),(125,['Up'])]:
+            check(f'Full catalog selected {n+1}',keys,'',mode=2,screen=page(names,n),catalog=dict(count=127,choice=n),callback_budget=dict(message=33,milliseconds=300))
+        check('Open last native record',['Down','Enter'],'',filename=names[-1],file_id=127,file_count=127)
+        check('Full catalog reopen resets page',[['Left Ctrl','O']],'',mode=2,screen=page(names,0),catalog=dict(count=127,choice=0))
+        check('Cancel full catalog',['Escape'],'',filename=names[-1],file_id=127)
+        events=[dict(message=0x1a,reply=0),dict(native=0xa1ec,args=[1],expected_low_byte=0),dict(message=0x19,reply=0)]
+        check('Renumber catalog through native focus cycle',[],'',filename=names[-1],file_id=126,file_count=126,fixture=dict(transport=events))
+        check('Changed catalog is rescanned',[['Left Ctrl','O']],'',mode=2,screen=page(names[1:],0),catalog=dict(count=126,choice=0))
+        check('Open renumbered catalog entry',['Enter'],'',filename=names[1],file_id=1)
+    else:
+        names=[f'Catalog {n:03d} end'for n in range(9,13)]
+        check('Seed inactive catalog',[],'',fixture=dict(catalog=dict(total=12)),file_count=12)
+        check('Read first visible catalog page',[['Left Ctrl','O']],'',mode=2,screen=page(names,0),catalog=dict(count=4,choice=0))
+        check('Page crosses visible boundary',['Down','Down'],'',mode=2,screen=page(names,2),catalog=dict(count=4,choice=2))
+        check('Catalog first and last boundary',['Down','Down'],'',mode=2,screen=page(names,3),catalog=dict(count=4,choice=3))
+        check('Catalog redraw after idle',[],'',mode=2,screen=page(names,3),catalog=dict(count=4,choice=3))
+        check('Low memory browsing does not allocate',['Up'],'',mode=2,screen=page(names,2),catalog=dict(count=4,choice=2),fixture=dict(pressure=True,pressure_hidden=True),preserve_from=5)
+        check('Release catalog memory pressure',[],'',mode=2,screen=page(names,2),catalog=dict(count=4,choice=2),fixture=dict(release_pressure=True))
+        check('Cancel returns to unchanged workspace',['Escape'],'')
+        check('Keep unnamed source while selecting',typing('keep')+[['Left Ctrl','O']]+['Down']*3+['Enter'],'keep',mode=1,screen='Name document (15 characters)\nName:[                                 ]\n\nEnter:save  Escape:cancel')
+        check('Pending selection survives naming',typing('Preserve')+['Enter'],'',filename=names[-1],file_id=12,named={'Preserve':'keep'})
+        check('Empty and named files remain retrievable',[['Left Ctrl','O']],'',mode=2,screen=page(['Preserve']+names,0),catalog=dict(count=5,choice=0))
+        check('Open preserved source',['Enter'],'keep',filename='Preserve',file_id=1)
 elif args.case == 'files':
     check('Name active document',typing('draft')+[['Left Ctrl','S']]+typing('Story')+['Enter'],'draft',filename='Story')
     check('Continue editing named document',typing(' text'),'draft text',filename='Story')

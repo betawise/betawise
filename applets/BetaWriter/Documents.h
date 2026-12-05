@@ -38,5 +38,7 @@ int32_t DocumentsClose(void);
 int32_t DocumentsClear(void);
 int32_t DocumentsRecover(bool all);
 int32_t DocumentsDelete(void);
-unsigned DocumentsList(uint16_t ids[127], char names[127][16]);
+/* Count named documents and optionally read one entry by its zero-based index.
+ * Either output may be NULL; both NULL performs a count-only scan. */
+unsigned DocumentsScanCatalog(unsigned selected, uint16_t* selected_id, char selected_name[16]);
 #endif

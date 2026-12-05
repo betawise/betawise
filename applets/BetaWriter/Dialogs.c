@@ -106,21 +106,26 @@ bool WriterFieldKey(WriterField* field, uint16_t key) {
     return true;
 }
 
-void WriterDialogList(const char* title, char names[][16], uint16_t count, uint16_t choice) {
-    uint16_t first = choice > 1 ? choice - 1 : 0;
+void WriterDialogList(const char* title, uint16_t* count, uint16_t* choice) {
+    size_t capacity;
+    char* line = BorrowForegroundStorage(&capacity);
+    if(capacity < 18) return;
+    *count = DocumentsScanCatalog(0, NULL, NULL);
+    if(*choice >= *count) *choice = *count ? *count - 1 : 0;
+    uint16_t first = *choice > 1 ? *choice - 1 : 0;
     WriterDialogBegin(title, "");
-    if(!count) {
+    if(!*count) {
         WriterDialogRow(2, "No named documents");
         WriterDialogRow(4, "Escape:cancel");
         return;
     }
-    /* The ROM owns list rendering. Keep the builder below its 64-item limit;
-     * the application owns catalog paging and arbitrary file counts. */
-    DialogInit(true, 2, 4, 40);
-    for(uint16_t index = first; index < count && index < first + 3; ++index)
-        DialogAddItem(names[index], strlen(names[index]), ' ', index, KEY_NONE, (size_t)-1);
-    DialogSetChoice(choice - first + 1);
-    DialogDraw();
+    for(uint16_t row = 0; row < 3 && first + row < *count; ++row) {
+        line[0] = first + row == *choice ? '>' : ' ';
+        line[1] = ' ';
+        DocumentsScanCatalog(first + row, NULL, line + 2);
+        line[17] = 0;
+        WriterDialogRow(row + 2, line);
+    }
 }
 
 void WriterDialogChoices(const char* title, const char* const* choices, uint16_t count,
