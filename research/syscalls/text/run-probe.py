@@ -10,16 +10,16 @@ roms=out/'roms/asneo';roms.mkdir(parents=True,exist_ok=True)
 for name in ['os3kneorom.os3kos','smallos3kneorom.os3kos']:
  p=roms/name
  if not p.exists():p.symlink_to(workspace/'Ghidra/Alphasmart Neo/SmartApplets'/name)
-flags=['-m68000','-msoft-float','-msep-data','-fomit-frame-pointer','-fshort-enums','-fno-store-merging','-Os','-fno-builtin','-ffunction-sections','-fdata-sections','-Wall','-Wextra','-Werror',f'-I{repo/"os3k"}']
+flags=['-mno-os3k-relax','-m68000','-msoft-float','-msep-data','-fomit-frame-pointer','-fshort-enums','-fno-store-merging','-Os','-fno-builtin','-ffunction-sections','-fdata-sections','-Wall','-Wextra','-Werror',f'-I{repo/"os3k"}']
 def run(args):subprocess.run(list(map(str,args)),check=True)
-run(['m68k-linux-gnu-gcc',*flags,'-c',repo/'os3k/syscall.c','-o',out/'stubs.o'])
-run(['m68k-linux-gnu-gcc',*flags,'-c',repo/'os3k/os3k_abi_bridge.c','-o',out/'bridge.o'])
+run([str(repo/'toolchain/build/install/bin/m68k-elf-gcc'),*flags,'-c',repo/'os3k/syscall.c','-o',out/'stubs.o'])
+run([str(repo/'toolchain/build/install/bin/m68k-elf-gcc'),*flags,'-c',repo/'os3k/os3k_markup.c','-o',out/'bridge.o'])
 for r in json.loads((repo/'research/abi-audit/rom-inventory.json').read_text()):
  assert hashlib.sha256((workspace/r['path']).read_bytes()).hexdigest()==r['sha256'],r['name']+' ROM hash differs'
  if r['name']=='neo_3_01':continue
  neo=r['name']=='neo_3_21';folder=out/r['name'];folder.mkdir(exist_ok=True)
  code=0x70400 if neo else 0x36400;data=0x74000 if neo else 0x38000
- run(['m68k-linux-gnu-gcc',*flags,*(['-DPROBE_NEO']if neo else []),f'-DPROBE_DATA={data}','-c',here/'typed-probe.c','-o',folder/'typed.o'])
+ run([str(repo/'toolchain/build/install/bin/m68k-elf-gcc'),*flags,*(['-DPROBE_NEO']if neo else []),f'-DPROBE_DATA={data}','-c',here/'typed-probe.c','-o',folder/'typed.o'])
  (folder/'link.ld').write_text(f'SECTIONS {{ . = {code}; .text : {{ *(.text*) *(.rodata*) }} . = ALIGN(4); .got : {{ _GLOBAL_OFFSET_TABLE_ = .; *(.got*) }} .data : {{ *(.data*) }} .bss : {{ *(.bss*) }} }}')
  run(['m68k-linux-gnu-ld','--gc-sections','-e','typed_probe','-u','typed_form_probe','-T',folder/'link.ld',folder/'typed.o',out/'stubs.o',out/'bridge.o','-o',folder/'typed.elf'])
  run(['m68k-linux-gnu-objcopy','-O','binary',folder/'typed.elf',folder/'typed.bin'])

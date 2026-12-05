@@ -38,13 +38,13 @@ for name in ([args.rom] if args.rom else ['as3000', 'neo_3_21']):
         if group == 'applet':
             base = 0x70400 if neo else 0x36400
             result = 0x74800 if neo else 0x38800
-            flags = ['-m68000', '-msoft-float', '-msep-data', '-fomit-frame-pointer',
+            flags = ['-mno-os3k-relax','-m68000', '-msoft-float', '-msep-data', '-fomit-frame-pointer',
                      '-fshort-enums', '-fno-store-merging', '-Os', '-fno-builtin',
                      '-ffunction-sections', '-fdata-sections', '-Wall', '-Wextra', '-Werror',
                      '-I' + str(REPO / 'os3k'), '-DRESULT_ADDRESS=' + str(result)]
             source = HERE.parent / 'applet/contract-probe.c'
             for obj, src in [('contract', source), ('stubs', REPO / 'os3k/syscall.c')]:
-                subprocess.run(['m68k-linux-gnu-gcc', *flags, '-c', str(src), '-o', str(folder / (obj + '.o'))], check=True)
+                subprocess.run([str(REPO/'toolchain/build/install/bin/m68k-elf-gcc'), *flags, '-c', str(src), '-o', str(folder / (obj + '.o'))], check=True)
             (folder / 'link.ld').write_text('SECTIONS { . = %d; .text : { *(.text*) *(.rodata*) } .got : { _GLOBAL_OFFSET_TABLE_ = .; *(.got*) } }' % base)
             subprocess.run(['m68k-linux-gnu-ld', '--gc-sections', '-e', 'contract_width_probe', '-T', str(folder / 'link.ld'),
                             str(folder / 'contract.o'), str(folder / 'stubs.o'), '-o', str(folder / 'contract.elf')], check=True)

@@ -7,17 +7,17 @@ import tempfile
 
 here = Path(__file__).resolve().parent
 repo = here.parents[1]
-cross = os.environ.get('CROSS_COMPILE', 'm68k-linux-gnu-')
+cross = os.environ.get('CROSS_COMPILE', str(repo/'toolchain/build/install/bin/m68k-elf-'))
 qemu = os.environ.get('QEMU_M68K', 'qemu-m68k')
 subprocess.run(['make', '-C', str(repo / 'os3k')], check=True)
 with tempfile.TemporaryDirectory(prefix='os3k-setjmp-') as directory:
     image = Path(directory) / 'test.elf'
     start = Path(directory) / 'start.o'
-    subprocess.run([cross + 'gcc', '-m68000', '-c',
+    subprocess.run([cross + 'as', '-m68000',
                     str(here / 'setjmp-registers.S'), '-o', str(start)], check=True)
     for optimization in ('-O0', '-Os', '-O2'):
         subprocess.run([
-            cross + 'gcc', '-m68000', '-msoft-float', '-msep-data',
+            cross + 'gcc', '-m68000', '-mno-os3k-relax', '-msoft-float', '-msep-data',
             '-fomit-frame-pointer', '-fshort-enums', optimization,
             '-ffreestanding', '-nostdlib', '-static', '-I' + str(repo / 'os3k'),
             '-Wl,--build-id=none', str(start),

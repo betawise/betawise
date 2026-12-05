@@ -1,3 +1,5 @@
+> Historical Python-pipeline measurements; source preserved at `9739504`.
+
 # Four sequential GCC12 RTL extensions
 
 Each row is measured on top of the preceding stage, starting from the fixed-archive-order RTL-on baseline. All stages relink the same 851 canonical GCC 12.2.0 objects, at the same original paths, with identical full-search controls. Negative deltas are savings. GOT is included in RAM. Totals combine alternative variants/translations, not one installation.
@@ -70,4 +72,4 @@ Against the frozen previous RTL-off results, the final profiles total **-2468 RO
 - Durable, hash-verified copies of each complete stage are in `build/stages-evidence/<stage>.tar.gz` with per-file manifests. Original working artifacts are under `/tmp/alphasmart-rtl-stages/<stage>/`. Stage 1’s temporary directory disappeared; it was reconstructed from the next frozen tools snapshot plus the original RTL reader. All 33 packaged image hashes reproduce the saved original stage-1 run exactly, and all 54 native assertions were rerun. Earlier QEMU configuration trees may be losslessly archived in `qemu-corpus/configurations.tar.gz`, with every file SHA-256 verified against `archive-manifest.json`; summary/expectation files remain unpacked. These are disposable artifacts, not saved device sessions.
 - Reproduce stage measurements with `PYTHONHASHSEED=0 python3 tests/rtl-size/stages.py STAGE --previous PREVIOUS_STAGE` (omit `--previous` for stage 1), then `python3 tests/rtl-size/accept_stage.py STAGE`. Frozen tool snapshots prevent later edits from changing an in-flight stage. Use a fresh stage name to measure new code.
 - Original frontend exclusions remain unchanged: EhBASIC, ESV, NIV and CSB. This relink experiment does not retry those frontend failures.
-- Machine-readable evidence: [stages-results.json](stages-results.json), [stages-sizes.csv](stages-sizes.csv), and the individual `stage*-results.json` files. The original [fixed-order baseline](README.md) remains intact.
+- Machine-readable evidence: [stages-results.json](https://github.com/betawise/betawise/blob/9739504/tests/rtl-size/stages-results.json), [stages-sizes.csv](https://github.com/betawise/betawise/blob/9739504/tests/rtl-size/stages-sizes.csv), and the individual `stage*-results.json` files. The original [fixed-order baseline](README.md) remains intact.

@@ -19,8 +19,10 @@ evidence, private input dependencies and disposable output locations.
   questions, test sources, captured results, and historical probes.
 - [Clang/LLVM M68k assessment](toolchains/clang-m68k.md): initial HelloWorld
   code-size comparison, MIR/A5 rewriting probes, limitations and newer-LLVM leads.
-- [Stock m68k GOT optimization](toolchains/stock-m68k-got.md): integrated
-  prototype findings, historical validation limits and maintained tool routing.
+- [Default ELF toolchain](../toolchain/README.md): native addressing/relaxation,
+  libgcc, ABI defaults and current qualification.
+- [Stock m68k GOT optimization](toolchains/stock-m68k-got.md): historical Python
+  prototype findings; the implementation is preserved in Git history.
 - [OS3K / GCC ABI audit](abi-audit/README.md): cross-subsystem calling
   conventions, pointer-return remediation, firmware inventory, and maintained
   integration runner.

@@ -8,7 +8,7 @@ here = Path(__file__).resolve().parent
 repo = here.parents[2]
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
-flags = ['-m68000', '-msoft-float', '-msep-data', '-fomit-frame-pointer',
+flags = ['-mno-os3k-relax','-m68000', '-msoft-float', '-msep-data', '-fomit-frame-pointer',
          '-fshort-enums', '-fno-store-merging', '-Os', '-fno-builtin',
          '-ffunction-sections', '-Wall', '-Wextra', '-Werror', f'-I{repo / "os3k"}']
 
@@ -17,10 +17,10 @@ def run(args):
 
 # Build only the current raw syscall entries, avoiding a dependency on an
 # already rebuilt archive or the separate pointer-bridge remediation.
-run(['m68k-linux-gnu-gcc', *flags, '-c', repo/'os3k/syscall.c', '-o', out/'serial-stubs.o'])
+run([str(repo/'toolchain/build/install/bin/m68k-elf-gcc'), *flags, '-c', repo/'os3k/syscall.c', '-o', out/'serial-stubs.o'])
 for name, base, buffer in [('as', 0x38000, 0x39000), ('neo', 0x70000, 0x71000)]:
     stem = out / ('serial-' + name)
-    run(['m68k-linux-gnu-gcc', *flags, f'-DPROBE_BUFFER={buffer}', '-c',
+    run([str(repo/'toolchain/build/install/bin/m68k-elf-gcc'), *flags, f'-DPROBE_BUFFER={buffer}', '-c',
          here/'serial-probe.c', '-o', stem.with_suffix('.o')])
     run(['m68k-linux-gnu-ld', '--gc-sections', '-u', 'timeout_probe', '-e', 'probe', f'-Ttext={base:#x}',
          stem.with_suffix('.o'), out/'serial-stubs.o', '-o', stem.with_suffix('.elf')])

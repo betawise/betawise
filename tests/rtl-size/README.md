@@ -1,3 +1,5 @@
+> Historical Python-pipeline measurements; source preserved at `9739504`.
+
 # GCC 12 RTL savings with fixed archive ordering
 
 The scripts, manifests and compact reports here are committed research inputs
@@ -62,7 +64,7 @@ Across all 33 images: **-1058 ROM / -160 RAM / -160 GOT bytes**. Across the 28 d
 - All 19 fonts are byte-identical between modes.
 - MicroPython-extra: 40 fresh local native terminal/interrupt assertions across both modes. Logo: 68 previous text/graphics assertions remain applicable because both new packaged images are byte-identical to their accepted predecessors. All screen validation uses the deterministic local oracle with preserved raw RAM/text/cursor evidence.
 - The previous frontend exclusions remain excluded: EhBASIC (16-bit BSS relocation overflow), ESV/NIV/CSB (searchable-source validation). This relink does not retry those frontend builds.
-- Machine-readable results: [fixed-order-results.json](fixed-order-results.json), [fixed-order-sizes.csv](fixed-order-sizes.csv), and [fixed-order-sites.json](fixed-order-sites.json). Frozen tools/manifest, images, ELF/map files, call/order reports and logs are in `build/fixed-order/`.
+- Machine-readable results: [fixed-order-results.json](https://github.com/betawise/betawise/blob/9739504/tests/rtl-size/fixed-order-results.json), [fixed-order-sizes.csv](https://github.com/betawise/betawise/blob/9739504/tests/rtl-size/fixed-order-sizes.csv), and [fixed-order-sites.json](https://github.com/betawise/betawise/blob/9739504/tests/rtl-size/fixed-order-sites.json). Frozen tools/manifest, images, ELF/map files, call/order reports and logs are in `build/fixed-order/`.
 - Reproduce with `PYTHONHASHSEED=0 python3 tests/rtl-size/relink.py`, then `python3 tests/rtl-size/fixed_report.py`. Existing completed images are resumed from their completion records; use a fresh private output directory for a new tools snapshot.
 
 ## Additional transformations

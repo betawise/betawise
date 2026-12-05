@@ -17,8 +17,8 @@ def prepare(rom, folder, script):
     makefile.write_text(f"include {REPO}/Makefile.common\n.PHONY: probe_flags\nprobe_flags:\n\t@printf '%s\\n' '$(CFLAGS)'\n")
     flags = shlex.split(subprocess.check_output(['make', '-s', '-f', str(makefile), 'probe_flags'], text=True, cwd=REPO))
     # fno-builtin forces actual ROM calls instead of GCC builtin substitutions.
-    flags += ['-fno-builtin', '-Wall', '-Wextra', '-Werror', f'-DRESULT={result}']
-    assert all(f in flags for f in ('-m68000','-msoft-float','-mno-strict-align','-msep-data','-fomit-frame-pointer','-fshort-enums','-fno-store-merging','-Os'))
+    flags += ['-mno-os3k-relax','-fno-builtin', '-Wall', '-Wextra', '-Werror', f'-DRESULT={result}']
+
     print('FLAGS', rom['name'], ' '.join(flags), flush=True)
     asm = f'''.text
 .globl observe_args
@@ -42,11 +42,11 @@ callback_owned_entry:
 '''
     (folder / 'entry.S').write_text(asm)
     objects = []
-    for name, source in [('probe', HERE/'boundaries.c'), ('bridge', REPO/'os3k/os3k_abi_bridge.c'), ('stubs', REPO/'os3k/syscall.c')]:
+    for name, source in [('probe', HERE/'boundaries.c'), ('bridge', REPO/'os3k/os3k_markup.c'), ('stubs', REPO/'os3k/syscall.c')]:
         obj = folder / (name+'.o')
-        subprocess.run([sys.executable,str(REPO/'tools/relative_calls.py'),'cc',*flags,'-c',str(source),'-o',str(obj)],check=True,cwd=REPO)
+        subprocess.run([str(REPO/'toolchain/build/install/bin/m68k-elf-gcc'),*flags,'-c',str(source),'-o',str(obj)],check=True,cwd=REPO)
         objects.append(obj)
-    subprocess.run(['m68k-linux-gnu-gcc','-m68000','-c',str(folder/'entry.S'),'-o',str(folder/'entry.o')],check=True)
+    subprocess.run(['m68k-linux-gnu-as','-m68000',str(folder/'entry.S'),'-o',str(folder/'entry.o')],check=True)
     objects.append(folder/'entry.o')
     (folder/'link.ld').write_text(f'SECTIONS {{ . = {base}; .text : {{ *(.text*) *(.rodata*) }} .got : {{ _GLOBAL_OFFSET_TABLE_ = .; *(.got*) }} .data : {{ *(.data*) }} .bss : {{ *(.bss*) *(COMMON) }} }}')
     subprocess.run(['m68k-linux-gnu-ld','-T',str(folder/'link.ld'),*map(str,objects),'-o',str(folder/'probe.elf')],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
@@ -62,5 +62,5 @@ callback_owned_entry:
     return prefix+script
 
 if __name__ == '__main__':
-    print(subprocess.check_output(['m68k-linux-gnu-gcc','--version'],text=True).splitlines()[0],flush=True)
+    print(subprocess.check_output([str(REPO/'toolchain/build/install/bin/m68k-elf-gcc'),'--version'],text=True).splitlines()[0],flush=True)
     run('boundaries', 'PASS ABI boundaries complete', prepare, HERE/'boundaries.lua')

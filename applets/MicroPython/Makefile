@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := all
 MICROPY_DIR ?= upstream
-CROSS_COMPILE ?= m68k-linux-gnu-
+include ../../toolchain/config.mk
 # No selection builds all levels; VARIANT=... builds just that level.
 SELECTED_VARIANTS := $(if $(strip $(VARIANT)),$(VARIANT),minimal core basic extra)
 include variant.mk
@@ -15,10 +15,6 @@ include $(MICROPY_DIR)/py/mkenv.mk
 MICROPY_ROM_TEXT_COMPRESSION ?= 1
 QSTR_DEFS = qstrdefsport.h
 include $(TOP)/py/py.mk
-include ../../tools/compiler-mode.mk
-ifeq ($(OS3K_FIXUPS),1)
-CC = python3 $(abspath ../../tools/relative_calls.py) cc
-endif
 # Upstream's splitter keeps stale fragments when a source loses every
 # registration. Reset generated fragments on port-configuration changes so
 # disabling a module also removes its registration and old archive contents.
@@ -32,7 +28,7 @@ $(PORT_CONFIG_STAMP): mpconfigport.h Makefile variant.mk
 	$(Q)$(TOUCH) $@
 
 CFLAGS += -DMICROPY_CONFIG_ROM_LEVEL=$(ROM_LEVEL)
-CFLAGS += -I../../os3k -I. -I$(TOP) -I$(BUILD) -m68000 -msoft-float -malign-int -mno-strict-align -msep-data -fomit-frame-pointer
+CFLAGS += -I../../os3k -I. -I$(TOP) -I$(BUILD) -malign-int -fno-short-enums
 # OS3K supplies libc calls directly, without glibc fortify wrappers.
 CFLAGS += -U_FORTIFY_SOURCE
 CFLAGS += -fno-store-merging -Os -DNDEBUG -ffunction-sections -fdata-sections

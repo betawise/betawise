@@ -1,8 +1,10 @@
+> Historical stock-toolchain experiment; the default now uses native ELF relaxation.
+
 # Stock m68k GOT optimization experiment
 
 The November 26, 2026 prototype was integrated in commit `c562902`
 (`Reduce applet GOT use with stock m68k tools`). Use the maintained
-[build adapters](../../tools/README.md) and their current regression tests
+[build adapters](../../toolchain/README.md) and their current regression tests
 for new work. The temporary prototype checkout was retired on November 30.
 
 The prototype covered nine applet builds (including four alternative

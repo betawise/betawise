@@ -2,6 +2,7 @@
 """Check uncached SDK errno lookup with mock ROM getter residue."""
 from pathlib import Path
 import argparse
+import os
 import subprocess
 import tempfile
 
@@ -70,12 +71,12 @@ def run(args):
 
 def main():
  ap=argparse.ArgumentParser(description=__doc__)
- ap.add_argument('--elf-prefix',default=str(REPO.parent/'.research-work/os3k-elf-toolchain/install/bin/m68k-elf-'))
+ ap.add_argument('--elf-prefix',default=os.environ.get('CROSS_COMPILE',str(REPO/'toolchain/build/install/bin/m68k-elf-')))
  a=ap.parse_args()
  with tempfile.TemporaryDirectory(prefix='os3k-errno-qemu-') as tmp:
   out=Path(tmp);(out/'test.c').write_text(SOURCE);(out/'start.s').write_text(ASM);(out/'test.lds').write_text(LDS)
   for name,prefix in [('linux','m68k-linux-gnu-'),('elf',a.elf_prefix)]:
-   run([prefix+'gcc',*FLAGS,'-c',REPO/'os3k/os3k_stdlib.c','-o',out/'stdlib.o'])
+   run([prefix+'gcc',*FLAGS,'-c',REPO/'os3k/os3k_errno.c','-o',out/'stdlib.o'])
    run([prefix+'gcc',*FLAGS,'-c',out/'test.c','-o',out/'test.o'])
    run([prefix+'as','-m68000',out/'start.s','-o',out/'start.o'])
    run([prefix+'ld','--gc-sections','-static','-T',out/'test.lds',out/'start.o',out/'test.o',out/'stdlib.o','-o',out/'test.elf'])

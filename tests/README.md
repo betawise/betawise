@@ -1,16 +1,21 @@
-# Generated test output cleanup
+# SDK and toolchain checks
 
-`make -C tests clean` deletes generated test builds, Godbolt caches, the root
-`.relative-calls` metadata cache, and generated acceptance/evidence archives
-under `tests/.evidence/`. Root `make clean` invokes this alongside normal SDK,
-font and applet cleanup. Nothing is archived automatically.
+`make check` checks native relaxation, placement, initialized-data fixups and
+CRT execution, libgcc archive contents, all syscall ABI categories, public wire
+layouts, direct pointer returns, six-byte result adapters, setjmp and errno.
+`python3 tests/toolchain/check-images.py` independently validates the built
+publication set; it never modifies target code or ELF files.
 
-Keep reproducible procedures, required inputs/fixtures and very brief result
-summaries in source control. Cleanup lists generated output directories explicitly.
-The offline RTL capture fixtures and minimal compiler reproducers remain.
-Remote caches must be fetched again, and frozen experiment builds recreated,
-before rerunning those experiments. Old reports' raw artifact paths may no
-longer exist after cleanup.
+`python3 tests/toolchain/accept.py` runs all four MicroPython variants and Logo
+against original Neo firmware with local deterministic screen readers. The
+syscall coverage and ABI-boundary runners under `research/` exercise original
+AS3000/Neo firmware with disposable flash/RAM. See
+[toolchain/README.md](../toolchain/README.md) for prerequisites and commands.
 
-`make clean-research` (or `make -C tests clean-research`) additionally deletes
-`build/` trees under `research/`, skipping `.git/` and `upstream/` trees.
+`make -C tests clean` removes generated test builds and diagnostic caches.
+`make clean-research` additionally removes `build/` directories under research,
+skipping repository metadata and vendored upstream trees. Raw records and
+captures are disposable; retain procedures, fixtures and brief summaries.
+
+The RTL/layout/Python-converter experiment summaries are historical. Their
+runners and conversion implementation are preserved at checkpoint `9739504`.

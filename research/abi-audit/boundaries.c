@@ -7,9 +7,9 @@
 volatile uint32_t owner_cookie;
 extern void observe_args(void *, uint8_t, uint16_t, uint64_t, void *);
 extern void callback_owned_entry(TimerEvent_e);
-extern uintptr_t _OS3K_memchr(const void *, int, size_t);
-/* Deliberate diagnostic misdeclaration exposes the native A0 mismatch. */
-extern void *raw_pointer_memchr(const void *, int, size_t) __asm__("_OS3K_memchr");
+extern uintptr_t raw_integer_memchr(const void *, int, size_t) __asm__("memchr");
+/* Both scalar and pointer declarations must consume the firmware D0. */
+extern void *raw_pointer_memchr(const void *, int, size_t) __asm__("memchr");
 extern MarkupResult_t _OS3K_MarkupGetText(const MarkupElement_t *, char *, int16_t, int16_t *);
 struct S4 { uint32_t x; }; struct S8 {uint32_t x,y;};
 struct S6 {uint8_t status; uint32_t count;};
@@ -20,13 +20,13 @@ void compiler_scalar_pointer(void){
  observe_args(TEXT,0xab,0xcdef,UINT64_C(0x1122334455667788),(void *)RESULT);
  OUT[0]=(uint32_t)atoi(TEXT);OUT[1]=strlen(TEXT);
  OUT[2]=BusyLoop(0);
- OUT[3]=_OS3K_memchr(TEXT,'f',4);
+ OUT[3]=raw_integer_memchr(TEXT,'f',4);
  OUT[4]=(uintptr_t)memchr(TEXT,'f',4);
  OUT[5]=(uintptr_t)memchr(TEXT,'Z',4);
  OUT[6]=(uintptr_t)raw_pointer_memchr(TEXT,'f',4);
 }
 void compiled_aggregate(void){
- MarkupResult_t r=_OS3K_MarkupGetText((void *)(RESULT+0x400),TEXT,10,(void *)(RESULT+0x380));
+ MarkupResult_t r=MarkupGetText((void *)(RESULT+0x400),TEXT,10,(void *)(RESULT+0x380));
  OUT[8]=r.status;OUT[9]=r.offset;
  r=MarkupGetText((void *)(RESULT+0x400),TEXT,10,(void *)(RESULT+0x380));
  OUT[10]=r.status;OUT[11]=r.offset;

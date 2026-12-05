@@ -11,13 +11,14 @@ local function wait(fn,label)
  local deadline=frame+120
  repeat if fn()then return end;assert(frame<deadline,'deadline '..label);coroutine.yield()until false
 end
-local function call(address,args,a1,sr)
+local function call(address,args,buffer,sr,rom)
  local before={}
  fill(stack+32,16,0xa5)
  for i,r in ipairs(preserved)do before[r]=r=='A5' and symbols._GLOBAL_OFFSET_TABLE_ or 0x12340000+i*0x100;cpu.state[r].value=before[r]end
  m:write_u16(code,0x60fe);m:write_u32(stack,code)
  for j,v in ipairs(args or {})do m:write_u32(stack+j*4,v)end
- cpu.state.A1.value=a1 or 0x77777770
+ cpu.state.A0.value=(not rom and buffer) or 0x77777770
+ cpu.state.A1.value=(rom and buffer) or 0x77777770
  cpu.state.SR.value=sr or 0x2700;cpu.state.SP.value=stack;cpu.state.PC.value=address
  wait(function()local pc=cpu.state.PC.value;return pc==code or pc==code+2 end,'call return')
  assert(cpu.state.SP.value==stack+4,'callee stack cleanup')
@@ -34,17 +35,17 @@ local main=coroutine.create(function()
  a,b=call(symbols.compiler_s8);assert(a==0x11223344 and b==0x55667788,'S8 D0:D1')
  fill(data+0x17e,12,0xa5)
  a,b,c=call(symbols.compiler_s6,{},data+0x180)
- assert(m:read_u8(data+0x180)==0x12 and m:read_u32(data+0x182)==0x3456789a,'compiler S6 A1 storage')
- assert(c==data+0x180,'compiler S6 A0')
+ assert(m:read_u8(data+0x180)==0x12 and m:read_u32(data+0x182)==0x3456789a,'compiler S6 A0 storage')
+ assert(a==data+0x180,'compiler S6 D0 buffer result')
  assert(m:read_u16(data+0x17e)==0xa5a5 and m:read_u32(data+0x186)==0xa5a5a5a5,'compiler S6 guards')
  call(symbols.compiler_scalar_pointer)
  for i,v in ipairs({data+0x300,0xab,0xcdef,0x11223344,0x55667788,data})do assert(m:read_u32(data+0x100+(i-1)*4)==v,'compiled argument slots')end
  assert(m:read_u32(data)==127 and m:read_u32(data+4)==4 and m:read_u32(data+8)==0,'ROM scalar results')
  assert(m:read_u32(data+12)==data+0x303,'raw integer D0 pointer')
  assert(m:read_u32(data+16)==data+0x303 and m:read_u32(data+20)==0,'production pointer bridge')
- assert(m:read_u32(data+24)==data+0x304,'misdeclared raw pointer must expose wrong end A0')
- print('PASS scalar/pointer: promoted byte/word, 64-bit high/low words, pointer arguments; native scalar and bridged pointer results; saved registers/SP')
- print('PASS compiler aggregate: S4 D0, S8 D0:D1, S6 hidden A1 and original-buffer A0; guarded storage')
+ assert(m:read_u32(data+24)==data+0x303,'direct ELF pointer must consume D0')
+ print('PASS scalar/pointer: promoted byte/word, 64-bit high/low words, pointer arguments; native scalar and direct D0 pointer results; saved registers/SP')
+ print('PASS compiler aggregate: S4 D0, S8 D0:D1, S6 hidden A0 and original-buffer D0; guarded storage')
  -- Only Neo 3.21 has these six-byte aggregate services.
  if neo and not @OLD@ then
   fill(data+0x400,0x30)
@@ -52,16 +53,16 @@ local main=coroutine.create(function()
   assert(m:read_u32(data+32)==12 and m:read_u32(data+36)==0,'raw aggregate compiled caller')
   assert(m:read_u32(data+40)==12 and m:read_u32(data+44)==0,'production aggregate wrapper')
   fill(data+0x17e,12,0xa5)
-  a,b,c=call(symbols._OS3K_MarkupGetText,{data+0x400,data+0x300,10,data+0x380},data+0x180)
+  a,b,c=call(symbols._OS3K_MarkupGetText,{data+0x400,data+0x300,10,data+0x380},data+0x180,nil,true)
   assert(m:read_u8(data+0x180)==12 and m:read_u32(data+0x182)==0,'ROM hidden A1')
   assert(c==data+0x184,'ROM aggregate A0=buffer+4')
   assert(m:read_u16(data+0x17e)==0xa5a5 and m:read_u32(data+0x186)==0xa5a5a5a5,'ROM aggregate guards')
   fill(data+0x17e,12,0xa5)
   a,b,c=call(symbols.MarkupGetText,{data+0x400,data+0x300,10,data+0x380},data+0x180)
-  assert(c==data+0x180,'production aggregate A0 normalization')
+  assert(a==data+0x180,'production aggregate D0 result buffer')
   assert(m:read_u8(data+0x180)==12 and m:read_u8(data+0x181)==0 and m:read_u32(data+0x182)==0,'production aggregate fields/padding')
   assert(m:read_u16(data+0x17e)==0xa5a5 and m:read_u32(data+0x186)==0xa5a5a5a5,'production aggregate guards')
-  print('PASS Neo 3.21 aggregate: matching hidden A1 input; native A0=buffer+4 differs from GCC; compiled raw/public calls and saved registers/SP')
+  print('PASS Neo 3.21 aggregate: transparent ELF A0 to ROM A1 adaptation; compiled public calls, raw ROM convention and saved registers/SP')
  else print('PASS ROM aggregate availability: newer slots excluded on this ROM') end
  for _,owned in ipairs({false,true})do
   fill(data+0x200,4,0xa5);fill(data+64,48)

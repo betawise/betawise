@@ -115,61 +115,46 @@ on the device.
 
 ## Build from source
 
-The supported toolchain is Debian/Ubuntu's **`m68k-linux-gnu-gcc`**. Follow the
-[CI workflow](.github/workflows/ci.yml) for the current build environment,
-dependencies, submodule initialization, build commands, and runtime checks.
-ELF inspection also requires `pyelftools` (`python3-pyelftools` on Debian/Ubuntu,
-or `python3 -m pip install pyelftools` in your Python build environment).
-Use a Git checkout with tags available, as CI does, for version generation.
-Initialize all pinned submodules before building, including the Bible data and
-font sources. From the repository root:
+The supported compiler is the repository's patched **m68k-elf GCC 12.2.0**
+with binutils 2.40. Build it from the checksum-pinned releases before building
+applets; a stock Linux or ELF compiler cannot replace it. The compiler and
+linker perform address generation, relaxation, placement and pointer-fixup
+emission directly. GAS and objcopy are unchanged; no Python code conversion
+or ELF rewriting is used.
+
+On Debian/Ubuntu, install the host dependencies listed in the
+[CI workflow](.github/workflows/ci.yml). From a Git checkout with tags:
 
 ```sh
 git submodule update --init
-make
+make toolchain
+make -j4
+make check
 ```
 
-Applet images are written to `applets/<name>/build/**/*.OS3KApp`. Install them using the
-steps above. See the individual applet guides for build options.
+The build selects `toolchain/build/install/bin/m68k-elf-` automatically.
+Applet images appear under `applets/<name>/build/`; fonts appear under
+`fonts/build/`. [Toolchain documentation](toolchain/README.md) describes
+configuration, ABI changes and validation. Python remains a host tool for
+font generation, source preparation and tests, not target-code conversion.
 
-### Windows and other toolchains
+### Build platforms
 
-On Windows, WSL with Debian or Ubuntu lets you follow the CI build. Native
-Windows builds are not covered by CI.
-
-[MinGW GCC for M68K](https://sourceforge.net/projects/mingw-gcc-68k-elf/)
-13.1.0 was tested under Wine 11 with a 32-bit prefix in November 2026. It built
-the SDK, HelloWorld, DebugTool, File Manager, and all three terminal fonts, and
-passed the QEMU relocation/startup, ABI bridge, setjmp, and arithmetic checks.
-However, the complete applet build failed: MicroPython hit an internal compiler
-error in `gc_setup_area`, and UCBLogo encountered incompatible newlib
-`stdin`/`stdout`/`stderr` macros. This is **partial toolchain compatibility**,
-not a verified native Windows build; use the Debian/Ubuntu toolchain for the
-complete build. These historical Windows results predate the explicit
-`-mno-strict-align` flag below; the full native toolchain has not been requalified.
-
-To experiment with another toolchain, override the prefix, for example:
-
-```sh
-make CROSS_COMPILE=m68k-elf-
-```
-
-The build also needs a Unix-style shell, Make, Python 3, and host utilities.
-Changing the prefix alone does not provide a native Windows build environment.
-
-Target C builds explicitly use `-mno-strict-align` so ELF compilers use the same
-alignment policy as the Linux m68k target. This also avoids the GCC 13/16
-argument-expansion ICEs observed with `-malign-int`. It does not emulate unaligned
-accesses: word and longword pointers must still be even on the 68000. Keep
-`-fno-store-merging`, and validate a new compiler with the ABI and runtime tests.
-The [v0.3 alignment audit](tests/release-audit/v0.3/README.md) records the compiler
-comparisons and the separate RGB565 odd-buffer limitation.
+Linux is covered by CI. macOS and Windows through WSL use the same ELF target;
+macOS needs GNU make and the host libraries described in the toolchain guide.
+Native Windows/MSYS2 builds have not been qualified. Prior stock-toolchain
+experiments are historical, not supported alternatives to the patched compiler.
 
 ### SDK notes
 
-`libos3k.a` supplies 68000 integer and soft-float helpers through the normal
-applet link. See the [compiler runtime notes](os3k/compiler-rt/README.md)
-for the source pin and arithmetic test.
+The normal link uses firmware libc and the toolchain's libgcc. It does not link
+Newlib libc, a reentrancy structure, compiler-rt, or global libm. MicroPython
+retains its bundled math; Logo retains its compact math implementation.
+
+The embedded ELF ABI returns pointers in D0. The SDK transparently adapts the
+six markup aggregate calls from ELF hidden A0 storage to ROM hidden A1 storage.
+All SDK objects, libraries and applets must be rebuilt when migrating; old GOT
+objects are rejected by the OS3K linker. The A5 base remains unchanged.
 
 OS3K applets must support two-byte alignment for their RAM and flash bases.
 Firmware placement may put either base two bytes past a four-byte boundary,

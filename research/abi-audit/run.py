@@ -9,23 +9,18 @@ sys.path.insert(0, str(here.parent / 'syscalls/coverage'))
 from syscall_coverage import instrument
 out=Path(tempfile.mkdtemp(prefix='os3k-abi-')) if len(sys.argv)<2 else Path(sys.argv[1]).resolve()
 out.mkdir(parents=True,exist_ok=True)
-flags=['-m68000','-msoft-float','-msep-data','-fomit-frame-pointer','-fshort-enums','-fno-store-merging','-Os','-fno-builtin',f'-I{repo / "os3k"}']
+flags=['-mno-os3k-relax','-m68000','-msoft-float','-msep-data','-fomit-frame-pointer','-fshort-enums','-fno-store-merging','-Os','-fno-builtin',f'-I{repo / "os3k"}']
 def cmd(args,**kw):subprocess.run(list(map(str,args)),check=True,**kw)
 # Check current production adapters as well as the original ROM conventions.
-cmd([sys.executable,repo/'tests/qemu/abi-bridges.py'])
+cmd([sys.executable,repo/'tests/qemu/abi.py'])
 for r in json.loads((here/'rom-inventory.json').read_text()):
  assert hashlib.sha256((workspace/r['path']).read_bytes()).hexdigest()==r['sha256'],r['name']+' ROM hash differs'
-cmd(['m68k-linux-gnu-gcc',*flags,'-S',here/'compiler-probe.c','-o',out/'compiler.s'])
-cmd(['m68k-linux-gnu-gcc',*flags,'-c',here/'typed-probe.c','-o',out/'typed.o'])
-cmd(['m68k-linux-gnu-ld','-Ttext=0x36000','-e','typed_probe',out/'typed.o','-o',out/'typed.elf'])
-cmd(['m68k-linux-gnu-objcopy','-O','binary',out/'typed.elf',out/'typed.bin'])
-cmd(['m68k-linux-gnu-as','-m68000',here/'bridge-probe.S','-o',out/'bridge.o'])
-cmd(['m68k-linux-gnu-objcopy','-O','binary',out/'bridge.o',out/'bridge.bin'])
+cmd([str(repo/'toolchain/build/install/bin/m68k-elf-gcc'),*flags,'-S',here/'compiler-probe.c','-o',out/'compiler.s'])
 cmd([sys.executable,here/'make-pointer-probe.py',out])
 cmd([sys.executable,here.parent/'syscalls'/'serial'/'make-serial-probe.py',out])
 cmd([sys.executable,here.parent/'syscalls'/'localization'/'make-localization-probe.py',out])
 cmd([sys.executable,here.parent/'syscalls'/'power'/'make-battery-dialog-probe.py',out])
-for name in ['typed','varargs']:
+for name in ['varargs']:
  (out/(name+'.lua')).write_text((here/(name+'-probe.lua')).read_text())
 roms=out/'roms'/'asneo';roms.mkdir(parents=True,exist_ok=True)
 for filename in ['os3kneorom.os3kos','smallos3kneorom.os3kos']:
@@ -49,7 +44,7 @@ for neo,name in [(False,'as3000'),(True,'neo_3_21')]:
  text=(out/(name+'-varargs')/'mame.log').read_text()
  for expected in ['text=305419896 305419896 12345678','text=1.5','text=ld 11223344','output=3fc00000 a5a5a5a5','output=3ff80000 00000000','D0=0 text=1234567890123 output=a5a5a5a5']:
   assert expected in text,expected
-mame('neo-typed',True,'typed.lua','PASS aggregate: writes six bytes through A1; A0=result+4; boundary sentinel preserved')
+# Compiled aggregate calls are exercised by the six-service markup suite.
 for neo,name in [(False,'as'),(True,'neo')]:
  mame(name+'-serial',neo,'serial-'+name+'.lua','PASS ABI serial probe')
 for neo,name in [(False,'as'),(True,'neo')]:

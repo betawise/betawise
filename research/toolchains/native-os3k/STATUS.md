@@ -1,3 +1,6 @@
+> Historical checkpoint at `ec0bc31`, before default ELF ABI promotion.
+> See [the current toolchain](../../../toolchain/README.md) for supported builds.
+
 # ELF runtime progress checkpoint
 
 The toolchain remains opt-in. Default experiment links use libgcc, firmware

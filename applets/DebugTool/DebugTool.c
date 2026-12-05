@@ -62,10 +62,9 @@ asm(
     ".global BusErrorHandler\n"
     ".type BusErrorHandler,@function\n"
     "BusErrorHandler:\n"
-    "move.l %a0,-(%sp)\n"
-    "movea.l g_busError@GOT.w(%a5),%a0\n"
-    "move.b #1,(%a0)\n"
-    "movea.l (%sp)+,%a0\n"
+    /* move.b #1,d16(a5); ld checks the explicit signed RAM offset. */
+    ".word 0x1b7c,1,0\n"
+    ".reloc .-2,R_68K_16,g_busError-0x80000000\n"
     "addq.l #8,%sp\n" /* Skip the extra 68000 bus-error frame words. */
     "rte\n"
     ".size BusErrorHandler,.-BusErrorHandler\n"

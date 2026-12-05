@@ -1,21 +1,31 @@
 # OS3K / GCC ABI audit — 2026-11-18
 
-## Current implementation
+## Current ELF ABI implementation
 
-All thirteen previously missing pointer-return bridges are now implemented
-in `os3k/os3k_abi_bridge.c`, alongside the five existing bridges (including Neo
-FontDialogCreate). Raw stubs remain in `syscall.c` under private `_OS3K_` names.
-`tests/qemu/abi-bridges.py` exercises all eighteen production bridges using the
-repository ABI flags and `-fno-builtin`, checking argument forwarding and both
-NULL and non-NULL D0-only mock results. Run `make -C tests/qemu check`.
-These mock tests complement the original firmware evidence below; they do not
-extend its ROM coverage. Markup aggregate normalization also resides in
-`os3k/os3k_abi_bridge.c`; slot 270 retains its void public contract.
+The default SDK now uses the embedded ELF ABI. All twenty exposed pointer
+services return their authoritative pointer in D0; the eighteen former
+D0-to-A0 wrappers are removed. Six markup services require transparent ELF
+hidden-A0 to ROM hidden-A1 adapters in `os3k/os3k_markup.c`; the public API
+and normalization remain unchanged. Errno captures secondary A0 explicitly.
 
-The table below describes current production remediation. Original ROM findings
-and their coverage limits remain unchanged.
+`tests/toolchain/syscall-abi.py` accounts for all 264 defined syscall types
+and compares 19 public record layouts with 268 size/alignment/field checks.
+`tests/qemu/abi.py` executes direct pointer and six aggregate adapter checks.
+`boundaries.py` now tests the new ABI on all three original ROMs, including
+promoted arguments, scalar and pointer results, hidden aggregate storage,
+callee-saved registers/SP and both callback/A5 contexts. The six newer
+aggregate services are only executed on Neo 3.21, where they exist.
 
-## Result and scope
+The complete maintained firmware suite passes with the ELF compiler:
+264 defined syscalls, 219 populated AS3000 entries, 264 Neo 3.21 entries,
+21 empty slots, and all three tables checked. Execution coverage is not
+exhaustive branch coverage or certification of undocumented call signatures.
+See [promotion results](../../toolchain/RESULTS.md) for the current commands,
+sizes and validation. The remaining sections preserve the original Linux
+ABI findings and remediation history; references to bridges there are
+historical, not instructions to reinstate pointer wrappers.
+
+## Original Linux ABI result and scope
 
 **All eighteen exposed D0-only pointer-return services now have D0-to-A0
 bridges.** Two additional pointer services, FindStringChar and strrchr, return a

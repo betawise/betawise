@@ -9,8 +9,8 @@ out = Path(sys.argv[1] if len(sys.argv)>1 else '/tmp/os3k-formatter-probe').reso
 out.mkdir(parents=True, exist_ok=True)
 def run(args, **kw):
     return subprocess.run([str(a) for a in args], check=True, **kw)
-flags = ['-m68000','-msoft-float','-msep-data','-fomit-frame-pointer','-fshort-enums','-fno-store-merging','-Os','-fno-builtin']
-run(['m68k-linux-gnu-gcc', *flags, '-c', here/'formatter-probe.c', '-o', out/'probe.o'])
+flags = ['-mno-os3k-relax','-m68000','-msoft-float','-msep-data','-fomit-frame-pointer','-fshort-enums','-fno-store-merging','-Os','-fno-builtin']
+run([str(repo/'toolchain/build/install/bin/m68k-elf-gcc'), *flags, '-c', here/'formatter-probe.c', '-o', out/'probe.o'])
 (out/'probe.lds').write_text('SECTIONS { . = 0x36000; .text : { *(.text*) *(.rodata*) } . = 0x37000; .data : { *(.got.plt) *(.got) *(.data*) *(.bss*) } }')
 run(['m68k-linux-gnu-ld','-T',out/'probe.lds','-e','formatter_probe',out/'probe.o','-o',out/'probe.elf'])
 run(['m68k-linux-gnu-objcopy','-O','binary',out/'probe.elf',out/'probe.bin'])

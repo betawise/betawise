@@ -13,7 +13,8 @@ jobs:
     - name: Install build dependencies.
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc gcc-m68k-linux-gnu qemu-user xxd \
+        sudo apt-get install -y gcc g++ gcc-m68k-linux-gnu qemu-user xxd curl patch xz-utils \
+          libgmp-dev libmpfr-dev libmpc-dev bison flex texinfo zlib1g-dev \
           python3-pyelftools python3-pil python3-markdown-it python3-fonttools xfonts-utils \
           pkg-config libfreetype-dev
     - name: Check out repository.
@@ -21,6 +22,17 @@ jobs:
       with:
         fetch-depth: 0
         submodules: true
+    - name: Cache checksum-pinned upstream archives.
+      uses: actions/cache@v4
+      with:
+        path: |
+          toolchain/build/*.tar.xz
+          toolchain/build/*.tar.gz
+        key: os3k-upstream-gcc12.2-binutils2.40-newlib4.2
+    - name: Build OS3K ELF toolchain and libgcc from source.
+      run: make toolchain JOBS=2
+    - name: Check native linker and runtime.
+      run: make check
     - name: Check documentation and applet IDs.
       run: |
         python3 tests/test-archived-sources.py
@@ -36,14 +48,11 @@ jobs:
     - name: Get the tag name.
       id: get_tag
       run: echo TAG=$(git describe --tags | tail -c +2) >> $GITHUB_OUTPUT
-    - name: Run m68k relocation tests.
-      run: make -C tests/qemu check
     - name: Build library, applets, and fonts.
       run: |
-        echo "$PREFIX/bin" >> $GITHUB_PATH
         make
         python3 tests/fonts/check_minimal_fonts.py
-        os3k/compiler-rt/check.sh
+        python3 tests/toolchain/check-images.py
     - name: Collect published applets and fonts.
       id: artifacts
       shell: bash

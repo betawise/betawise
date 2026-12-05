@@ -60,8 +60,8 @@ OBJ = $(BUILD_DIR)/FontApplet.o
 TARGET = $(BUILD_DIR)/$(BASE).OS3KApp
 include ../Makefile.common
 
-# Direct C entry: no startup, GOT, or initialized RAM image.
-CFLAGS := $(filter-out -msep-data,$(CFLAGS)) -fno-pic -fno-pie -mpcrel -ffixed-a5 -ffreestanding -fno-builtin
+# Direct C entry: no startup or initialized RAM image.
+CFLAGS := $(CFLAGS) -mno-sep-data -mno-os3k-relax -fno-pic -fno-pie -mpcrel -ffixed-a5 -ffreestanding -fno-builtin
 
 # The C entry supplies Os3kEntry; the archive does not pull in crt0.
 LDFLAGS += --defsym __os3k_direct_entry=1

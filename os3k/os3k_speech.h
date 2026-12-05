@@ -46,7 +46,7 @@ typedef enum _SpeechControl_e {
 /** @brief Callback for a speech item's requested notifications.
  *
  * The ROM passes two stack arguments and ignores the return value. It does
- * not restore the applet's A5/GOT context before calling. Code accessing applet
+ * not restore the applet's A5 context before calling. Code accessing applet
  * globals must arrange the correct context, as with timer callbacks. A
  * finished notification is not proof that the peripheral spoke successfully.
  * @param event Start or finish notification.

@@ -24,7 +24,7 @@ No compile-time platform restriction is currently enforced by the headers.
 |---:|---|---|---|---|---|
 | 0 | `0xA000` | _OS3K_ClearScreen | `0x004CD55E` | `0x005D1060` | `0x00421FE0` |
 | 1 | `0xA004` | _OS3K_SetCursor | `0x004CD826` | `0x005D11EC` | `0x0042216C` |
-| 2 | `0xA008` | GetCursorPos | `0x004CD6E4` | `0x005D11D6` | `0x00422156` |
+| 2 | `0xA008` | _OS3K_GetCursorPos | `0x004CD6E4` | `0x005D11D6` | `0x00422156` |
 | 3 | `0xA00C` | PutStringCentered | `0x004CD4CC` | `0x005D0EA0` | `0x00421E24` |
 | 4 | `0xA010` | PutChar | `0x004CD406` | `0x005D0ABE` | `0x00421792` |
 | 5 | `0xA014` | PutStringRaw | `0x004CD4B0` | `0x005D0E84` | `0x00421E08` |
@@ -51,8 +51,8 @@ No compile-time platform restriction is currently enforced by the headers.
 | 26 | `0xA068` | — | empty | empty | empty |
 | 27 | `0xA06C` | _OS3K_strlen | `0x004CBF48` | `0x005CBAA0` | `0x0041C4C0` |
 | 28 | `0xA070` | FindStringChar | `0x004CBF80` | `0x005CBAD8` | `0x0041C4F8` |
-| 29 | `0xA074` | _OS3K_FindByteInRange | `0x004CBF5A` | `0x005CBAB2` | `0x0041C4D2` |
-| 30 | `0xA078` | _OS3K_FindBufferPattern | `0x004CBF9E` | `0x005CBAF6` | `0x0041C516` |
+| 29 | `0xA074` | FindByteInRange | `0x004CBF5A` | `0x005CBAB2` | `0x0041C4D2` |
+| 30 | `0xA078` | FindBufferPattern | `0x004CBF9E` | `0x005CBAF6` | `0x0041C516` |
 | 31 | `0xA07C` | _OS3K_FormatInt32 | `0x004CBEA8` | `0x005CBA00` | `0x0041C420` |
 | 32 | `0xA080` | ProgressBar | `0x004CC04C` | `0x005CBBA4` | `0x0041C5C4` |
 | 33 | `0xA084` | TextBox | `0x004CC17C` | `0x005CBCD4` | `0x0041C6F4` |
@@ -91,7 +91,7 @@ No compile-time platform restriction is currently enforced by the headers.
 | 66 | `0xA108` | DialogGetChoice | `0x004CB30A` | `0x005CAE62` | `0x0041B64C` |
 | 67 | `0xA10C` | DialogGetChoiceId | `0x004CB312` | `0x005CAE6A` | `0x0041B654` |
 | 68 | `0xA110` | DialogGetItemId | `0x004CB32A` | `0x005CAE82` | `0x0041B66C` |
-| 69 | `0xA114` | _OS3K_DialogGetItemText | `0x004CB358` | `0x005CAEB0` | `0x0041B69A` |
+| 69 | `0xA114` | DialogGetItemText | `0x004CB358` | `0x005CAEB0` | `0x0041B69A` |
 | 70 | `0xA118` | GetSendSpeed | `0x004CAE14` | `0x005CA96C` | `0x0041B150` |
 | 71 | `0xA11C` | SetSendSpeed | `0x004CAAD0` | `0x005CA628` | `0x0041ADF2` |
 | 72 | `0xA120` | RefreshBatteryMeasurements | `0x004D1EC4` | `0x005D5E7A` | `0x004272DA` |
@@ -135,7 +135,7 @@ No compile-time platform restriction is currently enforced by the headers.
 | 110 | `0xA1B8` | FileSetCurrentLength | `0x004E18E2` | `0x005E423E` | `0x0043A640` |
 | 111 | `0xA1BC` | FileGetCapacity | `0x004E19E4` | `0x005E4340` | `0x0043A742` |
 | 112 | `0xA1C0` | FileSetFolder | `0x004E1A1A` | `0x005E4376` | `0x0043A778` |
-| 113 | `0xA1C4` | _OS3K_FileBindState | `0x004E1ABE` | `0x005E441A` | `0x0043A81C` |
+| 113 | `0xA1C4` | FileBindState | `0x004E1ABE` | `0x005E441A` | `0x0043A81C` |
 | 114 | `0xA1C8` | FileOpen | `0x004E1B18` | `0x005E4474` | `0x0043A876` |
 | 115 | `0xA1CC` | FileClose | `0x004E1C48` | `0x005E45A4` | `0x0043A9A6` |
 | 116 | `0xA1D0` | FileUpdateFlags | `0x004E1C50` | `0x005E45AC` | `0x0043A9AE` |
@@ -146,7 +146,7 @@ No compile-time platform restriction is currently enforced by the headers.
 | 121 | `0xA1E4` | FilePromptChangePassword | `0x004E308E` | `0x005E59EA` | `0x0043BDEC` |
 | 122 | `0xA1E8` | FileCreate | `0x004E1FD0` | `0x005E492C` | `0x0043AD2E` |
 | 123 | `0xA1EC` | FileDelete | `0x004E250C` | `0x005E4E68` | `0x0043B26A` |
-| 124 | `0xA1F0` | _OS3K_FileAccessName | `0x004E26FA` | `0x005E5056` | `0x0043B458` |
+| 124 | `0xA1F0` | FileAccessName | `0x004E26FA` | `0x005E5056` | `0x0043B458` |
 | 125 | `0xA1F4` | FileAccessTag | `0x004E28BE` | `0x005E521A` | `0x0043B61C` |
 | 126 | `0xA1F8` | FileFindByTag | `0x004E2902` | `0x005E525E` | `0x0043B660` |
 | 127 | `0xA1FC` | FileResolveId | `0x004E2992` | `0x005E52EE` | `0x0043B6F0` |
@@ -158,7 +158,7 @@ No compile-time platform restriction is currently enforced by the headers.
 | 133 | `0xA214` | ClipboardClear | `0x004E0CB6` | `0x005E3612` | `0x00439A14` |
 | 134 | `0xA218` | ClipboardGetFormat | `0x004E0CEE` | `0x005E364A` | `0x00439A4C` |
 | 135 | `0xA21C` | ClipboardGetLength | `0x004E0CF6` | `0x005E3652` | `0x00439A54` |
-| 136 | `0xA220` | _OS3K_ClipboardGetData | `0x004E0D40` | `0x005E369C` | `0x00439A9E` |
+| 136 | `0xA220` | ClipboardGetData | `0x004E0D40` | `0x005E369C` | `0x00439A9E` |
 | 137 | `0xA224` | ClipboardGetCapacity | `0x004E0D4A` | `0x005E36A6` | `0x00439AA8` |
 | 138 | `0xA228` | ClipboardResize | `0x004E0D56` | `0x005E36B2` | `0x00439AB4` |
 | 139 | `0xA22C` | AppletSelectContext | `0x004E0DA2` | `0x005E36FE` | `0x00439B00` |
@@ -180,7 +180,7 @@ No compile-time platform restriction is currently enforced by the headers.
 | 155 | `0xA26C` | AppletAddContextLock | `0x004DF69E` | `0x005E1FFE` | `0x004383FC` |
 | 156 | `0xA270` | AppletRemoveContextLock | `0x004DF6CA` | `0x005E202A` | `0x00438428` |
 | 157 | `0xA274` | DialogSelectPrinter | `0x004C5B58` | `0x005C5BCC` | `0x00416040` |
-| 158 | `0xA278` | _OS3K_AppletGetResources | `0x004D43C4` | `0x005D65C2` | `0x00427A22` |
+| 158 | `0xA278` | AppletGetResources | `0x004D43C4` | `0x005D65C2` | `0x00427A22` |
 | 159 | `0xA27C` | AppletReadResource | `0x004D44AA` | `0x005D66A8` | `0x00427B08` |
 | 160 | `0xA280` | AppletWriteResource | `0x004D44F4` | `0x005D66F2` | `0x00427B52` |
 | 161 | `0xA284` | AppletFindResource | `0x004D443A` | `0x005D6638` | `0x00427A98` |
@@ -236,26 +236,26 @@ No compile-time platform restriction is currently enforced by the headers.
 | 211 | `0xA34C` | fprintf | `0x004E6992` | `0x005E8CDA` | `0x00443BAE` |
 | 212 | `0xA350` | _OS3K_fputc | `0x004E0756` | `0x005E30B2` | `0x004394B0` |
 | 213 | `0xA354` | fscanf | `0x004E69BA` | `0x005E8D02` | `0x00443BD6` |
-| 214 | `0xA358` | _OS3K_memchr | `0x004E71D2` | `0x005E951A` | `0x004443EE` |
+| 214 | `0xA358` | memchr | `0x004E71D2` | `0x005E951A` | `0x004443EE` |
 | 215 | `0xA35C` | memcmp | `0x004DDB2C` | `0x005E024A` | `0x00436648` |
-| 216 | `0xA360` | _OS3K_memcpy | `0x004DDB5C` | `0x005E027A` | `0x00436678` |
-| 217 | `0xA364` | _OS3K_memmove | `0x004DDDE8` | `0x005E0748` | `0x00436B46` |
-| 218 | `0xA368` | _OS3K_memset | `0x004DDBA6` | `0x005E02C4` | `0x004366C2` |
+| 216 | `0xA360` | memcpy | `0x004DDB5C` | `0x005E027A` | `0x00436678` |
+| 217 | `0xA364` | memmove | `0x004DDDE8` | `0x005E0748` | `0x00436B46` |
+| 218 | `0xA368` | memset | `0x004DDBA6` | `0x005E02C4` | `0x004366C2` |
 | 219 | `0xA36C` | printf | `0x004DD412` | `0x005DFB30` | `0x00435F2E` |
 | 220 | `0xA370` | rand | `0x004E71F8` | `0x005E9540` | `0x00444414` |
 | 221 | `0xA374` | scanf | `0x004E69EA` | `0x005E8D32` | `0x00443C06` |
 | 222 | `0xA378` | sprintf | `0x004DD43A` | `0x005DFB58` | `0x00435F56` |
 | 223 | `0xA37C` | srand | `0x004E7220` | `0x005E9568` | `0x0044443C` |
-| 224 | `0xA380` | _OS3K_strcat | `0x004DDBCE` | `0x005E02EC` | `0x004366EA` |
-| 225 | `0xA384` | _OS3K_strchr | `0x004DE7AC` | `0x005E110C` | `0x0043750A` |
+| 224 | `0xA380` | strcat | `0x004DDBCE` | `0x005E02EC` | `0x004366EA` |
+| 225 | `0xA384` | strchr | `0x004DE7AC` | `0x005E110C` | `0x0043750A` |
 | 226 | `0xA388` | strcmp | `0x004DDBEA` | `0x005E0308` | `0x00436706` |
-| 227 | `0xA38C` | _OS3K_strcpy | `0x004DDC0E` | `0x005E032C` | `0x0043672A` |
+| 227 | `0xA38C` | strcpy | `0x004DDC0E` | `0x005E032C` | `0x0043672A` |
 | 228 | `0xA390` | strlen | `0x004DDE24` | `0x005E0784` | `0x00436B82` |
-| 229 | `0xA394` | _OS3K_strncat | `0x004DDC24` | `0x005E0342` | `0x00436740` |
+| 229 | `0xA394` | strncat | `0x004DDC24` | `0x005E0342` | `0x00436740` |
 | 230 | `0xA398` | strncmp | `0x004DDE36` | `0x005E0796` | `0x00436B94` |
-| 231 | `0xA39C` | _OS3K_strncpy | `0x004DDC62` | `0x005E0380` | `0x0043677E` |
+| 231 | `0xA39C` | strncpy | `0x004DDC62` | `0x005E0380` | `0x0043677E` |
 | 232 | `0xA3A0` | strrchr | `0x004E722A` | `0x005E9572` | `0x00444446` |
-| 233 | `0xA3A4` | _OS3K_strstr | `0x004DDCA0` | `0x005E03BE` | `0x004367BC` |
+| 233 | `0xA3A4` | strstr | `0x004DDCA0` | `0x005E03BE` | `0x004367BC` |
 | 234 | `0xA3A8` | tolower | `0x004DDD28` | `0x005E0446` | `0x00436844` |
 | 235 | `0xA3AC` | toupper | `0x004DE7D8` | `0x005E1138` | `0x00437536` |
 | 236 | `0xA3B0` | ungetc | `0x004E0932` | `0x005E328E` | `0x0043968C` |
@@ -285,7 +285,7 @@ No compile-time platform restriction is currently enforced by the headers.
 | 260 | `0xA410` | FontDialogSetRowAttributes | outside table | outside table | `0x00434230` |
 | 261 | `0xA414` | FontDialogDrawRegion | outside table | outside table | `0x0043425C` |
 | 262 | `0xA418` | FontDialogDestroy | outside table | outside table | `0x004342D4` |
-| 263 | `0xA41C` | _OS3K_FontDialogCreate | outside table | outside table | `0x00433B86` |
+| 263 | `0xA41C` | FontDialogCreate | outside table | outside table | `0x00433B86` |
 | 264 | `0xA420` | FontDialogSetContent | outside table | outside table | `0x00433DAE` |
 | 265 | `0xA424` | FontDialogActivate | outside table | outside table | `0x00434348` |
 | 266 | `0xA428` | FontDialogGetInput | outside table | outside table | `0x004347D0` |

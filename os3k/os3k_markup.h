@@ -37,7 +37,7 @@ typedef struct _MarkupElement_t {
 
 /** @brief Six-byte parser result under the project's two-byte alignment ABI. */
 typedef struct _MarkupResult_t {
-    MarkupStatus_e status; /**< Operation status; one byte with -fshort-enums. */
+    uint8_t status; /**< Operation status, one of MarkupStatus_e. */
     uint8_t reserved; /**< Alignment byte; Betawise sets it to zero. */
     int32_t offset; /**< Error/progress offset; zeroed by the wrapper on success. */
 } MarkupResult_t;

@@ -68,10 +68,10 @@ def main():
             path=probe/'roms/asneo'/name
             if not path.exists():path.symlink_to(firmware/name)
         subprocess.run(['make','-s','-C',str(REPO/'os3k')],check=True)
-        flags=['-m68000','-msoft-float','-msep-data','-fomit-frame-pointer',
+        flags=['-mno-os3k-relax','-m68000','-msoft-float','-msep-data','-fomit-frame-pointer',
             '-fshort-enums','-fno-store-merging','-Os','-ffreestanding','-fno-builtin',
             '-ffunction-sections','-fdata-sections','-I'+str(REPO/'os3k')]
-        subprocess.run(['m68k-linux-gnu-gcc',*flags,'-c',str(HERE/'applet-flags-probe.c'),'-o',str(probe/'sdk.o')],check=True)
+        subprocess.run([str(REPO/'toolchain/build/install/bin/m68k-elf-gcc'),*flags,'-c',str(HERE/'applet-flags-probe.c'),'-o',str(probe/'sdk.o')],check=True)
         (probe/'link.ld').write_text('SECTIONS { . = 0x70400; .text : { *(.text*) *(.rodata*) } . = ALIGN(4); .got : { _GLOBAL_OFFSET_TABLE_ = .; *(.got*) } .data : { *(.data*) } .bss : { *(.bss*) } }')
         subprocess.run(['m68k-linux-gnu-ld','--gc-sections','-e','sdk_flags_probe',
             '-T',str(probe/'link.ld'),str(probe/'sdk.o'),str(REPO/'os3k/build/os3k_applet.o'),

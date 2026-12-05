@@ -317,7 +317,7 @@ void FontDialogDestroy(FontDialog_t* dialog);
 
 /** @brief Allocate and initialize a built-in dialog.
  *
- * Uses a twenty-object ROM pool. The wrapper adapts the D0 pointer return to GCC A0.
+ * Uses a twenty-object ROM pool. The pointer result is returned in D0.
  * @param layout Built-in template to instantiate.
  * @return Borrowed ROM-owned object, or NULL for invalid layout or pool exhaustion.
  */

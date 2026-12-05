@@ -82,7 +82,7 @@ int check(void) {
  return 0;
 }
 '''.replace('RAM_SIZE',str(max(4096,ram))).replace('ENTRY',str(entry)))
-        build=subprocess.run(['m68k-linux-gnu-gcc','-m68000','-msoft-float','-O2','-static','-nostdlib','-ffreestanding','-fno-builtin','-Wl,--build-id=none',str(folder/'test.c'),str(folder/'provider.S'),'-o',str(folder/'test')],capture_output=True,text=True)
+        build=subprocess.run([str(REPO/'toolchain/build/install/bin/m68k-elf-gcc'),'-m68000','-msoft-float','-O2','-static','-nostdlib','-ffreestanding','-fno-builtin','-Wl,--build-id=none',str(folder/'test.c'),str(folder/'provider.S'),'-o',str(folder/'test')],capture_output=True,text=True)
         build.check_returncode()
         run=subprocess.run(['qemu-m68k','-cpu','m68000',str(folder/'test')],capture_output=True,timeout=10)
         values=[list(struct.unpack_from('>III',run.stdout,i)) for i in range(0,len(run.stdout),12)] if len(run.stdout)==24 else []

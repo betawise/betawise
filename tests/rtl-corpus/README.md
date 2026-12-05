@@ -1,3 +1,5 @@
+> Historical Python-pipeline measurements; source preserved at `9739504`.
+
 # m68k final RTL compatibility corpus
 
 Compiler requests and compressed responses are committed offline fixtures.
@@ -38,7 +40,7 @@ selects such a reviewed expectation file for a replay.
 
 Executable stage-2 coverage, commands and evidence are documented in
 [EXECUTABLE.md](EXECUTABLE.md). The compact run report is
-[execution-results.json](execution-results.json).
+[execution-results.json](https://github.com/betawise/betawise/blob/9739504/tests/rtl-corpus/execution-results.json).
 
 Six public, self-contained C translation units exercise 14 functions: narrow and
 wide arithmetic, partial writes, global/address/indexed/volatile memory, loops,

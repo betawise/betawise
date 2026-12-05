@@ -333,9 +333,9 @@ boundary. Shortcut/layout preferences follow, before release qualification.
 - [AlphaWord inventory and ownership](ALPHAWORD-PARITY.md)
 - [Selected journal and footprint](HYBRID-HISTORY.md)
 - [Native editor/scanner/transfer APIs](../syscalls/text/README.md)
-- [USB keyboard and direct callback contracts](../../../betasync/research/usb/native-usb.md)
-- [System/updater file protocol](../../../betasync/research/usb/protocol-history.md)
-- [Get Utility identification and scope](../../../betasync/research/usb/alphaword-direct.md)
+- USB keyboard and direct callback contracts (`betasync/research/usb/native-usb.md`, sibling workspace)
+- System/updater file protocol (`betasync/research/usb/protocol-history.md`, sibling workspace)
+- Get Utility identification and scope (`betasync/research/usb/alphaword-direct.md`, sibling workspace)
 - [Recovery-sensitive saved lengths](../memory-allocation/saved-lengths-and-public-compaction.md)
 - [Native keyboard/layout behavior](../syscalls/localization/README.md)
 

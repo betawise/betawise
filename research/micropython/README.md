@@ -197,7 +197,7 @@ The port builds the required math routines from MicroPython's bundled
 libm. The minimal profile leaves complex numbers and the `math` module
 disabled.
 
-The applet uses the [OS3K compiler runtime](../../os3k/compiler-rt/README.md)
+The applet uses the [OS3K compiler runtime](../../toolchain/README.md)
 for both integer helpers and soft float.
 
 ## Time porting hooks

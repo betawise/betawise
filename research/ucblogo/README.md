@@ -28,7 +28,7 @@ point in place of the desktop entry point and terminal backend. The turtle
 outline uses the triangle geometry from the 6.2.5 release.
 
 UCBLogo is GPLv3 or later under the upstream source notices. Floating
-point uses the [OS3K compiler runtime](../../os3k/compiler-rt/README.md).
+point uses the [OS3K compiler runtime](../../toolchain/README.md).
 
 ## OS3K backend
 

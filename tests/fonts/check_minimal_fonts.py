@@ -19,7 +19,7 @@ OUT = ROOT / 'tests/fonts/build/minimal'
 SPEC = importlib.util.spec_from_file_location('fontgen', FONTS / 'fontgen.py')
 fg = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(fg)
-CROSS = os.environ.get('CROSS_COMPILE', 'm68k-linux-gnu-')
+CROSS = os.environ.get('CROSS_COMPILE', str(ROOT/'toolchain/build/install/bin/m68k-elf-'))
 
 
 def sources(base):
@@ -69,7 +69,7 @@ def check(image):
     assert not any(name.endswith('GLYPH_FONT') for name in addresses)
     assert addresses['Os3kEntry'] == addresses['BwProcessMessage'] == entry
     assert addresses['__header'] == 0
-    assert '_ConsoleReset' not in symbols and addresses['__os3k_got_size'] == 0
+    assert '_ConsoleReset' not in symbols and addresses.get('__os3k_got_size',0) == 0
     assert addresses['__os3k_image_size'] == 0
     assert addresses['__os3k_direct_ram_end'] - addresses['__os3k_direct_ram_start'] == ram_size
     # Only header constants and GCC's range-checked PC16 references.
@@ -112,7 +112,7 @@ def check(image):
     name = 'BetaWise ' + base.removeprefix('BetaWise').replace('-', ' ')
     source = '''#include "os3k.h"
 extern unsigned char font_image[],font_ram[];
-void *memcpy(void *d,const void *s,unsigned n) {
+void *memcpy(void *d,const void *s,size_t n) {
  unsigned char *p=d;const unsigned char *q=s;while(n--)*p++=*q++;return d;
 }
 unsigned __mulsi3(unsigned a,unsigned b) {
@@ -174,7 +174,7 @@ font_ram: .skip {ram_size+8}
     placements=[]
     for rom, ram in ((0x210000,0x30000),(0x710000,0x50000)):
         binary=out/f'test-{rom:x}.elf'
-        run([CROSS+'gcc','-m68000','-msoft-float','-fshort-enums','-ffixed-a5','-fno-pic','-fno-pie','-Os','-ffreestanding','-fno-builtin','-nostdlib','-static','-I'+str(ROOT/'os3k'),'-I'+str(ROOT/'os3k/build'),'-Wl,--build-id=none','-Wl,-Ttext=0x10000',f'-Wl,--section-start=.font_image={rom:#x}',f'-Wl,--section-start=.font_ram={ram:#x}',out/'start.S',out/'test.c','-o',binary])
+        run([CROSS+'gcc','-m68000','-mno-sep-data','-mno-os3k-relax','-msoft-float','-fshort-enums','-ffixed-a5','-fno-pic','-fno-pie','-Os','-ffreestanding','-fno-builtin','-nostdlib','-static','-I'+str(ROOT/'os3k'),'-I'+str(ROOT/'os3k/build'),'-Wl,--build-id=none','-Wl,-Ttext=0x10000',f'-Wl,--section-start=.font_image={rom:#x}',f'-Wl,--section-start=.font_ram={ram:#x}',out/'start.S',out/'test.c','-o',binary])
         result=run(['qemu-m68k','-cpu','m68000',binary],capture_output=True)
         (out/f'ram-{rom:x}.bin').write_bytes(result.stdout)
         (out/f'qemu-{rom:x}.log').write_bytes(result.stderr)

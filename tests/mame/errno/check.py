@@ -27,7 +27,7 @@ def run(args,**kw):
 
 def build(work,prefix,image,report):
     work.mkdir()
-    for name,source in [('stdlib',REPO/'os3k/os3k_stdlib.c'),('syscall',REPO/'os3k/syscall.c'),('probe',HERE/'probe.c')]:
+    for name,source in [('stdlib',REPO/'os3k/os3k_errno.c'),('syscall',REPO/'os3k/syscall.c'),('probe',HERE/'probe.c')]:
         run([prefix+'gcc',*FLAGS,'-c',source,'-o',work/(name+'.o')])
     # Test the actual compiler defaults, including ELF's full-width groups.
     # Ordinary relocations execute their unrelaxed fallbacks in this RAM image.

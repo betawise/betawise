@@ -202,7 +202,7 @@ int32_t FileSetFolder(uint32_t applet_index, uint32_t* applet_flags);
  * @return Current backing-buffer pointer (also when unbinding), or NULL if
  * lookup fails. This borrowed pointer may change on allocation/compaction;
  * a bound data variable follows relocation, an earlier returned copy does not.
- * The SDK bridges the ROM D0 result to the GCC pointer-return register A0.
+ * The ROM and embedded ELF ABI both return this pointer in D0.
  */
 void* FileBindState(uint16_t file_id, void** data, uint32_t* length,
                     uint32_t* capacity, uint32_t* position);

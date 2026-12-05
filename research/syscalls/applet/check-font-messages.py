@@ -56,7 +56,7 @@ int check(void) {
     return 0;
 }
 ''')
-common = ['m68k-linux-gnu-gcc','-m68000','-msoft-float','-msep-data',
+common = [str(REPO/'toolchain/build/install/bin/m68k-elf-gcc'),'-m68000','-msoft-float','-msep-data',
           '-fshort-enums','-fomit-frame-pointer','-fno-store-merging','-Os',
           '-ffunction-sections','-fdata-sections','-I'+str(BW/'os3k'),'-I'+str(BW/'fonts')]
 for name, height, glyphs in [('Medium',8,'build/BetaWiseTerminal-Medium/glyphs.h'),

@@ -128,6 +128,7 @@ typedef void FILE;
  * Qualified on AS3000 3.01, Neo 3.01 and Neo 3.21. Extracts the address
  * from the known getter instruction layout on each call; no pointer is
  * cached. Firmware calls and callbacks share this cell with the application.
+ * @return Pointer to the shared firmware error number.
  */
 int *_OS3K_errno_location(void);
 
@@ -377,23 +378,37 @@ int ungetc(int c, FILE* stream);
 /** @brief Encode a physical key as terminal bytes (no terminating NUL).
  * Returns 0..8 bytes, including ASCII Ctrl codes and CSI arrow sequences.
  * Ignores releases; Applets invokes the normal system menu.
+ * @param key Physical key event.
+ * @param output Storage for up to eight terminal bytes.
+ * @return Number of bytes written, from zero through eight.
  */
 size_t ConsoleKeySequence(KeyMod_e key, char output[8]);
 
 /** @brief Read a queued terminal reply, or -1 if none is pending. Nonblocking.
  * ESC [ 6 n queues ESC [ row ; col R for stdin; no keyboard events are consumed.
+ * @return Next queued reply byte, or -1 if none is pending.
  */
 int ConsoleReadPending(void);
 
 /** @brief Read an un-echoed terminal byte; stdin includes arrow sequences and replies.
  * Other stream tokens retain the original ROM fgetc behavior.
+ * @param stream Input stream token.
+ * @return Next input byte, or -1 on end/error.
  */
 int fgetc(FILE* stream);
+/** @brief Alias of fgetc().
+ * @param stream Input stream token.
+ * @return Next input byte, or -1 on end/error.
+ */
 int getc(FILE* stream);
 
 /** @brief Read up to size-1 bytes, retaining the first CR or LF, then NUL terminate.
  * No editing or echo. Returns NULL on failure before any byte or size <= 0.
  * size == 1 writes just NUL. Input control sequences remain bytes.
+ * @param str Writable destination buffer.
+ * @param size Destination capacity including terminator.
+ * @param stream Input stream token.
+ * @return str on success, or NULL before any input or for invalid capacity.
  */
 char* fgets(char* str, int size, FILE* stream);
 

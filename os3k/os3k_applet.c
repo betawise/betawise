@@ -4,7 +4,7 @@
 /* Capture A0 immediately: a C call through the scalar-return declarations
  * intentionally exposes only D0. The ordinary stub call is essential because
  * the A-line handler returns to its caller, not to the following instruction.
- * Function addresses use the compiler's normal PIC/GOT machinery.
+ * Function addresses use the compiler's relative-address machinery.
  */
 const AppletHeader_t* _OS3K_AppletHeaderById(uint16_t id) {
     register uint32_t result __asm__("d0");

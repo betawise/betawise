@@ -9,9 +9,9 @@ and timings below identify the initial implementation.
 outstanding. Journal undo/redo belongs to milestone 5.
 
 Source: [EditorFeatures.c](../../applets/BetaWriter/EditorFeatures.c),
-[Markdown.inc](../../applets/BetaWriter/Markdown.inc),
-[Editing.inc](../../applets/BetaWriter/Editing.inc) and
-[NativeEdits.inc](../../applets/BetaWriter/NativeEdits.inc).
+[Markdown.c](../../applets/BetaWriter/Markdown.c),
+[Editing.c](../../applets/BetaWriter/Editing.c) and
+[NativeEditor.c](../../applets/BetaWriter/NativeEditor.c).
 The streaming lexer and transformations are ported from the retained CoWriter
 reference. BetaWriter supplies its own editor pointer and native event flow;
 there is no CoWriter applet/protocol dependency, AlphaWord A5 lookup, private

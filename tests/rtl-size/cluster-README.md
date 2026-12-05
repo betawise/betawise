@@ -1,3 +1,5 @@
+> Historical Python-pipeline measurements; source preserved at `9739504`.
+
 # Deterministic clustering and RAM-first checked selection
 
 GCC 12.2.0; the same 851 canonical objects and frozen source as the sequential RTL experiment. Extensions #1–#3 remain enabled; #4 is omitted. All 529 metadata records match stage #3. No compiler-version gate, optimization eligibility or applet/font source changed.

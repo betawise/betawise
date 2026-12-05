@@ -1,6 +1,6 @@
 /* The ELF is linked at flash-relative addresses and tagged RAM addresses.
  * objcopy uses the LMAs to lay out the flat OS3K image in this order:
- * header, bounded RAM fixup offsets, initial GOT/data, code/rodata,
+ * header, bounded RAM fixup offsets, initialized data, code/rodata,
  * and footer. The NOBITS section contributes only to the RAM allocation.
  */
 OUTPUT_FORMAT(elf32-m68k)
@@ -20,14 +20,11 @@ SECTIONS
     } > rom
 
     .data.reloc : {
-        . += __os3k_reloc_size * 4;
+        KEEP(*(.os3k.fixups))
         __os3k_fixups_end = ABSOLUTE(.);
     } > rom
 
     .rom.ram : {
-        *(.got.plt)
-        *(.got .got.*)
-        __os3k_got_end = .;
         *(.data .data.*)
         . = ALIGN(2);
     } > ram AT > rom
@@ -61,23 +58,24 @@ SECTIONS
     __os3k_fixups_offset = ABSOLUTE(ADDR(.data.reloc));
     __os3k_image_offset = LOADADDR(.rom.ram);
     __os3k_image_size = SIZEOF(.rom.ram);
-    __os3k_got_size = ABSOLUTE(__os3k_got_end - ORIGIN(ram));
     __os3k_bss_offset = ADDR(.ram) - ORIGIN(ram);
     __os3k_bss_size = SIZEOF(.ram);
     __os3k_rom_size = ADDR(.rom) + SIZEOF(.rom);
     __os3k_ram_size = __os3k_bss_offset + __os3k_bss_size;
 
+    .forbidden.got : { *(.got .got.* .igot .igot.*) } > ram
+
     /DISCARD/ : {
-        *(.comment .note* .eh_frame*)
+        *(.comment .note* .eh_frame* .os3k.relax .os3k.groups .os3k.regions .os3k.edges .os3k.opaque)
     }
 }
 
 ASSERT(SIZEOF(os3k_header) == 0x94, "OS3K applet header must be 148 bytes")
-ASSERT(ADDR(.rom.ram) == ORIGIN(ram), "GOT must begin at A5")
-ASSERT(__os3k_got_size % 4 == 0, "GOT must contain whole longwords")
+ASSERT(ADDR(.rom.ram) == ORIGIN(ram), "initialized data must begin at A5")
+ASSERT(SIZEOF(.forbidden.got) == 0, "GOT objects are unsupported; rebuild with the OS3K ELF toolchain")
 
 /* A direct entry may be called before MSG_INIT and cannot rely on startup. */
 ASSERT(!__os3k_direct_entry || __os3k_image_size == 0,
-       "direct entry must not require GOT or initialized writable data")
+       "direct entry must not require initialized writable data")
 ASSERT(!__os3k_direct_entry || SIZEOF(.ram) == (__os3k_direct_ram_end - __os3k_direct_ram_start),
        "direct entry must not require implicit BSS")

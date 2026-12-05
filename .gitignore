@@ -20,3 +20,5 @@ build/
 
 # Disposable acceptance and experiment artifacts
 /tests/.evidence/
+
+/toolchain/build

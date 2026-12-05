@@ -79,20 +79,10 @@ and applet ideas are possibilities, not commitments.
 
 ### Runtime and toolchain roadmap
 
-- Qualify the shared compiler-rt runtime with another GCC version and
-  representative external C code; check helper calls, 68000 instructions,
-  relocations, and arithmetic edge cases
-  ([runtime](os3k/compiler-rt/README.md)).
-- Add an optional OS3K-compatible `libm` as applets need functions beyond compiler builtins.
-- Measure removable GOT slots, flash size, and execution cost in representative
-  applets; distinguish call-only slots from address-taken symbols.
-- Prototype near PC-relative calls and far veneers with GOT fallback using stock
-  tools; measure actual RAM savings before adopting linker relaxation.
-- Evaluate direct A5-relative RAM and PC-relative flash references using the
-  historical compiler/binutils work as a reference (`63f2bd3`…`80cf07a`,
-  `9df5d0e`).
-- Evaluate a custom GCC build for ROM-compatible pointer returns and removal of
-  redundant read-only A5 saves; qualify compiler-generated helper ABI too.
+- Extend the [default ELF toolchain](toolchain/README.md) qualification to
+  macOS and native Windows hosts and representative external C projects.
+- Add an optional OS3K-compatible libm when an applet needs functions beyond
+  bundled math and compiler arithmetic helpers.
 - Explore a versioned shared service for duplicated terminal/Betawise code if
   measurements justify it; define A5 call gates, callbacks, and per-applet
   state.

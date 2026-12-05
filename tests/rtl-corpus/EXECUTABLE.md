@@ -1,3 +1,5 @@
+> Historical Python-pipeline measurements; source preserved at `9739504`.
+
 # Executable RTL differential tests (stage 2)
 
 Run from the betawise repository root:

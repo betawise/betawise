@@ -1,0 +1,74 @@
+[
+  [
+    "AppletGetResources",
+    "void"
+  ],
+  [
+    "DialogGetItemText",
+    "uint8_t index, uint8_t* text_len"
+  ],
+  [
+    "FontDialogCreate",
+    "FontDialogLayout_e layout"
+  ],
+  [
+    "FindByteInRange",
+    "const uint8_t* first, const uint8_t* last,\n                                       uint8_t value"
+  ],
+  [
+    "FindBufferPattern",
+    "const BufferSearch_t* search"
+  ],
+  [
+    "FileBindState",
+    "uint16_t file_id, void** data, uint32_t* length,\n                                     uint32_t* capacity, uint32_t* position"
+  ],
+  [
+    "FileAccessName",
+    "uint16_t file_id, char* name, uint8_t rename"
+  ],
+  [
+    "ClipboardGetData",
+    "void"
+  ],
+  [
+    "memchr",
+    "const void* ptr, int value, size_t num"
+  ],
+  [
+    "memcpy",
+    "void* dst, const void* src, size_t num"
+  ],
+  [
+    "memmove",
+    "void* dst, const void* src, size_t num"
+  ],
+  [
+    "memset",
+    "void* ptr, int value, size_t num"
+  ],
+  [
+    "strcat",
+    "char* dst, const char* src"
+  ],
+  [
+    "strchr",
+    "const char* str, int c"
+  ],
+  [
+    "strcpy",
+    "char* dst, const char* src"
+  ],
+  [
+    "strncat",
+    "char* dst, const char* src, size_t num"
+  ],
+  [
+    "strncpy",
+    "char* dst, const char* src, size_t num"
+  ],
+  [
+    "strstr",
+    "const char* str, const char* pattern"
+  ]
+]

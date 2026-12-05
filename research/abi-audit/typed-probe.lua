@@ -13,11 +13,11 @@ if frame==180 then
  cpu.state.SR.value=0x2700;cpu.state.SP.value=0x3d000;cpu.state.PC.value=0x36000
 elseif frame==190 then
  assert(cpu.state.PC.value==0x38000 or cpu.state.PC.value==0x38002,'typed probe did not return')
- assert(m:read_u32(0x39000)==0x38105,'raw memchr did not reproduce wrong A0')
+ assert(m:read_u32(0x39000)==0x38101,'ELF memchr did not consume D0')
  assert(m:read_u32(0x39004)==0x38101,'D0 bridge failed')
  assert(m:read_u32(0x39008)==12 and m:read_u32(0x3900c)==0,'hidden A1 result failed')
  assert(m:read_u32(0x39010)==0x70617373)
- print('PASS compiled C: raw memchr returns WRONG end pointer; bridge correct; six-byte aggregate via A1 correct')
+ print('PASS compiled C: ELF raw memchr consumes D0; legacy bridge also works; six-byte aggregate via A1 correct')
  -- Repeat aggregate directly to inspect return A0, with a sentinel around result.
  m:write_u32(0x3d000,0x38000);m:write_u32(0x3d004,0x38300);m:write_u32(0x3d008,0x38200);m:write_u32(0x3d00c,10);m:write_u32(0x3d010,0x38400)
  for o=0,9 do m:write_u8(0x38500+o,0xa5)end

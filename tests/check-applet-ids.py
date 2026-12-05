@@ -25,6 +25,8 @@ observed = {}
 impersonated = 0
 for name in sorted(names):
     path = ROOT / name
+    if not path.is_file():
+        continue
     if any(part in {'upstream', 'snapshot', 'evidence', 'build'} or part.endswith('-evidence') for part in path.relative_to(ROOT).parts):
         continue
     if recorded_snapshot(path, ROOT):

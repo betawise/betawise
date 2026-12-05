@@ -5,6 +5,15 @@
     asm(#name ": .word 0xA000 + 4*" #index); \
     asm(".text");
 
+/* A trailing explicit result pointer bridges ELF hidden A0 to ROM A1.
+ * The original two-byte A-line entry and its return behavior stay intact. */
+#define DEFINE_RESULT_HELPER(name, output_offset) \
+    asm(".section .text._OS3K_" #name ",\"ax\""); \
+    asm(".balign 2"); \
+    asm(".global _OS3K_Call" #name); \
+    asm("_OS3K_Call" #name ": movea.l " #output_offset "(%sp),%a1"); \
+    asm(".text");
+
 // Neo-only table marker; ROM-specific availability is cataloged under research.
 #define DEFINE_SYSCALL_NEO(index, name) DEFINE_SYSCALL(index, name)
 
@@ -37,8 +46,8 @@ DEFINE_SYSCALL_NEO(19, RasterOp); // Neo only.
 // EMPTY_SYSCALL(26);
 DEFINE_SYSCALL(27, _OS3K_strlen);
 DEFINE_SYSCALL(28, FindStringChar);
-DEFINE_SYSCALL(29, _OS3K_FindByteInRange);
-DEFINE_SYSCALL(30, _OS3K_FindBufferPattern);
+DEFINE_SYSCALL(29, FindByteInRange);
+DEFINE_SYSCALL(30, FindBufferPattern);
 DEFINE_SYSCALL(31, _OS3K_FormatInt32);
 DEFINE_SYSCALL(32, ProgressBar);
 DEFINE_SYSCALL(33, TextBox);
@@ -77,7 +86,7 @@ DEFINE_SYSCALL(65, DialogRun);
 DEFINE_SYSCALL(66, DialogGetChoice);
 DEFINE_SYSCALL(67, DialogGetChoiceId);
 DEFINE_SYSCALL(68, DialogGetItemId);
-DEFINE_SYSCALL(69, _OS3K_DialogGetItemText);
+DEFINE_SYSCALL(69, DialogGetItemText);
 DEFINE_SYSCALL(70, GetSendSpeed);
 DEFINE_SYSCALL(71, SetSendSpeed);
 DEFINE_SYSCALL(72, RefreshBatteryMeasurements);
@@ -121,7 +130,7 @@ DEFINE_SYSCALL(109, FileQuerySize);
 DEFINE_SYSCALL(110, FileSetCurrentLength);
 DEFINE_SYSCALL(111, FileGetCapacity);
 DEFINE_SYSCALL(112, FileSetFolder);
-DEFINE_SYSCALL(113, _OS3K_FileBindState);
+DEFINE_SYSCALL(113, FileBindState);
 DEFINE_SYSCALL(114, FileOpen);
 DEFINE_SYSCALL(115, FileClose);
 DEFINE_SYSCALL(116, FileUpdateFlags);
@@ -132,7 +141,7 @@ DEFINE_SYSCALL(120, FilePromptPassword);
 DEFINE_SYSCALL(121, FilePromptChangePassword);
 DEFINE_SYSCALL(122, FileCreate);
 DEFINE_SYSCALL(123, FileDelete);
-DEFINE_SYSCALL(124, _OS3K_FileAccessName);
+DEFINE_SYSCALL(124, FileAccessName);
 DEFINE_SYSCALL(125, FileAccessTag);
 DEFINE_SYSCALL(126, FileFindByTag);
 DEFINE_SYSCALL(127, FileResolveId);
@@ -144,7 +153,7 @@ DEFINE_SYSCALL(132, ClipboardGet);
 DEFINE_SYSCALL(133, ClipboardClear);
 DEFINE_SYSCALL(134, ClipboardGetFormat);
 DEFINE_SYSCALL(135, ClipboardGetLength);
-DEFINE_SYSCALL(136, _OS3K_ClipboardGetData);
+DEFINE_SYSCALL(136, ClipboardGetData);
 DEFINE_SYSCALL(137, ClipboardGetCapacity);
 DEFINE_SYSCALL(138, ClipboardResize);
 DEFINE_SYSCALL(139, AppletSelectContext);
@@ -166,7 +175,7 @@ DEFINE_SYSCALL(154, AppletClearDisableMask);
 DEFINE_SYSCALL(155, AppletAddContextLock);
 DEFINE_SYSCALL(156, AppletRemoveContextLock);
 DEFINE_SYSCALL(157, DialogSelectPrinter);
-DEFINE_SYSCALL(158, _OS3K_AppletGetResources);
+DEFINE_SYSCALL(158, AppletGetResources);
 DEFINE_SYSCALL(159, AppletReadResource);
 DEFINE_SYSCALL(160, AppletWriteResource);
 DEFINE_SYSCALL(161, AppletFindResource);
@@ -222,26 +231,26 @@ DEFINE_SYSCALL(210, _OS3K_fgetc);
 DEFINE_SYSCALL(211, fprintf);
 DEFINE_SYSCALL(212, _OS3K_fputc);
 DEFINE_SYSCALL(213, fscanf);
-DEFINE_SYSCALL(214, _OS3K_memchr);
+DEFINE_SYSCALL(214, memchr);
 DEFINE_SYSCALL(215, memcmp);
-DEFINE_SYSCALL(216, _OS3K_memcpy);
-DEFINE_SYSCALL(217, _OS3K_memmove);
-DEFINE_SYSCALL(218, _OS3K_memset);
+DEFINE_SYSCALL(216, memcpy);
+DEFINE_SYSCALL(217, memmove);
+DEFINE_SYSCALL(218, memset);
 DEFINE_SYSCALL(219, printf);
 DEFINE_SYSCALL(220, rand);
 DEFINE_SYSCALL(221, scanf);
 DEFINE_SYSCALL(222, sprintf);
 DEFINE_SYSCALL(223, srand);
-DEFINE_SYSCALL(224, _OS3K_strcat);
-DEFINE_SYSCALL(225, _OS3K_strchr);
+DEFINE_SYSCALL(224, strcat);
+DEFINE_SYSCALL(225, strchr);
 DEFINE_SYSCALL(226, strcmp);
-DEFINE_SYSCALL(227, _OS3K_strcpy);
+DEFINE_SYSCALL(227, strcpy);
 DEFINE_SYSCALL(228, strlen);
-DEFINE_SYSCALL(229, _OS3K_strncat);
+DEFINE_SYSCALL(229, strncat);
 DEFINE_SYSCALL(230, strncmp);
-DEFINE_SYSCALL(231, _OS3K_strncpy);
+DEFINE_SYSCALL(231, strncpy);
 DEFINE_SYSCALL(232, strrchr);
-DEFINE_SYSCALL(233, _OS3K_strstr);
+DEFINE_SYSCALL(233, strstr);
 DEFINE_SYSCALL(234, tolower);
 DEFINE_SYSCALL(235, toupper);
 DEFINE_SYSCALL(236, ungetc);
@@ -274,7 +283,7 @@ DEFINE_SYSCALL_NEO(259, FontDialogClearItemAttributes);
 DEFINE_SYSCALL_NEO(260, FontDialogSetRowAttributes);
 DEFINE_SYSCALL_NEO(261, FontDialogDrawRegion);
 DEFINE_SYSCALL_NEO(262, FontDialogDestroy);
-DEFINE_SYSCALL_NEO(263, _OS3K_FontDialogCreate);
+DEFINE_SYSCALL_NEO(263, FontDialogCreate);
 DEFINE_SYSCALL_NEO(264, FontDialogSetContent);
 DEFINE_SYSCALL_NEO(265, FontDialogActivate);
 DEFINE_SYSCALL_NEO(266, FontDialogGetInput);
@@ -282,11 +291,17 @@ DEFINE_SYSCALL_NEO(267, FontDialogWrapText);
 DEFINE_SYSCALL_NEO(268, FontDialogUpdateAnimations);
 DEFINE_SYSCALL_NEO(269, FontDialogTextWidth);
 DEFINE_SYSCALL_NEO(270, WirelessCopySelectedNetworkId);
+DEFINE_RESULT_HELPER(MarkupParse, 24);
 DEFINE_SYSCALL_NEO(271, _OS3K_MarkupParse);
+DEFINE_RESULT_HELPER(MarkupGetAttribute, 24);
 DEFINE_SYSCALL_NEO(272, _OS3K_MarkupGetAttribute);
+DEFINE_RESULT_HELPER(MarkupGetText, 20);
 DEFINE_SYSCALL_NEO(273, _OS3K_MarkupGetText);
+DEFINE_RESULT_HELPER(MarkupFindElements, 24);
 DEFINE_SYSCALL_NEO(274, _OS3K_MarkupFindElements);
+DEFINE_RESULT_HELPER(MarkupGetChildAttribute, 28);
 DEFINE_SYSCALL_NEO(275, _OS3K_MarkupGetChildAttribute);
+DEFINE_RESULT_HELPER(MarkupGetChildText, 24);
 DEFINE_SYSCALL_NEO(276, _OS3K_MarkupGetChildText);
 DEFINE_SYSCALL_NEO(277, FontDialogSetBitmap);
 // EMPTY_SYSCALL(278);

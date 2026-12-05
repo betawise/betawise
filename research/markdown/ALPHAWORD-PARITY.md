@@ -122,12 +122,12 @@ Selected checked instruction/data anchors and input identities are in
 
 | ID | Required behavior | Ownership and replacement work | Evidence |
 |---|---|---|---|
-| X01 | USB enumeration as keyboard, HID reports, ordinary attached-keyboard operation | ROM USB descriptors/control engine, physical-key queue and HID conversion. No new USB driver required. Applet callbacks control whether native keys pass through. | [Native USB research](../../../betasync/research/usb/native-usb.md), ROM 41CA36/44083A/424294. |
+| X01 | USB enumeration as keyboard, HID reports, ordinary attached-keyboard operation | ROM USB descriptors/control engine, physical-key queue and HID conversion. No new USB driver required. Applet callbacks control whether native keys pass through. | Native USB research (`betasync/research/usb/native-usb.md`, sibling workspace), ROM 41CA36/44083A/424294. |
 | X02 | Send current document as keyboard text, progress, polling, Escape, completion/detach and suspend/resume | ROM TextEditorTransfer state machine plus AW setup/message routing and UI. Handle 300xx busy/suspended variants and output capacities. | Manual 9; A2E4/A2E8, AW 1FC/258, native USB message/reply tables. |
 | X03 | Switch source files while connected: Cmd-File on PC, Cmd-Option-File on Mac | AW connected-key controller. Ordinary offline File handling does not supply it. Respect host identity and preserve key passthrough/release state. | Manual 9; AW 5CCE and transport state. |
 | X04 | Sending speed, correct tabs/returns/special bytes, PC/Mac distinctions | ROM speed/conversion plus application export policy. Test exact host output, not merely decoded LCD text. | Manual 9, 179–180; native Send API research. |
-| X05 | Manager standard Get/Print/Save and send/restore numbered files | Host plus ROM System/updater protocol directly accesses file tables. Preserve A000 ownership, tags, flags and valid native encoding; no need to reproduce the desktop program or ROM updater. | Manual 51–59, 63–70; [USB protocol research](../../../betasync/research/usb/protocol-history.md). |
-| X06 | Legacy Get Utility compatibility over USB | AW parser/exporter in 400xx, distinct from ROM System/updater file I/O. Bounded text upload/download and remote workspace control; optional for the replacement's initial scope. The ROM can select A000 automatically. | AW 8844/904C; [Get Utility follow-up](../../../betasync/research/usb/alphaword-direct.md). |
+| X05 | Manager standard Get/Print/Save and send/restore numbered files | Host plus ROM System/updater protocol directly accesses file tables. Preserve A000 ownership, tags, flags and valid native encoding; no need to reproduce the desktop program or ROM updater. | Manual 51–59, 63–70; USB protocol research (`betasync/research/usb/protocol-history.md`, sibling workspace). |
+| X06 | Legacy Get Utility compatibility over USB | AW parser/exporter in 400xx, distinct from ROM System/updater file I/O. Bounded text upload/download and remote workspace control; optional for the replacement's initial scope. The ROM can select A000 automatically. | AW 8844/904C; Get Utility follow-up (`betasync/research/usb/alphaword-direct.md`, sibling workspace). |
 | X07 | Legacy PS/2 application transport and IrDA application transport | ROM transport pumps plus AW family-specific handlers. Preserve when claiming the same supported hardware/host scope; independently qualify protocol operations actually used. | AW entry dispatch to 8210/8A66; native message audit. |
 | X08 | Ctrl-Send launches Beamer send; Ctrl-B launches receive | AW finds provider A006 and sends selector 1/3 with scalar zero; ROM/provider do the transport. Save and reconcile editor state on return. | Manual 60; AW 578E/5A26; linked shortcut research. |
 | X09 | Beamer clipboard overwrite warning, append/overwrite choice, cancellation and received linked-file normalization | Beamer UI/transport plus AW reopening/import. Receiving can mutate documents outside ordinary editor typing. | Manual 60; Beamer guide; AW receive success path through 4020 and editor reinit. |
@@ -182,7 +182,7 @@ presence does not supply AlphaWord's entire document/session controller.
 
 There are also two different host paths: System/updater operations already
 use ROM file services, while the AlphaWord 400xx interface has its own parser
-and exporter. The subsequent [Get Utility investigation](../../../betasync/research/usb/alphaword-direct.md)
+and exporter. The subsequent Get Utility investigation (`betasync/research/usb/alphaword-direct.md`, sibling workspace)
 identifies the latter as a bounded legacy text-transfer/workspace protocol.
 A000 gives the replacement the relevant namespace and automatic legacy command
 routing; its ProcessMessage still needs that handler if Get Utility compatibility
@@ -261,8 +261,8 @@ but omitting them should be described as a scope choice rather than full parity.
 ## Supporting research
 
 - [Native editor, scanner, transfer, statistics and forms](../syscalls/text/README.md)
-- [USB HID, direct callbacks and original applet handlers](../../../betasync/research/usb/native-usb.md)
-- [Manager/System file protocol and attribute layout](../../../betasync/research/usb/protocol-history.md)
+- USB HID, direct callbacks and original applet handlers (`betasync/research/usb/native-usb.md`, sibling workspace)
+- Manager/System file protocol and attribute layout (`betasync/research/usb/protocol-history.md`, sibling workspace)
 - [Native message, settings and transport dispatch audit](../syscalls/applet/dispatch-audit.md)
 - [Dictionary and thesaurus provider contracts](../dictionaries/README.md)
 - [Linked-file and service shortcut ownership](LINKED-FILES-AND-SHORTCUTS.md)

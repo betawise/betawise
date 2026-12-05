@@ -1,2 +1,0 @@
-# Unified-diff fixtures require blank context-line markers.
-*.patch -whitespace

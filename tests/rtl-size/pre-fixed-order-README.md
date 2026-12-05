@@ -1,3 +1,5 @@
+> Historical Python-pipeline measurements; source preserved at `9739504`.
+
 # Controlled GCC 12 RTL on/off size comparison
 
 Follow-up: [checked island link investigation and selective repair](island-repair/README.md)
@@ -21,7 +23,7 @@ RTL enables actual instruction-size improvements, but the current full layout/ca
 
 ## Final image sizes
 
-Deltas are **RTL-on minus RTL-off**; negative numbers are savings. ROM is `__os3k_rom_size`, RAM is `__os3k_ram_size` including unchanged heap reservations, and GOT is `__os3k_got_size`. Full machine-readable rows are in [sizes.csv](sizes.csv) and [results.json](results.json).
+Deltas are **RTL-on minus RTL-off**; negative numbers are savings. ROM is `__os3k_rom_size`, RAM is `__os3k_ram_size` including unchanged heap reservations, and GOT is `__os3k_got_size`. Full machine-readable rows are in [sizes.csv](https://github.com/betawise/betawise/blob/9739504/tests/rtl-size/sizes.csv) and [results.json](https://github.com/betawise/betawise/blob/9739504/tests/rtl-size/results.json).
 
 | Image | ROM off | ROM on | ΔROM | RAM off | RAM on | ΔRAM | GOT off | GOT on | ΔGOT |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

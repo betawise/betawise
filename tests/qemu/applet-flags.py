@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 ROOT=Path(__file__).resolve().parents[2]
-cross=os.environ.get('CROSS_COMPILE','m68k-linux-gnu-')
+cross=os.environ.get('CROSS_COMPILE',str(ROOT/'toolchain/build/install/bin/m68k-elf-'))
 source=r'''
 #include "os3k_applet_internal.h"
 #include <stddef.h>
@@ -99,11 +99,13 @@ _start:
 '''
 with tempfile.TemporaryDirectory(prefix='applet-flags-') as temp:
     out=Path(temp);(out/'test.c').write_text(source);(out/'mocks.S').write_text(mocks)
-    subprocess.run(['make','-s','-C',str(ROOT/'os3k')],check=True)
-    subprocess.run([cross+'gcc','-m68000','-msoft-float','-msep-data','-fshort-enums',
+    subprocess.run([cross+'gcc','-mno-os3k-relax','-Os','-I'+str(ROOT/'os3k'),
+        '-c',str(ROOT/'os3k/os3k_applet.c'),'-o',str(out/'applet.o')],check=True)
+    subprocess.run([cross+'as','-m68000',str(out/'mocks.S'),'-o',str(out/'mocks.o')],check=True)
+    subprocess.run([cross+'gcc','-m68000', '-mno-os3k-relax','-msoft-float','-msep-data','-fshort-enums',
         '-fomit-frame-pointer','-fno-store-merging','-Os','-ffreestanding','-fno-builtin',
         '-I'+str(ROOT/'os3k'),'-nostdlib','-static','-Wl,--build-id=none',
-        str(out/'mocks.S'),str(out/'test.c'),str(ROOT/'os3k/build/os3k_applet.o'),
+        str(out/'mocks.o'),str(out/'test.c'),str(out/'applet.o'),
         '-o',str(out/'test')],check=True)
     subprocess.run([os.environ.get('QEMU_M68K','qemu-m68k'),'-cpu','m68000',str(out/'test')],check=True)
 print('PASS metadata adapters: ID/index lookup, full names, flags, failure poison, narrow status, range guards')

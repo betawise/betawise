@@ -2,40 +2,21 @@
 .DELETE_ON_ERROR:
 
 TOP := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
-CROSS_COMPILE ?= m68k-linux-gnu-
+include $(TOP)/toolchain/config.mk
 CC = $(CROSS_COMPILE)gcc
 AS = $(CROSS_COMPILE)as
 LD = $(CROSS_COMPILE)ld
 AR = $(CROSS_COMPILE)ar
 OBJCOPY = $(CROSS_COMPILE)objcopy
 ASFLAGS = --pcrel -m68000
-CFLAGS = -m68000 -msoft-float -mno-strict-align -msep-data -fomit-frame-pointer -fshort-enums
-# Match the Linux m68k target's alignment policy on ELF toolchains too.
-# Callers must still align typed word/longword pointers to even addresses.
-# Prevent GCC from merging byte stores into an unaligned word store.
-CFLAGS += -fno-store-merging
-# Linux headers must not replace firmware string calls with glibc *_chk helpers.
-CFLAGS += -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0
-CFLAGS += -Os -I"$(TOP)/os3k/build" -I"$(TOP)/os3k" -ffunction-sections -fdata-sections
+# CPU, ABI, addressing and alignment defaults belong to the toolchain.
+CFLAGS = -Os -I"$(TOP)/os3k/build" -I"$(TOP)/os3k" -ffunction-sections -fdata-sections
 OS3K_LIB = $(TOP)/os3k/build/libos3k.a
-OS3K_LDS = $(if $(filter grouped,$(RODATA_LAYOUT)),$(OS3K_MODE_DIR)/os3k-grouped.lds,$(TOP)/os3k/os3k.lds)
-LDFLAGS = -static -T "$(OS3K_LDS)" $(OS3K_LIB)
-LDFLAGS += --gc-sections --emit-relocs
+OS3K_LDS = $(TOP)/os3k/os3k.lds
+OS3K_RUNTIME_LIBS = $(shell $(CC) -print-libgcc-file-name)
+LDFLAGS = --os3k --gc-sections --emit-relocs -static -T "$(OS3K_LDS)"
 ARFLAGS = rcs
 
-export OS3K_LAYOUT_SOLVER OS3K_LAYOUT_MARGIN OS3K_ORDER_SEED
-
-# Fixups are automatic; OS3K_FIXUPS=0 keeps ordinary compiler/linker output.
-include $(TOP)/tools/compiler-mode.mk
-
-# Only the placement block is generated; all shared layout lives in os3k.lds.
-$(OS3K_MODE_DIR)/os3k-grouped.lds: $(TOP)/os3k/os3k.lds $(TOP)/tools/linker_layout.py
-	python3 $(TOP)/tools/linker_layout.py grouped --output "$@"
-
-ifeq ($(OS3K_FIXUPS),1)
-CC = python3 $(TOP)/tools/relative_calls.py cc
-LD = python3 $(TOP)/tools/relative_calls.py ld
-endif
 OS3K_HEADERS ?= $(addprefix $(TOP)/os3k/,os3k.h os3k_applet.h os3k_dialog.h \
                 os3k_display.h os3k_file.h os3k_irda.h os3k_keyboard.h os3k_localization.h os3k_markup.h os3k_power.h os3k_serial.h os3k_speech.h os3k_wireless.h os3k_stdlib.h os3k_text.h os3k_time.h setjmp.h build/version.h)
 
@@ -58,20 +39,10 @@ ifneq ($(strip $(OBJ)),)
 $(OBJ): $(TOP)/Makefile.common $(OS3K_COMPILER_STAMP)
 endif
 
-%.OS3KApp : $(OBJ) $(OS3K_LINK_STAMP) $(OS3K_LDS) $(filter-out input,$(OBJECT_ORDER)) $(TOP)/os3k/fixups.py $(OS3K_LIB) $(OS3K_ORDER_SEED)
+%.OS3KApp : $(OBJ) $(OS3K_LINK_STAMP) $(OS3K_LDS) $(OS3K_LIB)
 	@mkdir -p $(@D)
-ifeq ($(OS3K_FIXUPS):$(OS3K_PACKAGE_SOLVER),1:1)
-	python3 $(TOP)/tools/relative_calls.py package $(OBJ) $(LDFLAGS) --defsym __os3k_reloc_size=0 -o $(basename $@).elf
-else
-	$(LD) $(OBJ) $(LDFLAGS) --defsym __os3k_reloc_size=0 -o $(basename $@).elf
-	set -e; reloc_count=$$(python3 "$(TOP)/os3k/fixups.py" $(basename $@).elf $(basename $@).reloc); \
-	$(LD) $(OBJ) $(LDFLAGS) --defsym __os3k_reloc_size=$$reloc_count -o $(basename $@).elf; \
-	final_count=$$(python3 "$(TOP)/os3k/fixups.py" $(basename $@).elf $(basename $@).reloc); \
-	test "$$final_count" = "$$reloc_count"
-	if test -s $(basename $@).reloc; then $(OBJCOPY) --set-section-flags .data.reloc=alloc,load,readonly,data,contents --update-section .data.reloc=$(basename $@).reloc $(basename $@).elf; fi
+	$(LD) $(OBJ) $(LDFLAGS) --start-group $(APPLET_LIBS) $(OS3K_LIB) $(OS3K_RUNTIME_LIBS) --end-group -o $(basename $@).elf
 	$(OBJCOPY) -O binary $(basename $@).elf $@
-	$(RM) $(basename $@).reloc
-endif
 
 CLEAN_SUBDIRS ?= $(SUBDIRS)
 CLEAN_TARGETS = $(addprefix clean-,$(CLEAN_SUBDIRS))

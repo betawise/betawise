@@ -10,7 +10,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 # Limit this audit to the syscall API, rather than unrelated experimental drivers.
 headers = [p for p in (REPO / 'os3k').glob('os3k*.h')
-           if 'internal' not in p.name and p.name != 'os3k_flash.h']
+           if 'internal' not in p.name and p.name not in ('os3k_flash.h', 'os3k_font_picker.h')]
 with tempfile.TemporaryDirectory(prefix='os3k-docs-') as tmp:
     output = Path(tmp)
     config = output / 'Doxyfile'
@@ -32,7 +32,8 @@ with tempfile.TemporaryDirectory(prefix='os3k-docs-') as tmp:
                          (REPO / 'os3k/syscall.c').read_text(), re.M)
     failures = []
     for raw in symbols:
-        public = raw if raw in members else raw.removeprefix('_OS3K_')
+        public = ('_OS3K_errno_location' if raw == '_OS3K_errno' else
+                  raw if raw in members else raw.removeprefix('_OS3K_'))
         if public not in members:
             failures.append(f'{raw}: no public declaration')
             continue

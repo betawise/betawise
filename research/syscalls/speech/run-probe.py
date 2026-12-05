@@ -12,10 +12,10 @@ roms=out/'roms/asneo';roms.mkdir(parents=True,exist_ok=True)
 for name in ['os3kneorom.os3kos','smallos3kneorom.os3kos']:
  p=roms/name
  if not p.exists():p.symlink_to(workspace/'Ghidra/Alphasmart Neo/SmartApplets'/name)
-flags=['-m68000','-msoft-float','-msep-data','-fomit-frame-pointer','-fshort-enums','-fno-store-merging','-Os','-fno-builtin','-ffunction-sections','-fdata-sections','-Wall','-Wextra','-Werror',f'-I{repo/"os3k"}']
+flags=['-mno-os3k-relax','-m68000','-msoft-float','-msep-data','-fomit-frame-pointer','-fshort-enums','-fno-store-merging','-Os','-fno-builtin','-ffunction-sections','-fdata-sections','-Wall','-Wextra','-Werror',f'-I{repo/"os3k"}']
 def run(args):subprocess.run(list(map(str,args)),check=True)
-run(['m68k-linux-gnu-gcc',*flags,'-c',here/'typed-probe.c','-o',out/'typed.o'])
-run(['m68k-linux-gnu-gcc',*flags,'-c',repo/'os3k/syscall.c','-o',out/'stubs.o'])
+run([str(repo/'toolchain/build/install/bin/m68k-elf-gcc'),*flags,'-c',here/'typed-probe.c','-o',out/'typed.o'])
+run([str(repo/'toolchain/build/install/bin/m68k-elf-gcc'),*flags,'-c',repo/'os3k/syscall.c','-o',out/'stubs.o'])
 (out/'link.ld').write_text('SECTIONS { . = 0x70400; .text : { *(.text*) *(.rodata*) } . = ALIGN(4); .got : { _GLOBAL_OFFSET_TABLE_ = .; *(.got*) } .data : { *(.data*) } .bss : { *(.bss*) } }')
 run(['m68k-linux-gnu-ld','--gc-sections','-e','typed_probe','-T',out/'link.ld',out/'typed.o',out/'stubs.o','-o',out/'typed.elf'])
 run(['m68k-linux-gnu-objcopy','-O','binary',out/'typed.elf',out/'typed.bin'])

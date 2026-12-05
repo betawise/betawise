@@ -1,0 +1,207 @@
+{
+  "checkpoint": "ec0bc31",
+  "description": "Recorded opt-in ELF/libgcc cohort before ABI promotion; compact Logo and bundled MicroPython math. SDK errno work was not yet reflected in this recorded image cohort.",
+  "source_sha256": "1ed81c6a3421413fc8ae15739f2846de25ea04bb22d5defa7f6b90cdf30b51cf",
+  "compiler_sha256": "414cb1ef9d947cfff1cca8be3b813907dcf5b063b1ef50922131f4819e0d03e8",
+  "runtime_sha256": {
+    "libgcc.a": "d1c11be9c10ba87efafba98a7f34612a93af9851b9376bef4c95ee42adc4b56f"
+  },
+  "images": [
+    {
+      "image": "applets/BibleWise/build/KJV/BibleWise.elf",
+      "image_sha256": "cfb5369bd962917955690f5bc9aa739e46d883380e15ea371a65e63cdb35855d",
+      "rom": 1306736,
+      "ram": 360,
+      "got": 0
+    },
+    {
+      "image": "applets/DebugTool/build/DebugTool.elf",
+      "image_sha256": "8bca11ea69f8bec5ebab2f90494f4b9b0ece9ede1a748d7ea8d6b01bbb220bbc",
+      "rom": 7168,
+      "ram": 484,
+      "got": 16
+    },
+    {
+      "image": "applets/FileManager/build/FileManager.elf",
+      "image_sha256": "ffacf559326ec6ab920e6d8dce2894b58a5d302140fade5aa68d1a46c956321c",
+      "rom": 4704,
+      "ram": 632,
+      "got": 0
+    },
+    {
+      "image": "applets/HelloWorld/build/HelloWorld.elf",
+      "image_sha256": "7174fb3c11ff072050c40c7b3c1f7dab55cb218362395055ea33867438d86c9b",
+      "rom": 1406,
+      "ram": 72,
+      "got": 0
+    },
+    {
+      "image": "applets/MicroPython/build/basic/MicroPython.elf",
+      "image_sha256": "6bc3401dac87e5060eb071db33f53e97e597d222a7aea5483db788d90b93afd1",
+      "rom": 159680,
+      "ram": 26052,
+      "got": 0
+    },
+    {
+      "image": "applets/MicroPython/build/core/MicroPython.elf",
+      "image_sha256": "ad9865761e402336f5cce873406e7a5f3f9cb3ae6aa153f337ff1359d413083d",
+      "rom": 157084,
+      "ram": 25984,
+      "got": 0
+    },
+    {
+      "image": "applets/MicroPython/build/extra/MicroPython.elf",
+      "image_sha256": "be91a5bd3d5818708539ab4145e7810c87458467f25610510332c0bf740e62ae",
+      "rom": 213164,
+      "ram": 79672,
+      "got": 0
+    },
+    {
+      "image": "applets/MicroPython/build/minimal/MicroPython.elf",
+      "image_sha256": "4031fb53d462adacca79c4805429f5a1bef8f3ac8cfeadf515f0610521c732c2",
+      "rom": 113188,
+      "ram": 22864,
+      "got": 0
+    },
+    {
+      "image": "applets/UCBLogo/build/UCBLogo.elf",
+      "image_sha256": "7378c64eaf1c767d70193de31fc13b59030715e8010d8225201caa6d5f38c536",
+      "rom": 69494,
+      "ram": 79040,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Large/BetaWiseBook-Large.elf",
+      "image_sha256": "6a0f97d3652e6335b39f295f467dc0a72c8d3a8697e7a1fd2de7dcc555a95eb1",
+      "rom": 38734,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Medium/BetaWiseBook-Medium.elf",
+      "image_sha256": "48e7b72d85b0982064176ed17e4a3ef08ee6f366c3c1b8bb0cd21ee3170a3088",
+      "rom": 21786,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Small/BetaWiseBook-Small.elf",
+      "image_sha256": "bf1aea23f834465c02a676ef1c0d0703de1eda0c2cfcdd3014ccbef40cf74949",
+      "rom": 19876,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseBook-Tiny/BetaWiseBook-Tiny.elf",
+      "image_sha256": "97d3847501c99f6479489d26cfb524cf0ff29b73555a85de1d929ad42786a26d",
+      "rom": 17784,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Large/BetaWiseMono-Large.elf",
+      "image_sha256": "e5b1c631a7f0a9ff57cf8c40adf49af311b7225f55d45786aeecd360ab449208",
+      "rom": 43690,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Medium/BetaWiseMono-Medium.elf",
+      "image_sha256": "dc5c6b0ae1822809f869841b7662a600106a4eaab13b3032d69f715b0f47840a",
+      "rom": 24780,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Small/BetaWiseMono-Small.elf",
+      "image_sha256": "511c826b68091ba01cd0e0f9df6938c06acbf0e975ddf97e91999c2e331fc094",
+      "rom": 17744,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseMono-Tiny/BetaWiseMono-Tiny.elf",
+      "image_sha256": "ba9759bcbdef4f8d953f42975090ad4bb35361f367cfedf82ed965b2e81aff04",
+      "rom": 16032,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Large/BetaWiseSans-Large.elf",
+      "image_sha256": "6f99b31a21accdae2b5180992d07ea516cc19243f527f8b3f197f666c333ed88",
+      "rom": 38432,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Medium/BetaWiseSans-Medium.elf",
+      "image_sha256": "f0c4c759d1bd1f34e2b3d54864721020f260a966195c999d4751eb6e93632e48",
+      "rom": 22584,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Small/BetaWiseSans-Small.elf",
+      "image_sha256": "e96a7070aacaca91048361e407c1816e232e443bfb1eb4064ec57546327abf1d",
+      "rom": 19292,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSans-Tiny/BetaWiseSans-Tiny.elf",
+      "image_sha256": "9ac2cfa2d2594a4c5a833421bb18096a699d7f7ed73cb1e956a5bc53a6aa8262",
+      "rom": 17130,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Large/BetaWiseSerif-Large.elf",
+      "image_sha256": "0d1f05d696869043cbc5ee42a31e176b8f526080092d0d573d96480a79df9e9e",
+      "rom": 36188,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Medium/BetaWiseSerif-Medium.elf",
+      "image_sha256": "8fbb85abeb17649c457319178fd9a8007c02f95846f413a8c6e6ed0952770ada",
+      "rom": 21296,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Small/BetaWiseSerif-Small.elf",
+      "image_sha256": "a8cae31f525c65a0d902f008b65e297b4532fe3ed571fd82b3b59e0a6f313391",
+      "rom": 18556,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseSerif-Tiny/BetaWiseSerif-Tiny.elf",
+      "image_sha256": "641aa5aee76e55ad9a7cb756c920e090e8c3136419f0857483f70cf3370b2b36",
+      "rom": 16552,
+      "ram": 80,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Medium/BetaWiseTerminal-Medium.elf",
+      "image_sha256": "77588b63799c50efc6fff4e94e7db61f8d82040ea807dfa20c155544991abd82",
+      "rom": 1826,
+      "ram": 16,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Small/BetaWiseTerminal-Small.elf",
+      "image_sha256": "dabaf650fc259e79790feb647d54fdb60790fa5a7ecd79a7b8ca13d8b009a551",
+      "rom": 1568,
+      "ram": 16,
+      "got": 0
+    },
+    {
+      "image": "fonts/build/BetaWiseTerminal-Tiny/BetaWiseTerminal-Tiny.elf",
+      "image_sha256": "984b267df6798865c36f482873965a720788d3bb53b5e3b14b188cc0d6437554",
+      "rom": 1312,
+      "ram": 16,
+      "got": 0
+    }
+  ]
+}

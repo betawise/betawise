@@ -7,7 +7,7 @@ native ABI uses a six-byte aggregate at hidden A1: byte status at 0, padding
 at 1, and a 32-bit offset at 2. Epilogues copy four then two bytes and leave
 A0 = output + 4. Padding and many successful offsets are uninitialized.
 These are not scalar/pointer returns and do not take an extra stack output
-argument. [os3k_abi_bridge.c](../../../os3k/os3k_abi_bridge.c) calls the private native
+argument. [os3k_abi_bridge.c](../../../os3k/os3k_markup.c) calls the private native
 stubs through GCC's compatible hidden-A1 input convention, copies semantic
 fields, zeroes padding/success offset, and returns through GCC's normal C ABI.
 

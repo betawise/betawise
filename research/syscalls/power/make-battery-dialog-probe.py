@@ -5,13 +5,13 @@ import subprocess,sys
 here=Path(__file__).resolve().parent
 repo=here.parents[2]
 out=Path(sys.argv[1]).resolve();out.mkdir(parents=True,exist_ok=True)
-flags=['-m68000','-msoft-float','-msep-data','-fomit-frame-pointer','-fshort-enums','-fno-store-merging','-Os','-fno-builtin','-ffunction-sections','-Wall','-Wextra','-Werror',f'-I{repo/"os3k"}']
+flags=['-mno-os3k-relax','-m68000','-msoft-float','-msep-data','-fomit-frame-pointer','-fshort-enums','-fno-store-merging','-Os','-fno-builtin','-ffunction-sections','-Wall','-Wextra','-Werror',f'-I{repo/"os3k"}']
 def run(a):subprocess.run(list(map(str,a)),check=True)
-run(['m68k-linux-gnu-gcc',*flags,'-c',repo/'os3k/syscall.c','-o',out/'battery-dialog-stubs.o'])
+run([str(repo/'toolchain/build/install/bin/m68k-elf-gcc'),*flags,'-c',repo/'os3k/syscall.c','-o',out/'battery-dialog-stubs.o'])
 for name,code,data,stack in [('as',0x38000,0x39000,0x3d000),('neo',0x70000,0x71000,0x78000)]:
  stem=out/('battery-dialog-'+name)
- run(['m68k-linux-gnu-gcc',*flags,f'-DPROBE_BUFFER={data}','-c',here/'battery-dialog-probe.c','-o',stem.with_suffix('.o')])
- run(['m68k-linux-gnu-gcc',*flags,'-c',repo/'os3k/os3k_abi_bridge.c','-o',out/'dialog-wrapper.o'])
+ run([str(repo/'toolchain/build/install/bin/m68k-elf-gcc'),*flags,f'-DPROBE_BUFFER={data}','-c',here/'battery-dialog-probe.c','-o',stem.with_suffix('.o')])
+ run([str(repo/'toolchain/build/install/bin/m68k-elf-gcc'),*flags,'-c',repo/'os3k/os3k_markup.c','-o',out/'dialog-wrapper.o'])
  run(['m68k-linux-gnu-ld','-e','dialog_probe',f'-Ttext={code:#x}',stem.with_suffix('.o'),out/'battery-dialog-stubs.o',out/'dialog-wrapper.o','-o',stem.with_suffix('.elf')])
  run(['m68k-linux-gnu-objcopy','-O','binary',stem.with_suffix('.elf'),stem.with_suffix('.bin')])
  symbols={l.split()[2]:int(l.split()[0],16)for l in subprocess.check_output(['m68k-linux-gnu-nm',stem.with_suffix('.elf')],text=True).splitlines()if len(l.split())==3}
