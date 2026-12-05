@@ -143,7 +143,9 @@ def practice_menu(s,rom):
         if scale!=1:g=g.resize((g.width*scale,g.height*scale),Image.Resampling.NEAREST)
         im.paste(g,(x,y))
     text(4,1,96,'BrainWise');text(101,1,128,'Game')
-    rect(130,0,130,12);text(146,1,253,'Defense')
+    rect(130,0,130,12);text(146,1,253,'Number Hunt' if s['activity'] else 'Defense')
+    if s['activity']:arrow(135,3,False)
+    if not s['activity']:arrow(251,3,True)
     if s['menu_row']==0:invert(130,0,130,12)
     topic=s['topic'];first=max(0,topic-3)
     suffix=[' (+)',' (-)',' (x)',' (/)',' (1/2)',' (2^3)',' (+-x/)']
@@ -200,6 +202,32 @@ def reference(s,rom=None):
         end=s['beam_x'];target=s['enemies'][s['beam_lane']]
         if target['active']:end=min(end,target['x'])
         d.line((60,s['beam_lane']*h+h//2,end-1,s['beam_lane']*h+h//2),fill=1)
+    if s['mode'] in [2,3]:
+        d.rectangle((76,14,256,50),fill=0,outline=1)
+        for y,t in [(18,'PAUSED' if s['mode']==2 else 'BASE LOST'),(30,'SPACE RESUME' if s['mode']==2 else 'ENTER RETRY'),(41,'ESC PRACTICE MENU')]:label(im,82,y,t)
+    return im
+
+
+def hunt_reference(s,h,cells):
+    im=Image.new('1',(264,65));d=ImageDraw.Draw(im)
+    label(im,1,1,'BrainWise');d.line((53,0,53,63),fill=1)
+    heart=['0110110','1111111','1111111','1111111','0111110','0011100','0001000']
+    for i in range(s['lives']):
+        for y,row in enumerate(heart):
+            for x,bit in enumerate(row):
+                if bit=='1':im.putpixel((4+i*16+x,14+y),1)
+    small_label(im,1,27,'Points:');label(im,1,35,str(s['score']))
+    label(im,1,45,'Find:');label(im,3,55,str(h['target']))
+    for i,cell in enumerate(cells):
+        x=54+i%6*35;y=i//6*21
+        d.rectangle((x,y,x+34,y+20),outline=1)
+        if not h['eaten']>>i&1:
+            f,_=formula(expression(cell['expression']))
+            assert f.size==(cell['width'],cell['height'])
+            im.paste(f,(x+(35-f.width)//2,y+(21-f.height)//2))
+        if i==h['cursor']:
+            for yy in range(y+1,y+20):
+                for xx in range(x+1,x+34):im.putpixel((xx,yy),not im.getpixel((xx,yy)))
     if s['mode'] in [2,3]:
         d.rectangle((76,14,256,50),fill=0,outline=1)
         for y,t in [(18,'PAUSED' if s['mode']==2 else 'BASE LOST'),(30,'SPACE RESUME' if s['mode']==2 else 'ENTER RETRY'),(41,'ESC PRACTICE MENU')]:label(im,82,y,t)

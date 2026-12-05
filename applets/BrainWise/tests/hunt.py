@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Independent Number Hunt arithmetic, board, controls and pixel acceptance."""
+import sys
+sys.argv.append('--dialog')
+import check as base
+from reference import expression,hunt_reference
+from fractions import Fraction
+import ctypes as C
+from pathlib import Path
+import subprocess
+import tempfile
+from PIL import Image
+class Cell(C.Structure):
+    _fields_=[('expression',C.c_char*24),('answer',C.c_uint16),('width',C.c_uint8),('height',C.c_uint8)]
+class Hunt(C.Structure):
+    _fields_=[('cells',C.POINTER(Cell)),('seed',C.c_uint32),('eaten',C.c_uint32),('target',C.c_uint16),('cursor',C.c_uint8),('round',C.c_uint8)]
+def value(n):
+    if n[0]=='num':return Fraction(int(n[1]))
+    a=value(n[1])
+    if n[0]=='group':return a
+    if n[0]=='neg':return -a
+    b=value(n[2])
+    if n[0]=='+':return a+b
+    if n[0]=='-':return a-b
+    if n[0]=='*':return a*b
+    if n[0]=='/':return a/b
+    assert b.denominator==1
+    return a**int(b)
+def run(lib):
+    for name,args in [('bw_hunt_start',[C.POINTER(Hunt),C.POINTER(base.Game),C.POINTER(C.c_uint8)]),('bw_hunt_cache',[C.POINTER(Hunt),C.POINTER(base.Game),C.POINTER(C.c_uint8)]),('bw_hunt_collect',[C.POINTER(Hunt),C.POINTER(base.Game)]),('bw_hunt_move',[C.POINTER(Hunt),C.POINTER(base.Game),C.c_int,C.c_int]),('bw_hunt_draw',[C.POINTER(Hunt),C.POINTER(base.Game)])]:
+        getattr(lib,name).argtypes=args;getattr(lib,name).restype=None
+    arena=(C.c_uint8*912)();C.memset(arena,0xa5,912)
+    storage=C.cast(C.byref(arena,8),C.POINTER(C.c_uint8))
+    g=base.Game();h=Hunt();boards=0
+    def cells():return [dict(expression=h.cells[i].expression.decode(),answer=h.cells[i].answer,width=h.cells[i].width,height=h.cells[i].height) for i in range(18)]
+    def assert_screen():
+        lib.bw_hunt_draw(C.byref(h),C.byref(g))
+        state={k:getattr(g,k) for k in ['score','mode','lives']}
+        hs={k:getattr(h,k) for k in ['target','cursor','eaten']}
+        expected=hunt_reference(state,hs,cells())
+        panel=(C.c_uint8*2112).in_dll(lib,'test_panel')
+        actual=Image.new('1',(264,65))
+        actual.putdata([bool(panel[y//8*264+x]>>(y%8)&1) if y<64 else False for y in range(65) for x in range(264)])
+        assert actual.tobytes()==expected.tobytes()
+    for topic in range(7):
+        for level in range(3):
+            for seed in range(1,11):
+                lib.bw_game_init(C.byref(g),seed);g.topic=topic;g.difficulty=level;g.activity=1
+                lib.bw_hunt_start(C.byref(h),C.byref(g),storage);boards+=1
+                original=cells()
+                assert any(c['answer']==h.target for c in original)
+                for c in original:
+                    assert value(expression(c['expression']))==c['answer']
+                    assert c['width']<=33 and c['height']<=19
+                if seed==1:assert_screen()
+                first=next(i for i,c in enumerate(original) if c['answer']==h.target)
+                h.cursor=first
+                before=h.seed;lib.bw_hunt_collect(C.byref(h),C.byref(g))
+                assert g.hits==1 and g.score==10*(level+1)
+                if h.seed==before:
+                    assert h.eaten==1<<first
+                    old=(h.seed,h.eaten,h.target,h.cursor,h.round)
+                    lib.bw_hunt_cache(C.byref(h),C.byref(g),None);assert not h.cells
+                    C.memset(storage,0x5a,504)
+                    lib.bw_hunt_cache(C.byref(h),C.byref(g),storage)
+                    assert cells()==original and old==(h.seed,h.eaten,h.target,h.cursor,h.round)
+                assert list(arena[:8])==[0xa5]*8 and list(arena[8+504:])==[0xa5]*(912-8-504)
+    h.cursor=0;lib.bw_hunt_move(C.byref(h),C.byref(g),-1,0);assert h.cursor==0
+    lib.bw_hunt_move(C.byref(h),C.byref(g),0,-1);assert h.cursor==0
+    lib.bw_hunt_move(C.byref(h),C.byref(g),1,0);assert h.cursor==1
+    lib.bw_hunt_move(C.byref(h),C.byref(g),0,1);assert h.cursor==7
+    g.mode=2;old=h.cursor;lib.bw_hunt_move(C.byref(h),C.byref(g),1,0);assert h.cursor==old
+    hits=g.hits;lib.bw_hunt_collect(C.byref(h),C.byref(g));assert g.hits==hits;assert_screen()
+    g.mode=1;lib.bw_hunt_start(C.byref(h),C.byref(g),storage)
+    while h.round==1:
+        h.cursor=next(i for i,c in enumerate(cells()) if not h.eaten>>i&1 and c['answer']==h.target)
+        lib.bw_hunt_collect(C.byref(h),C.byref(g))
+    assert h.round==2 and h.eaten==0 and h.cursor==0;assert_screen()
+    wrong=next(i for i,c in enumerate(cells()) if c['answer']!=h.target);h.cursor=wrong
+    for lives in [2,1,0]:
+        lib.bw_hunt_collect(C.byref(h),C.byref(g));assert g.lives==lives
+    assert g.mode==3 and g.misses==3;assert_screen()
+    print(f'PASS Number Hunt: {boards} boards / 3780 independently evaluated cells, grid bounds, scoring, round completion, loss, pause, cache reconstruction and exact pixels')
+with tempfile.TemporaryDirectory(prefix='hunt-host-') as tmp:
+    so=Path(tmp)/'hunt.so'
+    subprocess.run(['cc','-std=c99','-Wall','-Wextra','-Werror','-fPIC','-shared','-O2','-I'+str(base.APP),'-I'+str(base.APP.parents[1]/'os3k'),'-DBW_DIALOG_CACHE=1','-DBW_CACHE_BITMAPS=0',*[str(base.APP/n) for n in ['MathDefense.c','MathExpression.c','Pixels.c','MathDefenseDisplay.c','PracticeMenu.c','NumberHunt.c','tests/LCD.c']],'-o',str(so)],check=True)
+    run(base.library(so))

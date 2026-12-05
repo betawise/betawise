@@ -50,7 +50,10 @@ end
 local function capture()
  savecontext()
  dump(string.format('%s/state-%02d.bin',output,index),app(),layout.size)
- if dialog_cache then
+ if value('activity')==1 and value('mode')~=0 then
+  dump(string.format('%s/hunt-%02d.bin',output,index),base+symbols.hunt,layout.hunt_size)
+  dump(string.format('%s/cells-%02d.bin',output,index),m:read_u32(base+symbols.hunt+layout.hunt_cells),18*layout.cell_size)
+ elseif dialog_cache then
   if checks[index].vendor or checks[index].vendor_alpha then
    for i=0,3 do assert(m:read_u32(app()+layout.enemies+i*layout.enemy_size+layout.bitmap_offset)==0,'cache pointer retained while inactive')end
   else
@@ -95,6 +98,20 @@ local function nextcheck()
  if c.benchcase~=nil then phase='bench-ready';deadline=frame+900;return end
  if c.seed then m:write_u32(app()+layout.random,c.seed)end
  local keys=c.keys
+ if c.hunt_pick or c.hunt_wrong then
+  keys={};local h=base+symbols.hunt;local cells=m:read_u32(h+layout.hunt_cells)
+  local target=m:read_u16(h+layout.hunt_target);local cursor=m:read_u8(h+layout.hunt_cursor)
+  local eaten=m:read_u32(h+layout.hunt_eaten);local chosen=nil
+  for i=0,17 do
+   local matches=m:read_u16(cells+i*layout.cell_size+24)==target
+   if (eaten&(1<<i))==0 and matches==(not not c.hunt_pick) then chosen=i;break end
+  end
+  assert(chosen,'no selectable hunt cell')
+  local x,y=cursor%6,cursor//6
+  while x~=chosen%6 do local right=x<chosen%6;keys[#keys+1]=right and 'Right'or'Left';x=x+(right and 1 or -1)end
+  while y~=chosen//6 do local down=y<chosen//6;keys[#keys+1]=down and 'Down'or'Up';y=y+(down and 1 or -1)end
+  keys[#keys+1]='Space'
+ end
  if c.answer then
   keys={};local p=app()+layout.enemies
   local answer=bytes(p+layout.enemy_answer,5):match('^[^%z]*')

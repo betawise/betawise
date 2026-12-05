@@ -2,6 +2,7 @@
 #include "MathDefense.h"
 #include "MathDefenseDisplay.h"
 #include "PracticeMenu.h"
+#include "NumberHunt.h"
 
 APPLET_HEADER_BEGIN
  APPLET_ID(0xA1B2)
@@ -14,6 +15,7 @@ APPLET_HEADER_END
 
 /* Public symbols also permit passive native-harness inspection. */
 BWGame brain;
+BWHunt hunt;
 static BWView brain_view;
 static uint32_t last_tick;
 static bool focused;
@@ -27,13 +29,34 @@ void bw_lcd_clear(unsigned x,unsigned y,unsigned w,unsigned h){
  uint8_t blank[BW_WIDTH]={0};
  while(h){unsigned rows=h>8?8:h;DrawBitmap(x,y,w,rows,blank);y+=rows;h-=rows;}
 }
+static uint8_t *workspace(void){size_t capacity;return BorrowForegroundStorage(&capacity);}
 static void rebuild_cache(void){
+ if(brain.activity==BW_ACTIVITY_HUNT)bw_hunt_cache(&hunt,&brain,workspace());
 #if BW_DIALOG_CACHE
- size_t capacity;uint8_t *storage=BorrowForegroundStorage(&capacity);
- bw_game_cache(&brain,storage);
+ else bw_game_cache(&brain,workspace());
 #endif
 }
-static void redraw(void){bw_view_draw(&brain_view,&brain,false);}
+static void redraw(void){
+ if(brain.activity==BW_ACTIVITY_HUNT&&brain.mode!=BW_MENU)bw_hunt_draw(&hunt,&brain);
+ else bw_view_draw(&brain_view,&brain,false);
+}
+static void character(char ch){
+ if(brain.activity!=BW_ACTIVITY_HUNT){
+  if(brain.mode==BW_MENU&&(ch=='\r'||ch=='\n'||(ch==' '&&brain.menu_row==BW_MENU_START)))rebuild_cache();
+  bw_game_char(&brain,ch);return;
+ }
+ if((brain.mode==BW_MENU&&(ch=='\r'||ch=='\n'||(ch==' '&&brain.menu_row==BW_MENU_START)))||
+    (brain.mode==BW_OVER&&(ch=='\r'||ch=='\n'))){
+  bw_game_cache(&brain,0);bw_hunt_start(&hunt,&brain,workspace());return;
+ }
+ if(brain.mode==BW_PLAY){
+  if(ch==' '||ch=='\r'||ch=='\n')bw_hunt_collect(&hunt,&brain);
+  else if(ch==27)bw_game_pause(&brain);
+ }else bw_game_char(&brain,ch);
+}
+static void tick(uint32_t elapsed){
+ if(brain.activity==BW_ACTIVITY_DEFENSE)bw_game_tick(&brain,elapsed);
+}
 void ProcessMessage(Message_e message,uint32_t param,uint32_t *status){
  uint32_t now,width=0;FontHeader_t *small=0;*status=0;
  switch(message){
@@ -51,28 +74,32 @@ void ProcessMessage(Message_e message,uint32_t param,uint32_t *status){
   rebuild_cache();bw_view_reset(&brain_view);last_tick=GetUptimeMilliseconds();
   if(!brain.hits&&brain.mode==BW_MENU)brain.random=last_tick?last_tick:1;
   redraw();break;
- case MSG_KILLFOCUS:focused=false;bw_game_pause(&brain);bw_game_cache(&brain,0);break;
- case MSG_REFRESH:if(focused){rebuild_cache();bw_view_draw(&brain_view,&brain,true);}break;
+ case MSG_KILLFOCUS:focused=false;bw_game_pause(&brain);bw_game_cache(&brain,0);hunt.cells=0;break;
+ case MSG_REFRESH:if(focused){rebuild_cache();bw_view_reset(&brain_view);redraw();}break;
  case MSG_IDLE:
-  if(!focused||brain.mode!=BW_PLAY)break;
-  now=GetUptimeMilliseconds();bw_game_tick(&brain,now-last_tick);last_tick=now;
+  if(!focused||brain.mode!=BW_PLAY||brain.activity==BW_ACTIVITY_HUNT)break;
+  now=GetUptimeMilliseconds();tick(now-last_tick);last_tick=now;
   redraw();break;
  case MSG_KEY:
   if(!focused)break;
   if(param&KEY_MOD_KEY_UP)break;
-  now=GetUptimeMilliseconds();bw_game_tick(&brain,now-last_tick);last_tick=now;
-  if((param&0xff)==KEY_UP||(param&0xff)==KEY_DOWN){
+  now=GetUptimeMilliseconds();tick(now-last_tick);last_tick=now;
+  if(brain.activity==BW_ACTIVITY_HUNT&&brain.mode==BW_PLAY&&
+     ((param&0xff)==KEY_UP||(param&0xff)==KEY_DOWN||(param&0xff)==KEY_LEFT||(param&0xff)==KEY_RIGHT)){
+   bw_hunt_move(&hunt,&brain,(param&0xff)==KEY_LEFT?-1:(param&0xff)==KEY_RIGHT?1:0,
+                (param&0xff)==KEY_UP?-1:(param&0xff)==KEY_DOWN?1:0);
+  }else if((param&0xff)==KEY_UP||(param&0xff)==KEY_DOWN){
    bw_practice_move(&brain,(param&0xff)==KEY_UP?-1:1);
   }else if((param&0xff)==KEY_LEFT)bw_game_arrow(&brain,-1);
   else if((param&0xff)==KEY_RIGHT)bw_game_arrow(&brain,1);
-  else if((param&0xff)==KEY_ESC)bw_game_char(&brain,27);
-  else if((param&0xff)==KEY_BACKSPACE)bw_game_char(&brain,'\b');
+  else if((param&0xff)==KEY_ESC)character(27);
+  else if((param&0xff)==KEY_BACKSPACE)character('\b');
   else break;
   last_tick=GetUptimeMilliseconds();redraw();break;
  case MSG_CHAR:
   if(!focused)break;
-  now=GetUptimeMilliseconds();bw_game_tick(&brain,now-last_tick);last_tick=now;
-  bw_game_char(&brain,(char)param);last_tick=GetUptimeMilliseconds();redraw();break;
+  now=GetUptimeMilliseconds();tick(now-last_tick);last_tick=now;
+  character((char)param);last_tick=GetUptimeMilliseconds();redraw();break;
  default:break;
  }
 }

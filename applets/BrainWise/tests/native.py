@@ -24,7 +24,7 @@ from screen_bitmap import compare
 FIELDS=['random','score','hits','misses','elapsed','motion','spawn','lock','enemies','input','mode','topic','difficulty','menu_row','lives','lanes','input_length','beam_lane','beam_x','beam_ms','activity']
 EFIELDS=['expression','answer','x','width','height','active']
 
-def run(out,prepare=False,screenshots=None,sprites='dialog',benchmark=False,repeats=25,vendors=False):
+def run(out,prepare=False,screenshots=None,sprites='dialog',benchmark=False,repeats=25,vendors=False,number_hunt=False):
     built=out/'benchmark-build' if benchmark else APP/('build' if sprites=='dialog' else 'build/'+sprites)
     command=['make','-C',str(APP),'SPRITES='+sprites,'BUILD_DIR='+str(built)]
     if benchmark:command.append('BENCHMARK=1')
@@ -34,7 +34,9 @@ def run(out,prepare=False,screenshots=None,sprites='dialog',benchmark=False,repe
     source=out/'layout.c'
     names=FIELDS+['enemy_'+k for k in EFIELDS]+['size','enemy_size','bitmap_offset']
     values=[f'offsetof(BWGame,{k})' for k in FIELDS]+[f'offsetof(BWEnemy,{k})' for k in EFIELDS]+['sizeof(BWGame)','sizeof(BWEnemy)', 'offsetof(BWEnemy,bitmap)' if sprites in ['dialog','cached'] else '0']
-    source.write_text('#include <stddef.h>\n#include "MathDefense.h"\nconst unsigned short offsets[]={'+','.join(values)+'};\n')
+    names += ['hunt_'+k for k in ['cells','seed','eaten','target','cursor','round']]+['hunt_size','cell_size']
+    values += ['offsetof(BWHunt,'+k+')' for k in ['cells','seed','eaten','target','cursor','round']]+['sizeof(BWHunt)','sizeof(BWHuntCell)']
+    source.write_text('#include <stddef.h>\n#include "MathDefense.h"\n#include "NumberHunt.h"\nconst unsigned short offsets[]={'+','.join(values)+'};\n')
     subprocess.run([str(cross)+'gcc','-I'+str(APP),'-DBW_CACHE_BITMAPS='+str(int(sprites=='cached')),'-DBW_DIALOG_CACHE='+str(int(sprites=='dialog')),'-c',str(source),'-o',str(out/'layout.o')],check=True)
     subprocess.run([str(cross)+'objcopy','-O','binary','-j','.rodata',str(out/'layout.o'),str(out/'layout.bin')],check=True)
     layout=dict(zip(names,struct.unpack('>'+str(len(names))+'H',(out/'layout.bin').read_bytes())))
@@ -51,7 +53,7 @@ def run(out,prepare=False,screenshots=None,sprites='dialog',benchmark=False,repe
       dict(name='practice menu',keys=[],expect=dict(mode=0,topic=0,difficulty=0,menu_row=1,activity=0)),
       dict(name='number keys do not change topic',keys=['6'],expect=dict(mode=0,topic=0,menu_row=1)),
       dict(name='game selector',keys=['Tab','Tab','Tab'],expect=dict(mode=0,activity=0,menu_row=0)),
-      dict(name='single activity selector bounds',keys=['Left','Right','Tab'],expect=dict(mode=0,activity=0,menu_row=1)),
+      dict(name='single activity selector bounds',keys=['Left','Right','Left','Tab'],expect=dict(mode=0,activity=0,menu_row=1)),
       dict(name='choose nested powers',keys=['Down']*5+['Right','Right'],expect=dict(mode=0,topic=5,difficulty=2,menu_row=1)),
       dict(name='level selector',keys=['Tab'],expect=dict(mode=0,topic=5,difficulty=2,menu_row=2)),
       dict(name='cycle fields back to practice',keys=['Tab']*3,expect=dict(mode=0,topic=5,menu_row=1)),
@@ -91,6 +93,18 @@ def run(out,prepare=False,screenshots=None,sprites='dialog',benchmark=False,repe
             if c['name'] in ['start powers','start fractions']:
                 c['min_active']=3
     (out/'checks.json').write_text(json.dumps(checks))
+    if number_hunt:
+        checks += [
+            dict(name='pause defense for hunt',keys=['Space'],expect=dict(mode=2)),
+            dict(name='select Number Hunt',keys=['Escape','Tab','Right'],expect=dict(mode=0,activity=1)),
+            dict(name='start Number Hunt',keys=['Enter'],seed=41,expect=dict(mode=1,activity=1,lives=3,hits=0)),
+            dict(name='hunt correct collection',hunt_pick=True,expect=dict(mode=1,hits=1,score=30)),
+            dict(name='hunt wrong collection',hunt_wrong=True,expect=dict(mode=1,misses=1,lives=2)),
+            dict(name='pause hunt',keys=['Escape'],expect=dict(mode=2)),
+            dict(name='hunt focus rebuild',keys=['Applets','Home','Enter','Applets','Home','Down','Enter'],expect=dict(mode=2,activity=1,hits=1,lives=2)),
+            dict(name='hunt refresh rebuild',keys=[],refresh=True,expect=dict(mode=2,activity=1,hits=1,lives=2)),
+            dict(name='resume hunt',keys=['Space'],expect=dict(mode=1,activity=1)),
+        ]
     def lua(v):
         if isinstance(v,str):return json.dumps(v)
         if isinstance(v,bool):return str(v).lower()
@@ -134,7 +148,16 @@ def run(out,prepare=False,screenshots=None,sprites='dialog',benchmark=False,repe
             # Original vendor pixels are compared against the independent
             # non-borrowing cached-build session by switching.py.
             print('PASS native vendor lifecycle:',c['name']);continue
-        if sprites=='dialog':
+        if s['activity']==1 and s['mode']!=0:
+            from reference import hunt_reference
+            data=(out/f'hunt-{i:02}.bin').read_bytes()
+            h={k:int.from_bytes(data[layout['hunt_'+k]:layout['hunt_'+k]+(4 if k in ['cells','seed','eaten'] else 2 if k=='target' else 1)],'big') for k in ['cells','seed','eaten','target','cursor','round']}
+            data=(out/f'cells-{i:02}.bin').read_bytes();cells=[]
+            for j in range(18):
+                cell=data[j*28:(j+1)*28];cells.append(dict(expression=cell[:24].split(b'\0')[0].decode(),answer=int.from_bytes(cell[24:26],'big'),width=cell[26],height=cell[27]))
+            assert h['cells']==0x3f10 and h['cursor']<18
+            ref=hunt_reference(s,h,cells)
+        elif sprites=='dialog':
             from reference import formula,expression
             cache=(out/f'cache-{i:02}.bin').read_bytes()
             raw=(out/f'state-{i:02}.bin').read_bytes()
@@ -145,9 +168,10 @@ def run(out,prepare=False,screenshots=None,sprites='dialog',benchmark=False,repe
                     expected=formula(expression(e['expression']))[0]
                     bits=cache[lane*144:(lane+1)*144]
                     assert all(bool(bits[y//8*e['width']+x]>>(y%8)&1)==bool(expected.getpixel((x,y))) for y in range(e['height']) for x in range(e['width']))
-        ref=reference(s,rom=(firmware/'os3kneorom.os3kos').read_bytes());path=out/f'ref-{i:02}.png';ref.convert('L').point(lambda v:0 if v else 255).save(path)
+        if not(s['activity']==1 and s['mode']!=0):ref=reference(s,rom=(firmware/'os3kneorom.os3kos').read_bytes())
+        path=out/f'ref-{i:02}.png';ref.convert('L').point(lambda v:0 if v else 255).save(path)
         compare([out/f'screen-{i:02}.lcd.json'],path,out/f'compare-{i:02}',screen_size=(264,65))
-        shot={'practice menu':'menu','game selector':'menu-game','choose nested powers':'menu-powers','level selector':'menu-level','start powers':'nested-powers','start fractions':'fractions','four simultaneous addition problems':'addition'}.get(c['name'])
+        shot={'practice menu':'menu','game selector':'menu-game','choose nested powers':'menu-powers','level selector':'menu-level','start powers':'nested-powers','start fractions':'fractions','four simultaneous addition problems':'addition','start Number Hunt':'number-hunt'}.get(c['name'])
         if screenshots and shot:
             from PIL import Image
             screenshots.mkdir(parents=True,exist_ok=True)
@@ -159,12 +183,12 @@ def run(out,prepare=False,screenshots=None,sprites='dialog',benchmark=False,repe
     print(f'PASS BrainWise {sprites}: {len(checks)} native checkpoints; independent exact pixels; cursor hide/restore; stable LCD RAM')
 
 def main():
-    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--output',type=Path);ap.add_argument('--prepare-only',action='store_true');ap.add_argument('--sprites',choices=['dialog','cached','expression','screen'],default='dialog');ap.add_argument('--screenshots',type=Path,help='Export validated actual menu/powers/fractions LCD pixels, native and 4x');a=ap.parse_args()
+    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--output',type=Path);ap.add_argument('--prepare-only',action='store_true');ap.add_argument('--sprites',choices=['dialog','cached','expression','screen'],default='dialog');ap.add_argument('--hunt',action='store_true');ap.add_argument('--screenshots',type=Path,help='Export validated actual menu/powers/fractions LCD pixels, native and 4x');a=ap.parse_args()
     shots=a.screenshots.resolve() if a.screenshots else None
     if a.output:
-        out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);run(out,a.prepare_only,shots,a.sprites)
+        out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);run(out,a.prepare_only,shots,a.sprites,number_hunt=a.hunt)
     elif a.prepare_only:
         run(Path(tempfile.mkdtemp(prefix='brainwise-play-')),True,sprites=a.sprites)
     else:
-        with tempfile.TemporaryDirectory(prefix='brainwise-neo-') as tmp:run(Path(tmp),screenshots=shots,sprites=a.sprites)
+        with tempfile.TemporaryDirectory(prefix='brainwise-neo-') as tmp:run(Path(tmp),screenshots=shots,sprites=a.sprites,number_hunt=a.hunt)
 if __name__=='__main__':main()

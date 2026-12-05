@@ -1,6 +1,6 @@
 # BrainWise
 
-Native Neo learning games, starting with Math Defense. Choose what to practice;
+Native Neo learning games: Math Defense and Number Hunt. Choose what to practice;
 there is no required course sequence. The applet owns its infix renderer for
 now. No vendor code, TeX engine, host service or additional font applet is used.
 Applet ID: `0xA1B2` in Betawise's assigned block. Neo only; not AS3000.
@@ -9,8 +9,7 @@ Applet ID: `0xA1B2` in Betawise's assigned block. Neo only; not AS3000.
 
 The launcher uses the small system font, a scrolling practice list and a large
 operation preview. Up/Down selects a topic; Left/Right selects its level. Tab
-cycles practice, level, Start and Game controls. Defense is the only current
-game; the selector leaves room for future games. Number keys do not select
+cycles practice, level, Start and Game controls. The Game selector switches between Defense and Number Hunt. Number keys do not select
 topics. Enter starts from any control; Space activates Start. During play,
 type an answer: a complete match immediately fires, with no Enter or target
 selection and no prefix highlighting. Backspace corrects incomplete entry.
@@ -38,7 +37,7 @@ during the cooldown is discarded. New enemies arrive at three-second intervals.
 
 Movement speeds are 1 pixel per 180/120/80 ms. All initial answers are integers
 0–9999, including fraction questions. Fractional/decimal answer input, negative
-answers, multiplayer, Munchers, saved high scores and progressive campaigns are
+answers, multiplayer, saved high scores and progressive campaigns are
 not implemented. This is an initial playable foundation, not a full curriculum.
 
 ### Auto-zap rules
@@ -50,6 +49,38 @@ Consequently every completed answer identifies exactly one enemy. When that
 enemy is removed, its lane is cleared and a brief beam is drawn from the base.
 If the enemy carrying a partial answer hits the base, that partial input is
 discarded. Pause and focus loss freeze the game; focus return requires resume.
+
+## Number Hunt
+
+Choose Number Hunt under Game. The 6x3 grid contains expressions; the left
+sidebar shows the target value. Move with arrows and collect a matching cell
+with Space or Enter. Correct selections earn 10/20/30 points; a wrong cell
+costs one of three lives. Collect every cell equal to the target to start a
+new board. Escape pauses; Space resumes and Escape from pause returns to the
+practice menu. Enter retries after losing all lives.
+
+All practice topics and levels are shared with Defense. Fractions and nested
+powers use the same renderer and must fit the 33x19 cell interior. Candidates
+are retried with a bounded, same-topic simple example if the retry limit is
+reached. Every board has at least one target match. Duplicate answers are
+allowed here, unlike Defense's prefix-free targeting.
+
+The seed, collected-cell mask, cursor and target survive focus changes. Its
+18 expression records occupy 504 borrowed bytes; rebuilding from the seed
+restores the board without changing progress. Rendering uses stack bands,
+without a second bitmap cache or screen buffer. Paused boards and modal state
+are reconstructed on focus/refresh; gameplay does no idle redraws.
+
+```sh
+python3 applets/BrainWise/tests/hunt.py
+python3 applets/BrainWise/tests/native.py --hunt
+```
+
+Host validation checks 210 boards / 3,780 expressions across all topics and
+levels, independent arithmetic and full-screen pixels, cursor bounds, wrong
+choices, scoring, round completion, loss, pause and cache replacement. Native
+acceptance adds selection, correct/wrong collections, an AlphaWord round trip,
+refresh recovery and resume, with exact independently composed screen pixels.
 
 ## Infix renderer
 
@@ -205,6 +236,7 @@ Physical-device gameplay and multiplayer have not been qualified.
 
 ## Source organization and performance
 
+- `NumberHunt.c/.h`: deterministic grid generation, collection and rendering.
 - `PracticeMenu.c/.h`: small-font launcher, selectors and operation previews.
 - `MathDefense.c/.h`: question generation, targeting and game state.
 - `MathDefenseDisplay.c/.h`: sprite movement, beam layering and LCD presentation.

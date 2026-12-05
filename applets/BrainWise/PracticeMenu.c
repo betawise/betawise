@@ -60,9 +60,10 @@ static void preview(BWCanvas *c,unsigned topic){
 void bw_practice_menu(const BWGame *g,BWCanvas *c){
  unsigned i,first=g->topic>=4?g->topic-3:0;
  text(c,4,1,96,"BrainWise");text(c,101,1,128,"Game");
- bw_rect(c,130,0,130,12);text(c,146,1,253,"Defense");
+ bw_rect(c,130,0,130,12);text(c,146,1,253,g->activity==BW_ACTIVITY_HUNT?"Number Hunt":"Defense");
+ if(g->activity)arrow(c,135,3,false);
+ if(g->activity+1<BW_ACTIVITY_COUNT)arrow(c,251,3,true);
  if(g->menu_row==BW_MENU_GAME)bw_invert(c,130,0,130,12);
- /* Only Defense is implemented: no enabled arrows advertise other games. */
  for(i=0;i<4&&first+i<BW_TOPICS;++i){
   char label[32];unsigned topic=first+i;int y=13+9*i;
   strcpy(label,bw_topics[topic]);strcat(label,suffix(topic));

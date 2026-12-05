@@ -84,7 +84,8 @@ def run(lib):
     lib.bw_practice_tab(C.byref(menu));assert menu.menu_row==2
     lib.bw_practice_tab(C.byref(menu));assert menu.menu_row==3
     lib.bw_practice_tab(C.byref(menu));assert menu.menu_row==0
-    lib.bw_game_arrow(C.byref(menu),1);assert menu.activity==0
+    lib.bw_game_arrow(C.byref(menu),1);assert menu.activity==1
+    lib.bw_game_arrow(C.byref(menu),-1);assert menu.activity==0
     lib.bw_practice_tab(C.byref(menu));assert menu.menu_row==1
     count=0
     for topic in range(7):
