@@ -49,6 +49,7 @@ headers:
 | `HistoryStorage.c` | Opaque packet storage and validation |
 | `WordServices.c` | Native SpellCheck and Thesaurus provider requests |
 | `WordTools.c` | Spelling sessions and thesaurus lookup/replacement UI |
+| `FontMenu.c` | Shared family/size picker and persistent editor-font preference |
 
 `EditorFeatures.h` remains the applet-facing interface. `EditorInternal.h`
 defines the private active-editor, preview and Markdown state. Small source
@@ -269,9 +270,8 @@ smart punctuation, typing over selections and persistent journal undo/redo.
 BetaWriter also owns files/workspaces and Find/Replace. This is an implementation
 checkpoint rather than complete AlphaWord or CoWriter-environment parity.
 CoWriter's session punctuation-toggle commands are not exposed yet; its
-Ctrl-Alt-D chord is used for BetaWriter's document deletion. An owned font
-picker, persistent shortcut/layout preferences and physical USB/desktop Manager
-qualification remain subsequent work. Printing remains outside the current
+Ctrl-Alt-D chord is used for BetaWriter's document deletion. Persistent
+shortcut/layout preferences and physical USB/desktop Manager qualification remain subsequent work. Printing remains outside the current
 replacement scope. Spelling and thesaurus now use the original installed
 providers through the shared word-tool controller. BWJ5 companion history is
 not migrated to BWJ6 automatically.
@@ -303,3 +303,31 @@ clipboard-only operations and dictionary additions do not become document edits.
 The same system-font dialogs work on Neo and AS3000, independently of document
 fonts. See [word-tool parity and acceptance](../../research/markdown/BETAWRITER-WORD-TOOLS.md)
 for source-range, policy and provider contracts, fixture requirements and tests.
+
+
+## Font picker
+
+On Neo, **Ctrl-Alt-Command-F** opens BetaWriter's proportional font picker. Up/Down
+changes family, Left/Right changes size, and Home/End selects the first/last
+family. Changing family chooses the closest available line count, preferring
+larger letters on a tie. Enter applies the choice; Escape cancels browsing.
+The picker stays readable regardless of the document font's size.
+
+BetaWriter captures the existing ROM font preference on its first editor
+initialization, then manages an independent applet-wide choice. Later ROM font
+changes do not affect it. The choice is retained across workspaces, focus changes
+and ordinary power cycles. There is no S action or follow-system mode.
+
+Provider IDs are retained rather than installed slots. An unavailable provider
+uses the built-in normal font as a stable fallback, retaining its identity so
+the chosen provider can return when available again. The owned picker uses the
+public editor font API; it does not change the ROM's shared preference.
+
+This is the usual Neo font-selection chord, routed to BetaWriter's owned picker.
+Ctrl-Alt-F is not a second binding.
+
+AS3000 has a fixed character display. Ctrl-Alt-Command-F explains that limitation using
+its native system-font dialog; there are no ineffective font-size choices.
+
+See [font-picker acceptance](../../research/markdown/BETAWRITER-FONTS.md) for
+asset-backed bitmap checks, lifecycle tests and reproduction instructions.

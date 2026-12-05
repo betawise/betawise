@@ -19,11 +19,12 @@ APP = REPO/'applets/BetaWriter'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output', type=Path)
 parser.add_argument('--verify-only', type=Path, help='recheck retained RAM/LCD assertions without running the guest')
-parser.add_argument('--case', choices=['word-parity', 'word-services', 'word-missing', 'spelling', 'thesaurus', 'thesaurus-spanish', 'history', 'history-pressure', 'history-search', 'history-manager', 'history-memory', 'history-large', 'history-malformed', 'history-bytes', 'history-input', 'history-budget', 'history-recovery', 'history-settings', 'history-resume', 'search', 'foundation', 'files', 'stock', 'adopt', 'rollback', 'resume', 'protected', 'memory', 'viewport', 'usb', 'settings', 'manager', 'markdown', 'lists', 'editing', 'punctuation', 'markdown-edges', 'markdown-large', 'markdown-capacity', 'markdown-incremental', 'splice', 'splice-memory', 'splice-limits', 'splice-long', 'typing-cost', 'wrap-cost', 'scroll-cost', 'prescroll', 'paste-fallback', 'paste-fallback-styled', 'layout'], default='foundation')
+parser.add_argument('--case', choices=['fonts', 'fonts-resume', 'fonts-scroll', 'fonts-system', 'fonts-initial', 'fonts-wordtools', 'fonts-fixed', 'fonts-no-providers', 'fonts-usb', 'word-parity', 'word-services', 'word-missing', 'spelling', 'thesaurus', 'thesaurus-spanish', 'history', 'history-pressure', 'history-search', 'history-manager', 'history-memory', 'history-large', 'history-malformed', 'history-bytes', 'history-input', 'history-budget', 'history-recovery', 'history-settings', 'history-resume', 'search', 'foundation', 'files', 'stock', 'adopt', 'rollback', 'resume', 'protected', 'memory', 'viewport', 'usb', 'settings', 'manager', 'markdown', 'lists', 'editing', 'punctuation', 'markdown-edges', 'markdown-large', 'markdown-capacity', 'markdown-incremental', 'splice', 'splice-memory', 'splice-limits', 'splice-long', 'typing-cost', 'wrap-cost', 'scroll-cost', 'prescroll', 'paste-fallback', 'paste-fallback-styled', 'layout'], default='foundation')
 parser.add_argument('--session', type=Path, help='clone only a disposable test session, never a user session')
 parser.add_argument('--stock',action='store_true',help='use original AlphaWord for the layout comparison')
 parser.add_argument('--styled',action='store_true',help='exercise USB/updater transfers with visible Markdown source')
 parser.add_argument('--font',choices=['terminal','sans'],default='terminal',help='verified terminal or four-face Sans Small profile')
+parser.add_argument('--fixed-font',choices=['Small','Tiny'],default='Tiny')
 parser.add_argument('--dictionary',choices=['small','large','spanish','none'],default='small')
 parser.add_argument('--private', action='store_true')
 parser.add_argument('--image-dir',type=Path,help='reuse an immutable directory containing BetaWriter.elf and BetaWriter.OS3KApp; requires --no-build')
@@ -82,8 +83,20 @@ applet = fw/'alphawordplus.os3kapp' if stock else built/'BetaWriter.OS3KApp'
 flash = bytearray((out/'nvram/asneo/flashnv').read_bytes())
 flash[0x70000:] = b'\xff'*(len(flash)-0x70000)
 images = ([fw/'alphawordplus.os3kapp', applet] if args.private else [applet])+[font]
-if args.case in ('word-services','spelling','thesaurus','thesaurus-spanish','word-parity') and args.dictionary!='none':
+if args.case in ('fonts','fonts-resume','fonts-scroll','fonts-system','fonts-wordtools','fonts-fixed','fonts-no-providers'):
+    from bible_fonts import FONT_FILES, font_image
+    (out/'font-bdfs').mkdir(exist_ok=True)
+    for family in ('Book','Sans','Serif','Mono'):
+        for size in ('Large','Medium','Small','Tiny'):
+            for face in ('Regular','Bold','Italic','BoldItalic'):
+                name=f'BetaWise{family}-{size}-{face}.bdf'
+                shutil.copyfile(REPO/'fonts/build/bdf'/f'BetaWise{family}'/name,out/'font-bdfs'/name)
+    images=[applet]+sorted(fw.glob('neofont*.os3kapp'))+[font_image(key) for key in FONT_FILES if '_' in key]+[REPO/'fonts/build/BetaWiseTerminal-Medium/BetaWiseTerminal-Medium.OS3KApp']
+
+if args.case in ('word-services','spelling','thesaurus','thesaurus-spanish','word-parity','fonts-wordtools') and args.dictionary!='none':
     images += [fw/('spellcheck_large_usa.os3kapp'if args.dictionary=='large'else'spellcheck_small_usa.os3kapp'),fw/('thesaurusspanishtoeng.os3kap'if args.dictionary=='spanish'else'thesaurus_large_usa.os3kapp'if args.dictionary=='large'else'thesaurus_small_usa.os3kapp')]
+if args.case=='fonts-fixed':images[-1]=REPO/f'fonts/build/BetaWiseTerminal-{args.fixed_font}/BetaWiseTerminal-{args.fixed_font}.OS3KApp'
+if args.case=='fonts-no-providers':images=[applet]
 offset = 0x70000
 if args.rebuild_registry:
     original=(out/'input-ram.bin').read_bytes()
@@ -135,12 +148,12 @@ def typing(text):
 
 checks=[]
 def check(name, keys, text, **kw):
-    if args.styled and args.case in ('usb','manager') and text.startswith('**'):
+    if args.styled and args.case in ('usb','manager','fonts-usb') and text.startswith('**'):
         end=text.index('**',2)
         styled=[('**',0),(text[2:end],1),(text[end:],0)]
         kw.setdefault('source_render',styled)
         if 'screen' not in kw:kw.setdefault('render',styled)
-    if args.font=='terminal' and 'caret' in kw and '\t' not in text and '\r' not in text and len(text)<=43:
+    if args.font=='terminal' and 'document_font' not in kw and 'caret' in kw and '\t' not in text and '\r' not in text and len(text)<=43:
         kw.setdefault('cursor',[kw['caret']*6,0])
     checks.append(dict(name=name,keys=keys,text=text,mode=kw.pop('mode',0),**kw))
 
@@ -236,6 +249,132 @@ elif args.case == 'search':
     long_query='abcdefghij'*10
     check('100 character field limit',['Escape',['Left Ctrl','F'],'Clear File']+typing(long_query+'EXTRA'),'**new** ',mode=7,screen='Find  Case:on Word:on\nFind:<'+long_query[-32:]+' ]\nCtrl-T:case  Ctrl-W:whole word\nEnter:find Tab:field Esc:cancel')
     check('Cancel long search',['Escape'],'**new** ',render=[('**',0),('new',1),('** ',0)])
+elif args.case == 'fonts':
+    source='**a** *b*'
+    chord=['Left Ctrl','Left Alt','Command','F']
+    check('Styled source and old chord ignored',typing(source)+[['Left Ctrl','Left Alt','F']],source,render=[('**',0),('a',1),('** *',0),('b',2),('*',0)],caret=9)
+    history_reference=1
+    def picker(name,keys,family,ident,target=5):
+        check(name,keys,source,mode=13,family_picker=dict(family=family,id=ident,target=target,opened=chord in keys,title='Enter:use  Esc:cancel'),same_transactions_as=history_reference,callback_budget=dict(message=0x21,milliseconds=300))
+    picker('Open owned font picker',[chord],4,0xa1f0,8)
+    picker('First family closest to eight',['Home'],0,0xaffb,8)
+    picker('Five-line Book',['Left'],0,0xaffa,5)
+    picker('Four-line Book',['Left'],0,0xaff9,4)
+    picker('Three-line Book',['Left'],0,0xaff8,3)
+    picker('Keep three lines across family',['Down'],1,0xaffc,3)
+    picker('Sans three lines',['Down'],2,0xaff4,3)
+    picker('Sans four lines',['Right'],2,0xaff5,4)
+    picker('Sans five lines',['Right'],2,0xaff6,5)
+    picker('Sans six lines',['Right'],2,0xaff7,6)
+    picker('Cancel browsing leaves font',['Escape',chord],4,0xa1f0,8)
+    picker('Select System family',['End'],6,0x10000,8)
+    picker('System seven lines',['Left','Right'],6,0x10000,7)
+    check('Apply System small',['Enter'],source,document_font='system-small',font_height=9,same_transactions_as=1)
+    check('Typing after font change',typing('x'),source+'x',document_font='system-small',font_height=9)
+    check('Undo after font change',[['Left Ctrl','Z']],source,document_font='system-small',font_height=9,caret=9)
+    history_reference=17
+    picker('Reopen retained System small',[chord],6,0x10000,7)
+    picker('Select fixed System',['Left'],6,0,4)
+    check('Apply fixed System',['Enter'],source,document_font='system',font_height=16,same_transactions_as=17)
+    picker('Reopen fixed System',[chord],6,0,4)
+    picker('Last family',['Home'],0,0xaff9,4)
+    picker('Select mixed-face Sans',['Down','Down','Right'],2,0xaff6,5)
+    check('Apply five-line Sans',['Enter'],source,document_font='sans_small',font_height=13,same_transactions_as=17)
+    check('Selection across faces',[['Left Shift','Home']],source,document_font='sans_small',font_height=13,selection=True,invert=[0,9],caret=0)
+    check('Font change preserves selected range',[chord,'Home','Enter'],source,document_font='book_small',font_height=13,selection=True,invert=[0,9],caret=0,same_transactions_as=17)
+    check('Selection replacement keeps journal',typing('z'),'z',document_font='book_small',font_height=13)
+    check('Undo across font choice',[['Left Ctrl','Z']],source,document_font='book_small',font_height=13,selection=True,invert=[0,9])
+    check('Inactive workspace inherits owned font',['File 2']+typing('second'),'second',document_font='book_small',font_height=13)
+    check('Returning workspace keeps owned font',['File 1'],source,document_font='book_small',font_height=13,selection=True,invert=[0,9])
+    check('Native focus return keeps preference',[],source,document_font='book_small',font_height=13,selection=True,invert=[0,9],fixture=dict(transport=[dict(message=0x1a,reply=0),dict(message=0x19,reply=0)]))
+    check('Explicit System font selection',[chord,'End','Left','Enter'],source,document_font='system',font_height=16,selection=True,invert=[0,9])
+
+    matrix_reference=len(checks)
+    history_reference=matrix_reference
+    for family_index,family in enumerate(('book','mono','sans','serif')):
+        for size_index,(size,height) in enumerate((('large',21),('medium',16),('small',13),('tiny',11))):
+            keys=[chord,'Home']+['Left']*3+['Down']*family_index+['Right']*size_index+['Enter']
+            check(f'Apply {family} {size} with selection',keys,source,document_font=f'{family}_{size}',font_height=height,selection=True,invert=[0,9],same_transactions_as=matrix_reference)
+    for step,(name,height) in enumerate((('extra',32),('very',21),('large',16),('medium',13),('small',11))):
+        keys=[chord,'End','Up']+['Left']*5+['Right']*step+['Enter']
+        check(f'Apply vendor {name} with selection',keys,source,document_font=f'vendor_{name}',font_height=height,selection=True,invert=[0,9],same_transactions_as=matrix_reference)
+        if step==0:
+            check('Find dialog stays readable with two-line font',[['Left Ctrl','F']],source,mode=7,screen='Find  Case:off Word:off\nFind:[                                 ]\nCtrl-T:case  Ctrl-W:whole word\nEnter:find Tab:field Esc:cancel',document_font='vendor_extra',font_height=32)
+            check('Cancel Find retains large-font selection',['Escape'],source,document_font='vendor_extra',font_height=32,selection=True,invert=[0,9],same_transactions_as=matrix_reference)
+            check('File dialog stays readable with two-line font',[['Left Ctrl','O']],source,mode=2,screen='Open document\nNo named documents\n\nEscape:cancel',document_font='vendor_extra',font_height=32)
+            check('Cancel file list retains large-font selection',['Escape'],source,document_font='vendor_extra',font_height=32,selection=True,invert=[0,9],same_transactions_as=matrix_reference)
+
+    check('Restore owned Book preference',[chord,'Home','Left','Enter'],source,document_font='book_small',font_height=13,selection=True,invert=[0,9])
+    check('Disabled provider falls back safely',[],source,document_font='system',font_height=16,selection=True,invert=[0,9],fixture=dict(font_change=True,transport=[dict(provider_mask=0xaffa,disabled=True),dict(command=True,message=0x1b,parameter=0xfc,reply=0)]))
+    picker('Disabled provider picker highlights active fallback',[chord],6,0,4)
+    check('Cancel retains unavailable provider preference',['Escape'],source,document_font='system',font_height=16,selection=True,invert=[0,9])
+    check('Reenabled identity restores preference',[],source,document_font='book_small',font_height=13,selection=True,invert=[0,9],fixture=dict(font_change=True,transport=[dict(provider_mask=0xaffa,disabled=False),dict(command=True,message=0x1b,parameter=0xfc,reply=0)]))
+    previous=len(checks)
+    check('Font refusal preserves low-memory files',[chord,'End','Enter'],source,mode=5,error=0x01000001,preserve_from=previous,fixture=dict(pressure=True),screen='BetaWriter\nNot enough file memory\n\nEscape:back  File keys:switch')
+    check('Release font pressure',[],source,mode=5,fixture=dict(release_pressure=True),screen='BetaWriter\nNot enough file memory\n\nEscape:back  File keys:switch')
+    check('Low-memory refusal retains chosen font',['Escape'],source,document_font='book_small',font_height=13,selection=True,invert=[0,9])
+elif args.case == 'fonts-scroll':
+    chord=['Left Ctrl','Left Alt','Command','F']
+    line='a'*20
+    source=(line+'\r')*6
+    check('Choose Book before scrolling',[chord,'Home','Left','Enter'],'',document_font='book_small',font_height=13)
+    check('Scrolled end with five-line font',['File 3','End'],source,fixture=dict(slot=3,text=source),document_font='book_small',font_height=13,screen=(line+'\n')*4,caret=126,viewport=42)
+    check('Larger font keeps caret visible',[chord,'Left','Enter'],source,document_font='book_medium',font_height=16,screen=(line+'\n')*3,caret=126,viewport=63)
+    check('Smaller font shows more context',[chord,'Right','Right','Enter'],source,document_font='book_tiny',font_height=11,screen=(line+'\n')*5,caret=126,viewport=21)
+    check('Typing after scrolled font change',typing('end'),source+'end',document_font='book_tiny',font_height=11,screen=(line+'\n')*5+'end',caret=129,viewport=21)
+    check('Undo at scrolled position',[['Left Ctrl','Z']],source,document_font='book_tiny',font_height=11,screen=(line+'\n')*5,caret=126,viewport=21)
+    check('Native end redraw has no lost text',['End'],source,document_font='book_tiny',font_height=11,screen=(line+'\n')*5,caret=126,viewport=21)
+elif args.case == 'fonts-system':
+    chord=['Left Ctrl','Left Alt','Command','F']
+    check('Configured editor font is applet-owned',typing('abc'),'abc',document_font='terminal',font_height=8)
+    check('Owned choice uses standard shortcut',[chord,'Home','Left','Enter'],'abc',document_font='book_small',font_height=13)
+    check('Explicit built-in small choice',[chord,'End','Right','Enter'],'abc',document_font='system-small',font_height=9)
+    check('S has no action in font picker',[chord,'S','Escape'],'abc',document_font='system-small',font_height=9)
+    check('Refresh does not restore legacy preference',[],'abc',document_font='system-small',font_height=9,fixture=dict(transport=[dict(command=True,message=0x1b,parameter=0xfc,reply=0)]))
+    check('Other workspace uses chosen font',['File 2']+typing('next'),'next',document_font='system-small',font_height=9)
+elif args.case == 'fonts-initial':
+    if not args.private:parser.error('fonts-initial uses the private fixture beside original AlphaWord')
+    check('Capture initial non-default ROM preference',typing('abc'),'abc',document_font='terminal',font_height=8)
+    check('ROM changes elsewhere do not change BetaWriter',
+          ['Applets','Home','Enter',['Left Ctrl','Left Alt','Command','F'],'Home','Enter','Applets','Down','Enter'],
+          'abc',document_font='terminal',font_height=8)
+    check('New workspace uses captured preference',['File 2']+typing('next'),'next',document_font='terminal',font_height=8)
+    check('Return to original captured font',['File 1'],'abc',document_font='terminal',font_height=8)
+elif args.case == 'fonts-wordtools':
+    chord=['Left Ctrl','Left Alt','Command','F']
+    check('Owned font for dictionary workflows',[chord,'Home','Left','Enter'],'',document_font='book_small',font_height=13)
+    check('Owned styled spelling source',typing('**runn**'),'**runn**',document_font='book_small',font_height=13,render=[('**',0),('runn',1),('**',0)])
+    check('Suggestions retain owned document font',['Spell Check'],'**runn**',mode=12,word_phase=2,screen='Spelling: runn\n> run\nruin\nI:ignore E:edit C:context A:add',document_font='book_small',font_height=13)
+    check('Native spelling correction with owned font',['Enter'],'**run**',mode=12,word_phase=10,screen='Spell Check\nSpell check complete\n\nEnter:continue  Escape:back',document_font='book_small',font_height=13)
+    check('Return to owned styled document',['Escape'],'**run**',document_font='book_small',font_height=13,render=[('**',0),('run',1),('**',0)])
+    check('Undo with owned dictionary font',[['Left Ctrl','Z']],'**runn**',document_font='book_small',font_height=13,selection=True,invert=[2,6],render=[('**',0),('runn',1),('**',0)])
+    check('Owned styled thesaurus source',['File 2']+typing('**happy**')+['Home','Right','Right'],'**happy**',document_font='book_small',font_height=13,render=[('**',0),('happy',1),('**',0)])
+    check('Thesaurus replacement keeps owned font',[['Left Ctrl','T'],'Enter','Enter','Enter','Enter'],'**pleasant**',document_font='book_small',font_height=13,render=[('**',0),('pleasant',1),('**',0)])
+    check('Undo thesaurus in owned font',[['Left Ctrl','Z']],'**happy**',document_font='book_small',font_height=13,selection=True,invert=[2,7],render=[('**',0),('happy',1),('**',0)])
+elif args.case == 'fonts-fixed':
+    chord=['Left Ctrl','Left Alt','Command','F'];height=7 if args.fixed_font=='Small'else 6
+    source='abc'
+    check('Inherited fixed font',typing(source),source,document_font='terminal',font_height=height,caret=3)
+    check('Fixed font can switch to built-in small',[chord,'End','Enter'],source,document_font='system-small',font_height=9,caret=3)
+    check('Fixed font returns through family picker',[chord,'Home']+['Down']*4+['Enter'],source,document_font='terminal',font_height=height,caret=3)
+    check('Typing in dense fixed font',typing(' x'),source+' x',document_font='terminal',font_height=height,caret=5)
+    check('Undo in dense fixed font',[['Left Ctrl','Z']],source,document_font='terminal',font_height=height,caret=3)
+    check('Dense fixed font applies to workspace',['File 2']+typing('next'),'next',document_font='terminal',font_height=height,caret=4)
+elif args.case == 'fonts-no-providers':
+    chord=['Left Ctrl','Left Alt','Command','F'];source='abc'
+    check('Built-in font without providers',typing(source),source,document_font='system',font_height=16,caret=3)
+    check('Built-in small without providers',[chord,'Right','Enter'],source,document_font='system-small',font_height=9,caret=3)
+    check('Built-in normal without providers',[chord,'End','Left','Enter'],source,document_font='system',font_height=16,caret=3)
+    check('Empty family navigation stays bounded',[chord,'Home','Down','Up','Left','Escape'],source,document_font='system',font_height=16,caret=3)
+    check('S cannot change built-in selection',[chord,'S','Escape'],source,document_font='system',font_height=16,caret=3)
+elif args.case == 'fonts-resume':
+    if not args.session:parser.error('fonts-resume requires --session')
+    source='**a** *b*'
+    check('Owned font survives native restart',[],source,document_font='book_small',font_height=13,selection=True,invert=[0,9])
+    check('Font applies to restored second workspace',['File 2'],'second',document_font='book_small',font_height=13)
+    for slot in range(3,9):
+        check(f'Owned font initializes restored workspace {slot}',[f'File {slot}'],'',document_font='book_small',font_height=13)
+    check('Restore source after restart',['File 1'],source,document_font='book_small',font_height=13,selection=True,invert=[0,9])
 elif args.case == 'word-parity':
     check('Capitalized word source',typing('Happy')+['Home'],'Happy')
     check('Capitalized thesaurus replacement',[['Left Ctrl','T'],'Enter','Enter','Enter','Enter'],'pleasant')
@@ -836,7 +975,7 @@ elif args.case == 'layout':
     kw=dict(render=[(visible+'**',0),('bold',1),('**',0)],source_render=[(paragraph+'**',0),('bold',1),('**',0)],caret=9008)
     check('Identical styled 9000-byte paragraph',['File 2','End'],text,fixture=dict(slot=2,text=encoded),**kw)
     check('Public refresh seek and font reflow preserve source',['End'],text,fixture=dict(layout=True),**kw)
-elif args.case == 'usb':
+elif args.case in ('usb','fonts-usb'):
     first='**first**' if args.styled else 'first'
     connected='BetaWriter USB keyboard\nSend:document  Ctrl+File:select\n\nEscape:cancel Send'
     sending='BetaWriter USB keyboard\nSending document...\n\nEscape:cancel Send'
@@ -957,6 +1096,18 @@ elif args.case == 'viewport':
     check('Leave wrapped workspace',['File 4']+typing('side'),'side',caret=4)
     check('Return to wrapped caret',['File 3'],wrapped,screen=wrapped_screen,caret=51,viewport=0,cursor=[150,8])
 
+if args.case in ('fonts','fonts-resume','fonts-scroll','fonts-system','fonts-wordtools','fonts-fixed','fonts-no-providers','fonts-initial'):
+    for item in checks:
+        item['global_font_reference']=None if args.case in ('fonts-system','fonts-initial') else 1 if args.case in ('fonts-scroll','fonts-wordtools','fonts-fixed','fonts-no-providers') else 2
+        if item['text']=='**a** *b*' and item.get('document_font') and item['mode']==0:
+            item['render']=[('**',0),('a',1),('** *',0),('b',2),('*',0)]
+
+if args.case=='fonts-usb':
+    checks[0]['keys']=[['Left Ctrl','Left Alt','Command','F'],'End','Enter']+checks[0]['keys']
+    for item in checks:
+        item['document_font']='system-small';item['font_height']=9
+        item['global_font_reference']=1
+
 (out/'checks.json').write_text(json.dumps(checks,indent=2)+'\n')
 def lua(v):
     if v is None:return "nil"
@@ -969,9 +1120,17 @@ def lua(v):
 if args.case=='search':
     for checkpoint in checks:checkpoint.setdefault('clipboard','one ONE stone one')
 
+if args.session or args.case in ('fonts-no-providers','fonts-initial'):
+    setup_keys=[]
+elif stock:
+    setup_keys=[['Left Ctrl','Left Alt','Command','F'],'Home','End','Enter']
+else:
+    all_families=args.case in ('fonts','fonts-resume','fonts-scroll','fonts-system','fonts-wordtools','fonts-fixed')
+    setup_keys=[['Left Ctrl','Left Alt','Command','F'],'Home']+['Down']*(4 if all_families else 0)+['Enter']
+
 config=dict(output=str(out),lcd_module=str(HERE/'NeoLCD.lua'),symbols=symbols,
             applet_id=0xff60 if args.private else 0xa000,stock=stock,resume=bool(args.session),
-            measure_stack=args.case=='foundation',font_height=13 if args.font=='sans' else 8,checks=checks)
+            measure_stack=args.case=='foundation',initialize_legacy_font=args.case=='fonts-initial',font_setup_keys=setup_keys,font_height=16 if args.case=='fonts-no-providers' else (7 if args.fixed_font=='Small'else 6) if args.case=='fonts-fixed' else 13 if args.font=='sans' else 8,checks=checks)
 script='\n'.join('local '+k+'='+lua(v) for k,v in config.items())+'\n'+(HERE/'WriterHarness.lua').read_text()
 (out/'run.lua').write_text(script)
 with (out/'mame.log').open('w') as log:

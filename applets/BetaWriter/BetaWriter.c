@@ -6,6 +6,7 @@
 #include "Search.h"
 #include "History.h"
 #include "WordTools.h"
+#include "FontMenu.h"
 #if WRITER_HISTORY_TEST
 #include "HistoryTest.h"
 #endif
@@ -25,14 +26,18 @@ APPLET_INFO("TEST ONLY: journal regression driver")
 APPLET_INFO("Native editor foundation; development only")
 #endif
 APPLET_VERSION(0, 1, "a")
+/* Let the standard font chord reach the owned picker. */
+// clang-format off
 #if WRITER_AS3000
 APPLET_FLAGS(0x40)
 #else
-APPLET_FLAGS(APPLET_FLAG_ALLOW_FONT_DIALOG | 0x40 | APPLET_FLAG_NEO_REQUIRED)
+APPLET_FLAGS(0x40 | APPLET_FLAG_NEO_REQUIRED)
 #endif
     .settingsOffset = (uint32_t)&__betawriter_settings_offset,
-   .fileUsage = 8192,
-   APPLET_LANGUAGE_EN_US APPLET_HEADER_END
+    .fileUsage = 8192,
+APPLET_LANGUAGE_EN_US
+APPLET_HEADER_END
+    // clang-format on
 
     enum {
         EDIT,
@@ -47,7 +52,8 @@ APPLET_FLAGS(APPLET_FLAG_ALLOW_FONT_DIALOG | 0x40 | APPLET_FLAG_NEO_REQUIRED)
         SEARCH_ACTIONS,
         SEARCH_NOTICE,
         SEARCH_BUSY,
-        WORD_TOOLS
+        WORD_TOOLS,
+        FONT_MENU
     };
 /* Named app-owned state is read by deterministic tests, never used as an
  * injected command mailbox. No borrowed AlphaWord state or exception hooks. */
@@ -74,6 +80,10 @@ static void Row(uint8_t row, const char* text) {
 static void Redraw(void) {
     int32_t status;
     ClearScreen();
+    if(g_mode == FONT_MENU) {
+        FontMenuDraw();
+        return;
+    }
     if(g_mode == WORD_TOOLS) {
         WordToolsDraw();
         return;
@@ -114,7 +124,7 @@ static void Redraw(void) {
         Row(1, "Ctrl-S:name  Ctrl-O:open  Ctrl-N:new");
         Row(2, "Clear:named close / unnamed clear");
         Row(3, "Ctrl-Z:undo  Ctrl-Y:redo");
-        Row(4, "Ctrl-Alt-D:delete  Esc:back");
+        Row(4, "Ctrl-Alt-Cmd-F:font Ctrl-Alt-D:delete");
     } else {
         Row(1, "BetaWriter");
         Row(2, g_error == WRITER_ERROR_UNSUPPORTED ? "Unsupported document or user mode"
@@ -127,6 +137,7 @@ static void Redraw(void) {
 }
 
 static void Complete(int32_t result) {
+    if(g_mode == FONT_MENU) FontMenuClose();
     if(g_mode == SEARCH_BUSY) SearchCancel();
     if(g_mode == WORD_TOOLS) WordToolsCancel();
     g_error = result;
@@ -250,6 +261,10 @@ static void Dispatch(Message_e message, uint32_t param, uint32_t* status) {
     }
     if(WriterTransfer(message, (UsbRequest_t*)param, status)) {
         if(g_usb_connected) {
+            if(g_mode == FONT_MENU) {
+                FontMenuClose();
+                g_mode = EDIT;
+            }
             SearchCancel();
             WordToolsCancel();
         }
@@ -272,12 +287,14 @@ static void Dispatch(Message_e message, uint32_t param, uint32_t* status) {
     }
     if(message == MSG_SETFOCUS) {
         ++g_focus_count;
+        FontMenuClose();
         WordToolsCancel();
         SearchCancel();
         Complete(DocumentsStart());
         return;
     }
     if(message == MSG_KILLFOCUS) {
+        FontMenuClose();
         WordToolsCancel();
         SearchCancel();
         HistoryBreakGroup();
@@ -286,6 +303,24 @@ static void Dispatch(Message_e message, uint32_t param, uint32_t* status) {
         DocumentsCheckpoint();
         WriterTransferReset();
         SetCursorMode(CURSOR_MODE_HIDE);
+        return;
+    }
+    if(message == MSG_REFRESH && param == MSG_REFRESH_FONTS && g_ready) {
+        EditorFeaturesReset();
+        TextEditorHandleMessage(DocumentsEditor(), message, param, 0, &operation);
+        if(!operation) operation = FontMenuApply(DocumentsEditor());
+        if(operation)
+            Complete(operation);
+        else
+            Redraw();
+        return;
+    }
+    if(g_mode == FONT_MENU && (message == MSG_KEY || message == MSG_CHAR || message == MSG_IDLE ||
+                               message == MSG_REFRESH)) {
+        bool closed;
+        operation = FontMenuHandle(message, param, &closed);
+        if(message == MSG_KEY) ignore_char = TranslateKeyToChar(param);
+        if(operation || closed) Complete(operation);
         return;
     }
     if(g_mode == WORD_TOOLS && (message == MSG_KEY || message == MSG_CHAR || message == MSG_IDLE ||
@@ -403,6 +438,13 @@ static void Dispatch(Message_e message, uint32_t param, uint32_t* status) {
             return;
         }
         if(!g_ready) return;
+        if(key == KEY_F && modifiers == (KEY_MOD_CTRL | KEY_MOD_ALT | KEY_MOD_CMD)) {
+            if(FontMenuOpen())
+                g_mode = FONT_MENU;
+            else
+                Complete(TEXT_ERROR_UNIMPLEMENTED);
+            return;
+        }
         if(key == KEY_SPELL_CHECK) {
             WordToolsStartSpelling(modifiers);
             if(WordToolsActive()) {

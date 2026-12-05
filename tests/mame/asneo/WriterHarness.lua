@@ -219,6 +219,33 @@ local function capture()
  local ed,ui,err,focus,ai,flash,a=state();assert(ed,'writer state missing')
  if check.mode~=nil then assert(ui==check.mode,'wrong UI mode '..ui)end
  if check.error~=nil then assert(err==check.error,'wrong operation status '..err)end
+ if check.document_font or check.family_picker then dump(string.format('global-font-%02d.bin',index),0x5c7a,20)end
+ if check.font_height then assert(m:read_u8(m:read_u32(ed+78))==check.font_height,'selected font height')end
+ if check.family_picker then
+  local fp=a+symbols.g_font_picker;local handle=m:read_u16(fp)
+  local id=handle==32 and 0x10000 or 0
+  if handle>0 and handle<32 then id=m:read_u16(m:read_u32(0xe0a+4*handle)+20)end
+  assert(id==check.family_picker.id,'picker provider identity '..id)
+  assert(m:read_u8(fp+4)==check.family_picker.target,'picker target line count')
+ end
+ if check.document_font then
+  for face=0,3 do
+   local p=m:read_u32(ed+78+4*face);assert(p>=0x1000 and p<0x800000,'font descriptor bounds')
+   local prefix=string.format('font-%d-%02d',face,index)
+   dump(prefix..'.bin',p,16)
+   local h,w,stride=m:read_u8(p),m:read_u8(p+1),m:read_u8(p+2)
+   local wp,op,bp=m:read_u32(p+4),m:read_u32(p+8),m:read_u32(p+12)
+   if wp~=0 then dump(prefix..'-widths.bin',wp,256)end
+   if op~=0 then dump(prefix..'-offsets.bin',op,512)end
+   local extent=0
+   for c=0,255 do
+    local width=wp~=0 and m:read_u8(wp+c)or w
+    local offset=op~=0 and m:read_u16(op+2*c)or c*stride
+    extent=math.max(extent,offset+width*((h+7)//8))
+   end
+   assert(extent<=32768,'font pixel extent');dump(prefix..'-pixels.bin',bp,extent)
+  end
+ end
  if check.fallbacks then local _,_,_,_,_,_,base=state();assert(m:read_u32(base+symbols.g_paste_fallback)==check.fallbacks,'paste fallback count')end
  if check.prescrolls then local _,_,_,_,_,_,base=state();assert(m:read_u32(base+symbols.g_prescroll_count)==check.prescrolls,'prescroll count')end
  if check.focus_min then assert(focus>=check.focus_min,'missing native focus cycle')end
@@ -300,7 +327,8 @@ emu.register_frame_done(function()
      local ed=state()
      if applet_id~=0xa000 and not private_launched then
       private_launched=true
-      begin_keys({'Applets','Home','Down','Enter'},'boot')
+      local initial=initialize_legacy_font and {{'Left Ctrl','Left Alt','Command','F'},'Home','End','Enter','Applets','Home','Down','Enter'} or {'Applets','Home','Down','Enter'}
+      begin_keys(initial,'boot')
      elseif ed and m:read_u16(ed)~=0 then
       if not native_layout_tap then
        native_layout_tap=m:install_read_tap(0x42b5d0,0x42b5d1,'writer_native_layout_mode',function()
@@ -396,9 +424,9 @@ emu.register_frame_done(function()
         end
        end)
       end
-      -- Real global font chooser. Only the installed terminal fixture is
-      -- selected; subsequent captures use its verified 6x8 profile.
-      begin_keys({{'Left Ctrl','Left Alt','Command','F'},'Home','End','Enter'},'ready')
+      -- Use the foreground applet's actual picker to select the font fixture.
+      -- Resumed sessions retain their existing preference without reselection.
+      begin_keys(font_setup_keys,'ready')
      end
     end
    end
@@ -535,7 +563,7 @@ emu.register_frame_done(function()
      print('PASS transfer callback',index,fixture_index,string.format('%x',e.message or e.native or e.selector),reply)
     end
     local ed=state();local font=m:read_u32(ed+78)
-    assert(font==fixture_font,'fixture changed active editor font')
+    if not fixture_check.fixture.font_change then assert(font==fixture_font,'fixture changed active editor font')end
     if fixture_check.fixture.pressure then
      local _,_,_,_,ai=state();local first=m:read_u32(0xfd2+8*ai)
      print('PRESSURE API',string.format('%x',op[1]),result,'current',string.format('%x',m:read_u32(0x34d2)),

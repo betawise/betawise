@@ -58,6 +58,14 @@ int main(void) {
  FontPickerMove(1,0);assert(FontPickerChoice()==7); /* Native Neo Font family. */
  FontPickerMove(1,0);assert(FontPickerChoice()==11); /* Community Small stays separate. */
  assert(!FontPickerCanResize(-1) && !FontPickerCanResize(1));
+ for(unsigned index=1;index<32;++index)names[index]=0;
+ FontPickerBegin(read_name,7);assert(FontPickerChoice()==0);
+ FontPickerMove(1,0);assert(FontPickerChoice()==0);
+ FontPickerMove(-1,0);assert(FontPickerChoice()==0);
+ FontPickerMove(0,1);assert(FontPickerChoice()==32);
+ FontPickerEdge(true);assert(FontPickerChoice()==32);
+ FontPickerMove(0,1);assert(FontPickerChoice()==32);
+ FontPickerMove(0,-1);assert(FontPickerChoice()==0);
  assert(reads>32);return 0;
 }
 

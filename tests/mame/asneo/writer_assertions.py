@@ -53,8 +53,18 @@ def verify(out):
             for x in range(w):
                 if data[(y//8)*w+x] & (1<<(y%8)):tile.putpixel((x,y),0)
         system_glyphs.append(tile)
+    from picker_reference import PickerReference
+    from writer_fonts import editor_fonts
+    picker_reference=PickerReference()
+    default_faces,default_height=faces,height
     results=[]
     for index,check in enumerate(checks,1):
+        if check.get('document_font') or check.get('family_picker'):
+            baseline=check.get('global_font_reference',2)
+            if baseline is not None:assert (out/f'global-font-{index:02d}.bin').read_bytes()==(out/f'global-font-{baseline:02d}.bin').read_bytes(),'owned picker changed global font selection'
+        faces,height=default_faces,default_height
+        font_tiles=editor_fonts(out,index,check,root,rom) if check.get('document_font') else None
+        if font_tiles:height=check['font_height'];faces=None
         state=json.loads((out/f'state-{index:02d}.json').read_text())
         table=(out/f'table-{index:02d}.bin').read_bytes()
         records=[]
@@ -97,8 +107,8 @@ def verify(out):
                 actual.append((1 if flags&4 else 0)|(2 if flags&8 else 0))
             expected_faces=[face for text,face in check.get('source_render',check['render']) for _ in text]
             assert actual==expected_faces,(check['name'],'source faces',actual,expected_faces)
-        if 'same_history_as' in check:
-            previous_index=check['same_history_as']
+        if 'same_history_as' in check or 'same_transactions_as' in check:
+            previous_index=check.get('same_history_as',check.get('same_transactions_as'))
             previous_editor=(out/f'editor-{previous_index:02d}.bin').read_bytes()
             old_id=int.from_bytes(previous_editor[:2],'big')
             old_table=(out/f'table-{previous_index:02d}.bin').read_bytes()
@@ -106,7 +116,11 @@ def verify(out):
             old_raw=(out/f'file-{previous_index:02d}-{old_slot+1:02d}.bin').read_bytes()
             new_raw=(out/f'file-{index:02d}-{next(n for n,r in enumerate(records,1)if r["id"]==current_id):02d}.bin').read_bytes()
             _,old_root=split_history(old_raw);_,new_root=split_history(new_raw)
-            assert old_root and new_root and old_raw[-old_root['bytes']:]==new_raw[-new_root['bytes']:],(check['name'],'history changed on retrieval')
+            assert old_root and new_root,(check['name'],'missing journal')
+            if 'same_transactions_as' in check:
+                assert all(old_root[key]==new_root[key] for key in ('current','next','count','transactions')),(check['name'],'font operation changed undo transactions')
+            else:
+                assert old_raw[-old_root['bytes']:]==new_raw[-new_root['bytes']:],(check['name'],'history changed on retrieval')
         if 'history_count' in check:assert current['history_count']==check['history_count'],(check['name'],'history count')
         if 'file_count' in check:assert len(records)==check['file_count'],(check['name'],'file count',len(records))
         if 'clipboard_faces' in check:
@@ -167,11 +181,11 @@ def verify(out):
         screen=check.get('screen',check.get('text','')).replace('\r','\n')
         system_dialog=(state['mode']!=0 or check.get('usb',False) or check.get('native_dialog',False))and not check.get('document_view',False)
         active_height=16 if system_dialog else height
-        screen_height=64 if system_dialog else (65 if faces else 64)
+        screen_height=64 if system_dialog else (65 if faces or font_tiles else 64)
         expected=Image.new('L',(264,screen_height),255)
         x=12 if system_dialog else 0
         y=ordinal=0
-        drawing=[(c,face)for text,face in check.get('render',[(screen,0)]) for c in text.replace('\r','\n')]
+        drawing=[] if check.get('family_picker') else [(c,face)for text,face in check.get('render',[(screen,0)]) for c in text.replace('\r','\n')]
         for c,face in drawing:
             if c=='\n':
                 if 'invert' in check and check['invert'][0]<=ordinal<check['invert'][1]:
@@ -179,14 +193,25 @@ def verify(out):
                 x=12 if system_dialog else 0;y+=active_height;ordinal+=1;continue
             if system_dialog:
                 width=6;tile=system_glyphs[ord(c)]
+            elif font_tiles:
+                tile=font_tiles[face][ord(c)];width=tile.width
             elif faces:
                 glyph=faces[face][ord(c)];width=glyph.width
                 tile=ImageChops.invert(glyph.convert('L'))
             else:
                 width=6;tile=glyphs.crop((ord(c)*6,0,ord(c)*6+6,8))
-            assert y+active_height<=screen_height and x+width<=264,'reference needs explicit wrap/viewport'
+            assert x+width<=264 and y<screen_height,'reference needs explicit wrap/viewport'
+            if y+active_height>screen_height:
+                assert font_tiles and ImageChops.invert(tile.crop((0,screen_height-y,width,tile.height))).getbbox() is None,'font has ink beyond the verified display rows'
             if 'invert' in check and check['invert'][0]<=ordinal<check['invert'][1]: tile=ImageChops.invert(tile)
             expected.paste(tile,(x,y));x+=width;ordinal+=1
+        if check.get('family_picker'):
+            expected=picker_reference.render(check,rom).crop((0,0,264,64))
+            screen_height=64
+        if font_tiles and 'caret' in check and '\r' not in check['text']:
+            prefix=[(ord(c),face)for text,face in check.get('render',[(check['text'],0)])for c in text][:check['caret']]
+            expected_x=sum(font_tiles[face][c].width for c,face in prefix)
+            assert struct.unpack_from('>HH',editor,60)==(expected_x,0),(check['name'],'asset-derived caret geometry')
         reference=out/f'expected-{index:02d}.png';expected.save(reference)
         comparison=compare([out/f'checkpoint-{index:02d}.lcd.json'],reference,out/f'bitmap-{index:02d}',screen_size=(264,screen_height))
         if 'callback_budget' in check:
@@ -211,7 +236,7 @@ def verify(out):
             mapping={int(fields[0],0):int(fields[1],0)for line in charset.splitlines()if line and not line.startswith('#')and (fields:=line.split())[1]!='UNMAPPED'}
             assert mapping[0x97]==0x2014 and all(ord(c)<128 or ord(c)==0x97 for c in screen)
             assert ImageChops.invert(glyphs.crop((0x97*6,0,0x98*6,8))).getbbox()
-        if 'invert' not in check and not faces and not system_dialog and not check.get('native_byte_profile'):
+        if 'invert' not in check and not font_tiles and not faces and not system_dialog and not check.get('native_byte_profile'):
             reading=decode(out/f'checkpoint-{index:02d}.lcd.json')
             # Canonical reader trims empty rows at both ends. The independent
             # complete bitmap assertion above still verifies their geometry.

@@ -7,7 +7,7 @@ CPPFLAGS += -DWRITER_HISTORY_TEST=$(HISTORY_TEST)
 BUILD_DIR ?= build/$(if $(filter 1,$(AS3000)),as3000-,)$(if $(filter 1,$(PRODUCTION)),a000,private)
 CPPFLAGS += -DWRITER_A000=$(PRODUCTION) -DWRITER_AS3000=$(AS3000)
 SOURCES = BetaWriter.c Documents.c Transfers.c Settings.c EditorFeatures.c \
-          TextSource.c Editing.c Clipboard.c NativeEditor.c ListAssist.c Dialogs.c Search.c History.c HistoryStorage.c WordServices.c WordTools.c
+          TextSource.c Editing.c Clipboard.c NativeEditor.c ListAssist.c Dialogs.c Search.c History.c HistoryStorage.c WordServices.c WordTools.c FontMenu.c
 ifeq ($(HISTORY_TEST),1)
 SOURCES += HistoryTest.c
 endif

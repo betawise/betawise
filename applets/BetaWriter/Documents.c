@@ -1,4 +1,5 @@
 #include "Documents.h"
+#include "FontMenu.h"
 #include "EditorFeatures.h"
 #include "History.h"
 #include "NativeEditor.h"
@@ -301,6 +302,7 @@ int32_t DocumentsActivate(unsigned slot) {
     g_active_slot = slot;
     g_ready = 1;
     TextEditorHandleMessage(&workspace->editor, MSG_REFRESH, MSG_REFRESH_FONTS, 0, &status);
+    if(!status) status = FontMenuApply(&workspace->editor);
     if(!status && selection)
         status = RestoreSelection(&workspace->editor, anchor, caret, selection);
     EditorFeaturesReset();

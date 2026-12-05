@@ -14,7 +14,7 @@ class PickerReference:
 
     def render(self, check, rom):
         spec=check['family_picker']; selected=spec['family']; height=9
-        if 'F' in check.get('keys',[]):
+        if 'F' in check.get('keys',[]) or spec.get('opened',False):
             self.top=max(0,selected-6+1)
         first=10
         rows=6
@@ -37,7 +37,7 @@ class PickerReference:
         def invert(top):
             for y in range(top,top+height):
                 for x in range(264):ink.putpixel((x,y),255-ink.getpixel((x,y)))
-        text(6,0,258,'Select a font, then press Enter.');invert(0)
+        text(6,0,258,spec.get('title','Select a font, then press Enter.'));invert(0)
         for family in range(self.top,min(7,self.top+rows)):
             y=first+(family-self.top)*height
             text(6,y,108 if family==selected else 258,FAMILIES[family])

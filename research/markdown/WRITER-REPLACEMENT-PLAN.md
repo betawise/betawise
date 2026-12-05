@@ -359,3 +359,15 @@ cursor-word spelling, suggestions, replacement/ignore scopes, manual edits,
 context, user dictionary policy, categories, synonyms/antonyms, follow-up
 queries and clipboard/replacement choices are covered in
 [word-tool parity and acceptance](BETAWRITER-WORD-TOOLS.md).
+
+
+## Owned font selection
+
+The [font-picker implementation and acceptance](BETAWRITER-FONTS.md) now cover
+Neo family/size selection, built-in fonts, one-time ROM-default capture,
+stable provider identity and native editor application. Ctrl-Alt-Command-F opens
+the shared SDK picker using the standard Neo chord. BetaWriter clears the
+stock-chooser capability flag so firmware forwards that chord to its controller.
+There is no supported global-font setter, so an owned selection is a BetaWriter
+independent choice initialized from the ROM shared editing-font preference. AS3000 displays a fixed-font notice.
+Shortcut/layout preferences remain separate subsequent work.

@@ -59,7 +59,19 @@ local stages={
  {lines={'- first','- last'},source='- first\r- last',keys={'Left Ctrl','z  Z'}},
  {lines={'- first','- '..string.rep(string.char(255),6)..string.char(235)},source='- first\r- second'}
 }
-if case_name=='spelling' then
+if case_name=='fonts' then
+ stages={stages[1],stages[2],stages[3],
+  {lines={},text='font body'},
+  {lines={'font body'},source='font body',keys={'Left Ctrl','Left Alt/Option','Command','f  F'}},
+  {lines={'Display font','AS3000 uses its fixed display font','','Enter:back  Escape:back'},text='\r'},
+  {lines={'font body'},source='font body',keys={'Left Ctrl','Left Alt/Option','Command','f  F'}},
+  {lines={'Display font','AS3000 uses its fixed display font','','Enter:back  Escape:back'},keys={'Esc'}},
+  {lines={'font body'},source='font body',keys={'Left Ctrl','z  Z'}},
+  {lines={},source='',keys={'Left Ctrl','y  Y'}},
+  {lines={'font body'},source='font body',keys={'Left Ctrl','Left Alt/Option','Command','f  F'}},
+  {lines={'Display font','AS3000 uses its fixed display font','','Enter:back  Escape:back'},keys={'Esc'}},
+  {lines={'font body'},source='font body'}}
+elseif case_name=='spelling' then
  stages={stages[1],stages[2],stages[3],
   {lines={},text='runn'},
   {lines={'runn'},source='runn',keys={'Spell Check'}},

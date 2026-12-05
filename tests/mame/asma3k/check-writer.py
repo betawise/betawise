@@ -14,7 +14,7 @@ WORKSPACE=REPO.parent
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output',type=Path,required=True)
 parser.add_argument('--no-build',action='store_true')
-parser.add_argument('--case',choices=['foundation','spelling','thesaurus'],default='foundation')
+parser.add_argument('--case',choices=['foundation','spelling','thesaurus','fonts'],default='foundation')
 args=parser.parse_args()
 out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
 image=REPO/'applets/BetaWriter/build/as3000-a000/BetaWriter.OS3KApp'
@@ -27,7 +27,7 @@ romdir=out/'roms/asma3k';romdir.mkdir(parents=True)
 (romdir/'os3krom.os3kos').symlink_to(rom)
 (romdir/'smallos3krom.os3kos').symlink_to(WORKSPACE/'mame/roms/asma3k/smallos3krom.os3kos')
 symbols={line.split()[2]:int(line.split()[0],16)&0x7fffffff for line in subprocess.check_output(['m68k-linux-gnu-nm',str(image.with_suffix('.elf'))],text=True).splitlines()if len(line.split())==3}
-if args.case!='foundation':
+if args.case in ('spelling','thesaurus'):
     flash=bytearray(b'\xff'*0x100000)
     full=rom.read_bytes();small=(WORKSPACE/'mame/roms/asma3k/smallos3krom.os3kos').read_bytes()
     flash[:len(small)]=small;flash[0xc0000:]=full[:0x40000];flash[0x4000:0x4000+len(full)-0x40000]=full[0x40000:]
@@ -52,6 +52,6 @@ for path in out.glob('file-*.bin'):
     source=(out/path.name.replace('file-','source-')).read_bytes().decode('latin1')
     validate_source(source,root)
 count=log.count('PASS AS3000 writer checkpoint ')
-assert count==(25 if args.case=='foundation' else 12),('incomplete AS3000 checkpoints',count)
+assert count==(25 if args.case=='foundation' else 13 if args.case=='fonts' else 12),('incomplete AS3000 checkpoints',count)
 (out/'results.json').write_text(json.dumps(dict(checkpoints=count,journals='independently replayed',screen='exact native DDRAM and cursor'))+'\n')
 print('PASS AS3000 writer shared dialogs, search/replace, list assistance, files and history',count,out)

@@ -17,6 +17,6 @@ $(OS3K_COMPILER_STAMP): FORCE_OS3K_MODES $(OS3K_TOP)/toolchain/config.mk
 	if ! cmp -s "$@.tmp" "$@"; then mv "$@.tmp" "$@"; else rm -f "$@.tmp"; fi
 
 $(OS3K_LINK_STAMP): FORCE_OS3K_MODES $(OS3K_COMPILER_STAMP)
-	@set -e; { cat "$(OS3K_COMPILER_STAMP)"; printf '%s\n' '$(LDFLAGS)' '$(APPLET_LIBS)'; \
+	@set -e; { cat "$(OS3K_COMPILER_STAMP)"; printf '%s\n' '$(subst ','"'"',$(LDFLAGS))' '$(subst ','"'"',$(APPLET_LIBS))'; \
 	  $(CROSS_COMPILE)ld --version; } > "$@.tmp"; \
 	if ! cmp -s "$@.tmp" "$@"; then mv "$@.tmp" "$@"; else rm -f "$@.tmp"; fi
