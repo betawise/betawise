@@ -28,7 +28,7 @@ APPLET_VERSION(0, 1, "a")
 #if WRITER_AS3000
 APPLET_FLAGS(0x40)
 #else
-APPLET_FLAGS(APPLET_FLAG_ALLOW_FONT_DIALOG | 0x40)
+APPLET_FLAGS(APPLET_FLAG_ALLOW_FONT_DIALOG | 0x40 | APPLET_FLAG_NEO_REQUIRED)
 #endif
     .settingsOffset = (uint32_t)&__betawriter_settings_offset,
    .fileUsage = 8192,

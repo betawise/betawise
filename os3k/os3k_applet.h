@@ -387,9 +387,19 @@ extern char __os3k_ram_size;
 
 /** @brief Hide the applet from the regular applet list. */
 #define APPLET_FLAG_HIDDEN 0x001
+/** @brief Require Neo hardware when installing with AlphaSmart Manager.
+ * AlphaSmart Manager 2.3/2.4 rejects this flag on AS3000. This is not a minimum
+ * firmware version or a runtime capability check; custom installers must
+ * enforce their own compatibility policy.
+ */
+#define APPLET_FLAG_NEO_REQUIRED 0x010
 /** @brief Identify an applet as a font provider. */
-#define APPLET_FLAG_FONT (0x010 | APPLET_FLAG_FONT_PROVIDER)
-/** @brief Font-provider bit tested by the native Neo font enumerator. */
+#define APPLET_FLAG_FONT (APPLET_FLAG_NEO_REQUIRED | APPLET_FLAG_FONT_PROVIDER)
+/** @brief Include an applet in the native Neo font-provider enumeration.
+ * Verified from the System 3.15 chooser's bit-5 test on header byte 0x13,
+ * not inferred just from font names or common vendor flags (0x31).
+ * The disable/context-lock mask is checked separately.
+ */
 #define APPLET_FLAG_FONT_PROVIDER 0x020
 
 /** @brief Test the same font-provider flag used by the native Neo selector.
@@ -403,7 +413,10 @@ static inline bool AppletIsFont(uint32_t index) {
 
 /** @brief Advertise support for the font selection dialog. */
 #define APPLET_FLAG_ALLOW_FONT_DIALOG 0x080
-/** @brief Mark the applet as requiring wireless support. */
+/** @brief Mark the applet as requiring wireless support.
+ * NEO Manager 3.9.3 reads this bit for its wireless-only installation warning;
+ * that path tests selected-device state, not a minimum firmware version.
+ */
 #define APPLET_FLAG_WIRELESS_REQUIRED 0x100
 
 /** @brief Read an applet's disable/context-lock mask.

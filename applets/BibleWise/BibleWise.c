@@ -67,7 +67,7 @@ APPLET_HEADER_BEGIN
     APPLET_NAME(BIBLE_APP_NAME)
     APPLET_INFO("Find words or verses; Option-Up/Down chapters")
     /* Keep the font shortcut local; the ROM chooser changes the system font. */
-    APPLET_FLAGS(0)
+    APPLET_FLAGS(APPLET_FLAG_NEO_REQUIRED)
     .fileCount = 1,
     APPLET_VERSION(0, 2, "a")
     APPLET_LANGUAGE_EN_US
