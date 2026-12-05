@@ -47,14 +47,15 @@ typedef enum _RopCode_e {
 
 /** @brief Clear the display and move the text cursor to row 1, column 1.
  *
- * Resets Betawise's Neo scrolling state.
+ * Uses the firmware renderer by default. When terminal support is linked,
+ * also resets Betawise's Neo scrolling state.
  */
 void ClearScreen(void);
 
 /** @brief Set the one-based text position and cursor visibility.
  *
- * Betawise uses its selected Neo font and scrolls
- * when the row passes its text area.
+ * Uses firmware coordinates by default. When terminal support is linked,
+ * uses its selected Neo font and scrolls when the row passes its text area.
  * @param row One-based text row.
  * @param col One-based text column.
  * @param cursor_mode Cursor visibility.

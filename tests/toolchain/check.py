@@ -788,6 +788,127 @@ target: .space 2
         self.assertNotIn('move.l %a5,-(%sp)', assemblies['patched', '-msep-data'])
         self.assertNotIn('movem', assemblies['patched', '-msep-data'])
 
+    def test_crt_fixup_table_displacement_guard(self):
+        script=self.out/'distant-table.lds'
+        script.write_text((SDK/'os3k/os3k.lds').read_text().replace(
+            '.data.reloc : {', '.data.reloc 0x8000 : {'))
+        code='.text\n.globl Os3kEntry\nOs3kEntry:rts\n'
+        _,result=self.link(code,script=script,success=False)
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn(b'CRT fixup table offset must fit',result.stderr)
+
+    def test_sdk_crt_ram_boundaries(self):
+        cases = [
+            ('empty', '', '*s=(m==24 || m==25)?0:1;', False),
+            ('minimal', '', '*s=(m==24 || m==25)?0:1;', True),
+            ('data', 'static volatile unsigned char value=55;',
+             'if(m==24){*s=value!=55;value=66;}else *s=value!=66;', False),
+            ('data-word', 'static volatile unsigned value=55;',
+             'if(m==24){*s=value!=55;value=66;}else *s=value!=66;', False),
+            ('bss', 'static volatile unsigned char value;',
+             'if(m==24){*s=value!=0;value=66;}else *s=value!=66;', False),
+            ('aligned', 'static volatile unsigned char value=55;'
+             'static volatile unsigned char zero __attribute__((aligned(16)));'
+             'static volatile unsigned char* volatile pointer=&zero;',
+             'if(m==24){*s=value!=55 || pointer!=&zero || *pointer!=0;zero=66;}'
+             'else *s=zero!=66 || value!=55;', False),
+            ('large-bss', 'static volatile unsigned char zeros[131074];',
+             'if(m==24){*s=0;for(unsigned i=0;i<sizeof zeros;i++)if(zeros[i])*s=1;'
+             'zeros[sizeof zeros-1]=66;}else *s=zeros[sizeof zeros-1]!=66;', False),
+        ]
+        for name, declarations, body, minimal in cases:
+            with self.subTest(case=name):
+                source, obj=self.out/(name+'.c'),self.out/(name+'.o')
+                source.write_text(declarations+'\nvoid ProcessMessage(unsigned m,unsigned p,unsigned*s)'
+                                  '{(void)p;'+body+'}\n')
+                run([PREFIX+'gcc','-Os','-ffunction-sections','-fdata-sections','-c',source,'-o',obj])
+                extra=[obj]
+                if minimal: extra += [SDK/'os3k/build/crt0-minimal.o']
+                extra += [SDK/'os3k/build/libos3k.a']
+                output,_=self.link('',extra=extra)
+                v=symbols(elf(output)); size=v['__os3k_ram_size']; entry=v['Os3kEntry']
+                self.assertEqual(v['__os3k_minimal_startup'],int(minimal))
+                if minimal:self.assertEqual(size,0)
+                flat=self.out/(name+'.bin')
+                run([PREFIX+'objcopy','-O','binary',output,flat])
+                self.assertEqual(struct.unpack_from('>I',flat.read_bytes(),0x84)[0],entry)
+                driver=self.out/'crt-driver.s'
+                driver.write_text(f""".text
+.globl _start
+_start:
+ lea ram1,%a5
+ lea image1+{entry},%a4
+ bsr test
+ lea ram2,%a5
+ lea image2+{entry},%a4
+ bsr test
+ moveq #0,%d1
+ bra exit
+fail: moveq #1,%d1
+exit: moveq #1,%d0
+ trap #0
+test:
+ move.l %a5,%a0
+ move.l #{size+4},%d0
+dirty: move.b #0xa5,(%a0)+
+ subq.l #1,%d0
+ bne dirty
+ lea -4(%a0),%a3
+ move.l %a5,%a2
+ move.l #24,%d2
+message:
+ move.l #0x76543210,status
+ pea status
+ clr.l -(%sp)
+ move.l %d2,-(%sp)
+ jsr (%a4)
+ lea 12(%sp),%sp
+ tst.l status
+ bne fail
+ cmpa.l %a5,%a2
+ bne fail
+ cmpi.l #0xa5a5a5a5,(%a3)
+ bne fail
+ addq.l #1,%d2
+ cmpi.l #26,%d2
+ bne message
+ rts
+.balign 2
+image1: .incbin "{flat}"
+.space 512
+.balign 2
+image2: .incbin "{flat}"
+.bss
+.balign 4
+ram1: .space {size+4}
+.space 2
+ram2: .space {size+4}
+status: .space 4
+""")
+                driver_obj, executable=self.out/'crt-driver.o',self.out/'crt-driver'
+                run(['m68k-linux-gnu-as','-m68000',driver,'-o',driver_obj])
+                run(['m68k-linux-gnu-ld','-static',driver_obj,'-o',executable])
+                run(['qemu-m68k','-cpu','m68000',executable])
+
+    def test_minimal_crt_rejects_ram(self):
+        cases = [
+            'volatile unsigned value; void ProcessMessage(unsigned m,unsigned p,unsigned*s){*s=value;}',
+            'volatile unsigned value=17; void ProcessMessage(unsigned m,unsigned p,unsigned*s){*s=value;}',
+            'char arena[16] __attribute__((aligned(4)));'
+            'void ProcessMessage(unsigned m,unsigned p,unsigned*s){*s=(unsigned)arena;}',
+            'extern int putchar(int);'
+            'void ProcessMessage(unsigned m,unsigned p,unsigned*s){*s=putchar(65);}',
+        ]
+        for index,code in enumerate(cases):
+            with self.subTest(case=index):
+                source,obj=self.out/'requires-ram.c',self.out/'requires-ram.o'
+                source.write_text(code)
+                run([PREFIX+'gcc','-Os','-ffunction-sections','-fdata-sections','-c',source,'-o',obj])
+                _,result=self.link('',extra=[obj,SDK/'os3k/build/crt0-minimal.o',
+                                            SDK/'os3k/build/libos3k.a'],success=False)
+                self.assertNotEqual(result.returncode,0)
+                self.assertIn(b'minimal CRT requires zero applet RAM',result.stderr)
+
     def test_crt_rebasing_on_m68000(self):
         for optimization in ('-O0', '-Os', '-O2'):
             for frame in ('-fomit-frame-pointer', '-fno-omit-frame-pointer'):
@@ -878,7 +999,7 @@ struct PointerBox box = { 0, &value };
 const char text[] = "abc";
 const char *romptr = text;
 static int seen;
-int far_data __attribute__((section(".os3k.heap.end")));
+int far_data;
 int *far_ref = &far_data;
 static __attribute__((noinline)) int sum(int count, ...) {
     va_list ap; int result = 0; va_start(ap, count);
@@ -1038,7 +1159,9 @@ int BwProcessMessage(int msg, unsigned param, unsigned *status) {
             padding.write_text(f'.text\n.globl rom_padding\nrom_padding: .space {gap}\n'
                                f'.bss\n.globl ram_padding\nram_padding: .space {gap}\n')
             run([PREFIX+'as', '-m68000', padding, '-o', padding_obj])
-            extra += [padding_obj, '-u', 'rom_padding', '-u', 'ram_padding']
+            # Put the padding object's ordinary BSS before the C object's BSS.
+            # This forces far_data beyond the padding without a heap section.
+            extra = [padding_obj, '-u', 'rom_padding', '-u', 'ram_padding'] + extra
         for relax in (False, True):
             with self.subTest(relax=relax):
                 output, _ = self.link('', extra=extra, relax=relax)
@@ -1059,6 +1182,8 @@ int BwProcessMessage(int msg, unsigned param, unsigned *status) {
                 run(['m68k-linux-gnu-objcopy', '-O', 'binary', output, flat])
                 driver = self.out / 'driver.s'
                 entry = v['Os3kEntry']
+                if far:
+                    self.assertGreaterEqual(v['far_data'] - v['ram_padding'], gap)
                 ram_bytes = max(512, v['__os3k_ram_size'])
                 self.assertEqual(v.get('__os3k_got_size',0), 0)
                 driver.write_text(f""".text

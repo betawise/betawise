@@ -16,6 +16,9 @@ typedef struct _DisplayState_t {
 
 static DisplayState_t g_Display;
 
+/* Explicit link opt-in for applets using only native drawing APIs. */
+void _DisplayRequireTerminal(void) {}
+
 struct Cursor_t {
     FontHeader_t* pFont;
     uint8_t nCols;
@@ -78,16 +81,16 @@ static void _LCD_AllPixOn(bool enable) {
     LCD_CMD_REG_LEFT = LCD_CMD_REG_RIGHT = LCD_CMD_ALL_PIX_ON(true);
 }
 
-void ClearScreen() {
+void _DisplayClearScreen(void) {
     _OS3K_ClearScreen();
     if(g_Display.font) {
         g_Display.roll = 0;
         _LCD_SetScreenRoll(g_Display.roll);
-        SetCursor(1, 1, CURSOR_MODE_HIDE);
+        _DisplaySetCursor(1, 1, CURSOR_MODE_HIDE);
     }
 }
 
-void GetCursorPos(uint8_t* row, uint8_t* col) {
+void _DisplayGetCursorPos(uint8_t* row, uint8_t* col) {
     if(g_Display.font) {
         *row = g_Display.row;
         *col = g_Display.col;
@@ -96,7 +99,7 @@ void GetCursorPos(uint8_t* row, uint8_t* col) {
     }
 }
 
-void SetCursor(uint8_t row, uint8_t col, CursorMode_e cursor_mode) {
+void _DisplaySetCursor(uint8_t row, uint8_t col, CursorMode_e cursor_mode) {
     if(!g_Display.font) {
         _OS3K_SetCursor(row, col, cursor_mode);
         return;
@@ -205,7 +208,7 @@ void _DisplayProcessMessage(Message_e message, uint32_t* status) {
                     g_Display.top_padding = 0;
                     break;
             }
-            ClearScreen();
+            _DisplayClearScreen();
             break;
 
         case MSG_KILLFOCUS:
@@ -219,7 +222,7 @@ void _DisplayProcessMessage(Message_e message, uint32_t* status) {
 void _DisplayUseUnpaddedOrigin(void) {
     if(g_Display.font && (g_Display.left_padding || g_Display.top_padding)) {
         g_Display.left_padding = g_Display.top_padding = 0;
-        SetCursor(1, 1, CURSOR_MODE_HIDE);
+        _DisplaySetCursor(1, 1, CURSOR_MODE_HIDE);
     }
 }
 
@@ -240,7 +243,7 @@ int _DisplayPutChar(int c) {
     CursorMode_e cursor_mode;
     GetCursorMode(&cursor_mode);
     if(!g_Display.font) {
-        GetCursorPos(&g_Display.row, &g_Display.col);
+        _DisplayGetCursorPos(&g_Display.row, &g_Display.col);
     }
     c = (uint8_t)c;
     switch(c) {
@@ -257,9 +260,9 @@ int _DisplayPutChar(int c) {
             return c;
         case '\b':
             if(g_Display.col > 1) {
-                SetCursor(g_Display.row, g_Display.col - 1, cursor_mode);
+                _DisplaySetCursor(g_Display.row, g_Display.col - 1, cursor_mode);
             } else {
-                SetCursor(g_Display.row - 1, g_Display.max_col, cursor_mode);
+                _DisplaySetCursor(g_Display.row - 1, g_Display.max_col, cursor_mode);
             }
             return c;
         case '\n':
@@ -267,10 +270,10 @@ int _DisplayPutChar(int c) {
                 break;
             }
             // Assume carriage return with line feeds.
-            SetCursor(g_Display.row + 1, 1, cursor_mode);
+            _DisplaySetCursor(g_Display.row + 1, 1, cursor_mode);
             return c;
         case '\r':
-            SetCursor(g_Display.row, 1, cursor_mode);
+            _DisplaySetCursor(g_Display.row, 1, cursor_mode);
             return c;
     }
 
@@ -281,7 +284,7 @@ int _DisplayPutChar(int c) {
     short offset = g_Display.font->max_bytes * c;
     const uint8_t* bitmap = g_Display.font->bitmap_data + offset;
     if(g_Display.col > g_Display.max_col) {
-        SetCursor(g_Display.row + 1, 1, CURSOR_MODE_HIDE);
+        _DisplaySetCursor(g_Display.row + 1, 1, CURSOR_MODE_HIDE);
     } else {
         SetCursorMode(CURSOR_MODE_HIDE);
     }
@@ -312,7 +315,7 @@ void _DisplayGetSize(uint8_t* rows, uint8_t* cols) {
 void _DisplayEraseCells(uint8_t row, uint8_t first, uint8_t last) {
     uint8_t old_row, old_col;
     CursorMode_e mode;
-    GetCursorPos(&old_row, &old_col);
+    _DisplayGetCursorPos(&old_row, &old_col);
     GetCursorMode(&mode);
     SetCursorMode(CURSOR_MODE_HIDE);
     if(!g_Display.font) {
@@ -321,5 +324,5 @@ void _DisplayEraseCells(uint8_t row, uint8_t first, uint8_t last) {
         ClearPixels(ConsolePixelX(first), ConsolePixelY(row),
                     (last - first + 1) * g_Display.font->max_width, g_Display.font->height);
     }
-    SetCursor(old_row, old_col, mode);
+    _DisplaySetCursor(old_row, old_col, mode);
 }

@@ -59,7 +59,13 @@ Linux procedure. Native Windows/MSYS2 and macOS are not CI-qualified yet.
 
 The CRT copies initialized data, clears BSS, and rebases only the linker-emitted
 sorted pointer table on MSG_INIT. Empty initialized data/fixup tables need no
-padding. The dispatcher participates in relaxation. DebugTool's bus handler
+padding. The CRT copies and clears aligned words with 32-bit byte counters,
+clears alignment padding with BSS, saves only A2, and rebases pointers inline.
+The default CRT is 100 linked bytes in the empty-app build, down from 130.
+The exhausted copy counter supplies zero for BSS stores, avoiding the original
+68000 CLR read cycle. A signed-word LEA addresses the header-relative fixup
+table, with its displacement checked by an ordinary script assertion.
+The dispatcher participates in relaxation. DebugTool's bus handler
 uses a checked direct A5 displacement. No call islands or A-line inlining,
 cloning or replacement is enabled.
 
@@ -67,6 +73,31 @@ Build mode stamps use the toolchain content ID and compile/link flags to
 invalidate stale local objects and images. They are simple Make dependencies,
 not code converters. The SDK archive is rebuilt atomically from its object
 list, so removed compiler-rt members cannot linger.
+
+## Applet startup selection
+
+The SDK defaults to `OS3K_CRT = full`. An applet Makefile can put
+`OS3K_CRT = minimal` before including `Makefile.common`; Hello World does so.
+The selected companion object `os3k/build/crt0-minimal.o` only tail-dispatches to
+`BwProcessMessage`. It is separate from `libos3k.a`, so the normal CRT is not
+extracted when this entry is selected. Existing branch relaxation can eliminate
+the tail jump when the handler immediately follows it.
+
+A normal linker-script `ASSERT` requires the final applet RAM request to be
+zero for minimal startup. Initialized data or BSS, including app-defined arenas
+and hidden SDK state, fail the link with a request to use `OS3K_CRT=full`.
+MicroPython and Logo use ordinary BSS arrays with explicit four-byte alignment;
+there is no SDK heap section or allocator.
+Stack locals and ROM constants are allowed; this is a storage constraint,
+not a limit on program size. Link-mode stamps record the selected object so
+changing the option relinks the applet. No toolchain code or automatic startup
+selection is involved.
+
+The full CRT relies on the 68000 ABI's word-aligned A5. Ordinary script
+assertions check the image origin and copy/clear lengths. Counts remain 32-bit;
+startup still supports allocations larger than 64 KiB. Native execution tests
+cover zero, odd-sized, aligned and large storage, relocation, guard bytes and
+INIT followed by focus without reinitialization.
 
 ## Runtime and validation
 

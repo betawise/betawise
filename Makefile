@@ -15,6 +15,8 @@ toolchain:
 	./toolchain/build.sh all
 
 check: os3k
+	CROSS_COMPILE="$(CROSS_COMPILE)" python3 tests/console/check-link.py
+	bash tests/console/check.sh
 	python3 tests/toolchain/check.py --prefix "$(CROSS_COMPILE)"
 	python3 tests/toolchain/syscall-abi.py --prefix "$(CROSS_COMPILE)"
 	python3 tests/toolchain/audit_runtime.py --prefix "$(CROSS_COMPILE)"

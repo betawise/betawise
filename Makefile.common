@@ -15,6 +15,20 @@ OS3K_LIB = $(TOP)/os3k/build/libos3k.a
 OS3K_LDS = $(TOP)/os3k/os3k.lds
 OS3K_RUNTIME_LIBS = $(shell $(CC) -print-libgcc-file-name)
 LDFLAGS = --os3k --gc-sections --emit-relocs -static -T "$(OS3K_LDS)"
+# Console I/O links the terminal renderer automatically. Native-only applets
+# can explicitly request its font/scrolling behavior without using stdio.
+ifeq ($(OS3K_TERMINAL),1)
+LDFLAGS += -u _DisplayRequireTerminal
+endif
+# Full initialization is the default. Minimal startup is an explicit app choice
+# and is rejected by the linker script if any applet RAM survives GC.
+OS3K_CRT ?= full
+ifeq ($(OS3K_CRT),minimal)
+OS3K_CRT_OBJ = $(TOP)/os3k/build/crt0-minimal.o
+LDFLAGS += "$(OS3K_CRT_OBJ)"
+else ifneq ($(OS3K_CRT),full)
+$(error OS3K_CRT must be full or minimal)
+endif
 ARFLAGS = rcs
 
 OS3K_HEADERS ?= $(addprefix $(TOP)/os3k/,os3k.h os3k_applet.h os3k_dialog.h \
@@ -39,7 +53,7 @@ ifneq ($(strip $(OBJ)),)
 $(OBJ): $(TOP)/Makefile.common $(OS3K_COMPILER_STAMP)
 endif
 
-%.OS3KApp : $(OBJ) $(OS3K_LINK_STAMP) $(OS3K_LDS) $(OS3K_LIB)
+%.OS3KApp : $(OBJ) $(OS3K_LINK_STAMP) $(OS3K_LDS) $(OS3K_LIB) $(OS3K_CRT_OBJ)
 	@mkdir -p $(@D)
 	$(LD) $(OBJ) $(LDFLAGS) --start-group $(APPLET_LIBS) $(OS3K_LIB) $(OS3K_RUNTIME_LIBS) --end-group -o $(basename $@).elf
 	$(OBJCOPY) -O binary $(basename $@).elf $@

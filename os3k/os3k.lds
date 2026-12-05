@@ -6,6 +6,7 @@
 OUTPUT_FORMAT(elf32-m68k)
 ENTRY(Os3kEntry)
 PROVIDE(__os3k_direct_entry = 0);
+PROVIDE(__os3k_minimal_startup = 0);
 
 MEMORY
 {
@@ -48,20 +49,19 @@ SECTIONS
         *(.bss .bss.*)
         *(COMMON)
         . = ALIGN(4);
-        __os3k_heap_start = .;
-        *(.os3k.heap .os3k.heap.*)
-        __os3k_heap_end = .;
-        . = ALIGN(2);
     } > ram
 
     __os3k_entry_offset = ABSOLUTE(Os3kEntry);
     __os3k_fixups_offset = ABSOLUTE(ADDR(.data.reloc));
+    __os3k_fixups_size = __os3k_fixups_end - __os3k_fixups_offset;
     __os3k_image_offset = LOADADDR(.rom.ram);
     __os3k_image_size = SIZEOF(.rom.ram);
     __os3k_bss_offset = ADDR(.ram) - ORIGIN(ram);
     __os3k_bss_size = SIZEOF(.ram);
     __os3k_rom_size = ADDR(.rom) + SIZEOF(.rom);
     __os3k_ram_size = __os3k_bss_offset + __os3k_bss_size;
+
+    __os3k_clear_size = __os3k_ram_size - __os3k_image_size;
 
     .forbidden.got : { *(.got .got.* .igot .igot.*) } > ram
 
@@ -79,3 +79,17 @@ ASSERT(!__os3k_direct_entry || __os3k_image_size == 0,
        "direct entry must not require initialized writable data")
 ASSERT(!__os3k_direct_entry || SIZEOF(.ram) == (__os3k_direct_ram_end - __os3k_direct_ram_start),
        "direct entry must not require implicit BSS")
+
+/* CRT word loops rely on the SDK's even ROM/RAM layout and the ABI's
+ * word-aligned A5. These assertions also cover zero-sized regions. */
+ASSERT((__os3k_image_offset & 1) == 0
+       && (__os3k_image_size & 1) == 0 && (__os3k_clear_size & 1) == 0,
+       "CRT copy and clear sizes must be even")
+ASSERT(__os3k_ram_size >= __os3k_image_size,
+       "initialized data must fit applet RAM")
+ASSERT(!__os3k_minimal_startup || __os3k_ram_size == 0,
+       "minimal CRT requires zero applet RAM; use OS3K_CRT=full")
+
+/* The fixed header precedes the fixup table; CRT uses a d16(A2) LEA. */
+ASSERT(__os3k_fixups_offset <= 0x7FFF,
+       "CRT fixup table offset must fit a signed 16-bit displacement")

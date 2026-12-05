@@ -8,13 +8,11 @@ static struct {
     bool invalid;
     char pending[32];
     uint8_t head, count;
-    char key[8];
-    uint8_t key_index, key_count;
 } console;
 
 void _ConsoleReset(void) {
     console.state = console.index = console.head = console.count = 0;
-    console.key_index = console.key_count = 0;
+    _ConsoleInputReset();
     console.invalid = false;
     console.parameter[0] = console.parameter[1] = 0;
 }
@@ -117,54 +115,4 @@ int _ConsolePutChar(int value) {
         _DisplayPutChar(c);
     }
     return c;
-}
-
-size_t ConsoleKeySequence(KeyMod_e key, char output[8]) {
-    const char *sequence = NULL;
-    size_t count = 0;
-    if(key == (KeyMod_e)KEY_NONE || (key & KEY_MOD_KEY_UP)) return 0;
-    key &= ~KEY_MOD_CAPS_LOCK;
-    switch((unsigned)key) {
-        case KEY_UP: sequence = "\033[A"; break;
-        case KEY_DOWN: sequence = "\033[B"; break;
-        case KEY_RIGHT: sequence = "\033[C"; break;
-        case KEY_LEFT: sequence = "\033[D"; break;
-        /* Preserve the extended keys already supported by MicroPython. */
-        case KEY_HOME: sequence = "\033[H"; break;
-        case KEY_END: sequence = "\033[F"; break;
-        case KEY_DELETE: sequence = "\033[3~"; break;
-        case KEY_BACKSPACE: output[0] = '\b'; return 1;
-        case KEY_TAB: output[0] = '\t'; return 1;
-        case KEY_ENTER: output[0] = '\r'; return 1;
-        case KEY_ESC: output[0] = 27; return 1;
-        case KEY_APPLETS:
-            SystemHandleEvents(SYSTEM_EVENT_SPECIAL_KEYS, key);
-            return 0;
-        default: break;
-    }
-    if(sequence) {
-        while(*sequence) output[count++] = *sequence++;
-        return count;
-    }
-    int c = (uint8_t)_OS3K_TranslateKeyToChar(key & ~KEY_MOD_CTRL);
-    if(key & KEY_MOD_CTRL) {
-        if(c == ' ') c = 0;
-        else if(c == '?') c = 127;
-        else if(c >= 'a' && c <= 'z') c -= 'a' - 1;
-        else if(c >= '@' && c <= '_') c &= 0x1f;
-        else return 0;
-    } else if(!c) return 0;
-    output[0] = c;
-    return 1;
-}
-
-int _ConsoleGetChar(void) {
-    if(console.key_index < console.key_count) return (uint8_t)console.key[console.key_index++];
-    int c = ConsoleReadPending();
-    if(c >= 0) return c;
-    for(;;) {
-        while(!IsKeyReady()) ScanKeyboard();
-        console.key_count = ConsoleKeySequence(GetKey(false), console.key);
-        if(console.key_count) { console.key_index = 1; return (uint8_t)console.key[0]; }
-    }
 }
