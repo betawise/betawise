@@ -53,7 +53,7 @@ flags `FF0000C0` and a valid on-image resource stream.
 
 ## Evidence boundary
 
-These tests execute the real Neo 3.21 ROM in disposable MAME sessions. USB
+These tests execute the real Neo 3.15 ROM in disposable MAME sessions. USB
 callback fixtures invoke BetaWriter's compiled callback with native 20-byte
 requests. System/updater fixtures submit independently constructed checksummed
 protocol buffers to ROM dispatcher `410C82` and block receiver `412B20`, after

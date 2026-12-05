@@ -1,6 +1,6 @@
 # Native Manager transaction with a private RAM reservation
 
-Checked 2026-11-23 against original Neo System 3.21. Archived firmware source is
+Checked 2026-11-23 against original Neo System 3.15. Archived firmware source is
 excluded. All flash, RAM and applets are disposable fixtures; no physical USB
 device or saved user session is accessed.
 
@@ -103,7 +103,7 @@ unchanged across these operations.
 ## INIT ordering and reclaiming the bottom without a ledger
 
 All applet A5 reservations/bases are computed **before** the first applet INIT.
-Neo 3.21 completes the loop over slots 1..31 at `41738A..4173CA`; the separate
+Neo 3.15 completes the loop over slots 1..31 at `41738A..4173CA`; the separate
 callback loop does not push plain `18` until `417624`. Data/BSS initialization
 inside each applet's callback is later than address assignment for every applet.
 The analogous ordering exists in the two earlier ROM disassemblies.
@@ -155,7 +155,7 @@ while other heaps remain live must not raise the floor over those reservations.
 There is a concrete second producer, not just a hypothetical caller: native
 RAM-applet registration sends plain INIT to the RAM-loaded instance. Its INIT
 push/call sites are AS3000 `4C8C1A/4C8C24`, Neo 3.01 `5C8488/5C8492`, and
-Neo 3.21 `418C3A/418C44`. On Neo 3.21 the trampoline enters `418A06`, uses the
+Neo 3.15 `418C3A/418C44`. On Neo 3.15 the trampoline enters `418A06`, uses the
 RAM image at `5C000`, queries its ID with message `26`, installs/updates its
 directory entry, and sets its A5 base to image-address plus header ROM size.
 It then initializes that instance without executing the global A5 clear/repack
@@ -196,7 +196,7 @@ python3 betawise/research/memory-allocation/manager/verify.py betawise/research/
 
 ## Executed private RAM-applet loader
 
-The additional `--ram-loader-only` test qualifies the private Neo 3.21 RAM
+The additional `--ram-loader-only` test qualifies the private Neo 3.15 RAM
 entry in the emulator. It does not send INIT twice to a running installed
 instance: it introduces a **new RAM-loaded instance** while the two flash
 instances retain their original A5 allocations and live state.
@@ -257,7 +257,7 @@ entry offset and image/workspace extents, reserve RAM against files/A5, and copy
 the image to the firmware-specific address. Account for the source file's RAM
 usage and compaction moving its references; source and destination must not
 overlap. Retain the GET_ID-before-INIT startup requirement. Initially target the
-Neo 3.21 loader exercised here; qualify unload/replacement, reset and Manager
+Neo 3.15 loader exercised here; qualify unload/replacement, reset and Manager
 changes, then physical hardware and other firmware versions. Label this as
 transient RAM loading, rather than persistent installation.
 
@@ -360,7 +360,7 @@ The [manifest](../results-summary.json) records ROM, emulator, client and script
 hashes. Evidence includes eleven full-RAM captures, protocol headers/hashes,
 raw flash command traces, native logs, readback hash and the two full-clear
 observations. Original ROM/flash images are not included in maintained evidence.
-This run qualifies Neo 3.21 Manager logic; it does not extend the actual
+This run qualifies Neo 3.15 Manager logic; it does not extend the actual
 transaction claim to AS3000/Neo 3.01 or physical hardware.
 
 Historical raw Manager traces/captures are regenerated, not archived. Run the

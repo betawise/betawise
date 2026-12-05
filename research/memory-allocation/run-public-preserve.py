@@ -18,7 +18,7 @@ roms = json.loads((ROOT / 'research/abi-audit/rom-inventory.json').read_text())
 manifest = {'purpose': 'public file syscall compaction and private floor reservation experiment', 'scripts': {p: hashlib.sha256((HERE / p).read_bytes()).hexdigest() for p in ('run-public-preserve.py', 'public-preserve-probe.lua')}, 'runs': []}
 for r in roms:
     name = r['name']
-    if name not in ('as3000', 'neo_3_01', 'neo_3_21'):
+    if name not in ('as3000', 'neo_3_01', 'neo_3_15'):
         continue
     work = out / name
     work.mkdir()
@@ -74,7 +74,7 @@ for r in roms:
     layout = {
         'as3000': (0x1042,0x4558,0x354e,0x3446,0x3442,0x4e336c,0x4e383c,0x4e3abc),
         'neo_3_01': (0x109a,0x69c0,0x35a6,0x349e,0x349a,0x5e5cc8,0x5e61b0,0x5e6430),
-        'neo_3_21': (0x10d2,0x1509c,0x35de,0x34d6,0x34d2,0x43c0ca,0x43c5b2,0x43c832),
+        'neo_3_15': (0x10d2,0x1509c,0x35de,0x34d6,0x34d2,0x43c0ca,0x43c5b2,0x43c832),
     }[name]
     definitions = dict(a5=a5, stack=stack, stub=stub, data=data, ram_size=ram_size,
         **dict(zip(('first','payload','floor_addr','last_addr','current_addr'),layout[:5])))

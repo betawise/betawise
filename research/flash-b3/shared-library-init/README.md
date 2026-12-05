@@ -1,6 +1,6 @@
 # Main-ROM shared library: updater stream and F-line lifecycle
 
-Investigated 2026-11-23 using original local binaries and disposable Neo 3.21
+Investigated 2026-11-23 using original local binaries and disposable Neo 3.15
 MAME flash/RAM. No physical USB/device access and no physical NOR programming.
 SmallROM was not modified. The purpose is to reuse otherwise wasted ROM capacity
 for shared executable code; helper deletion/compaction recovery are separate.
@@ -49,7 +49,7 @@ The resulting ordinary single-device stream is:
 |---|---|---:|---|
 | AS3000 3.01 | 4C0000..500000 | 262,144 | 84,654 zero bytes at 4EB4D2..4FFF80 |
 | Neo 3.01 | 5C0000..600000 | 262,144 | 57,994 zero bytes at 5F1CF6..5FFF80 |
-| Neo 3.21 | 410000..470000 | 393,216 | 119,026 FF bytes at 452E8E..46FF80 |
+| Neo 3.15 | 410000..470000 | 393,216 | 119,026 FF bytes at 452E8E..46FF80 |
 
 All intervals are half-open. The earlier packages' four extra file bytes are
 also sent: AS3000's secondary stream ends **407BF0**, inside a rounded segment
@@ -93,7 +93,7 @@ write bus/address/illegal/divide vectors (08/0C/10/14) and A-line (28):
 |---|---|---|
 | AS3000 3.01 | 4D0A3E | 4D12D4 |
 | Neo 3.01 | 5D4A0E | 5D5320 |
-| Neo 3.21 | 425A84 | 426768 |
+| Neo 3.15 | 425A84 | 426768 |
 
 These initializers do not install F-line. Neo13's private RAM-loader entry
 418A06 additionally writes A-line at 418A1A and interrupt vectors 10C..118,

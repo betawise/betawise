@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Native Neo 3.21 focus transfer with guarded expiry/cancel/service-stop logging."""
+"""Native Neo 3.15 focus transfer with guarded expiry/cancel/service-stop logging."""
 from pathlib import Path
 import importlib.util
 import os

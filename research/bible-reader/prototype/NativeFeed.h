@@ -35,7 +35,7 @@ static int feed_drop(void){
 }
 #endif
 #if NATIVE_STREAM_MODE == 5
-/* Neo 3.21 research only: private layout helper, not a portable SDK contract.
+/* Neo 3.15 research only: private layout helper, not a portable SDK contract.
  * A clone keeps the live caret/viewport unchanged while caching two screens.
  * This assumes layout does not change encoded length; assert that below. */
 static int feed_cache_viewport(void){TextEditor_t preview=editor;int32_t before=FileQuerySize(1),r;

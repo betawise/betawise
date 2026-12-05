@@ -4,7 +4,7 @@
 /** @file os3k_text.h
  * @brief Native file-backed editor, encoded-text scanner, and forms.
  *
- * Contracts describe AS3000 3.01 and Neo 3.21 firmware.
+ * Contracts describe AS3000 3.01 and Neo 3.15 firmware.
  * Structures use the native m68k ABI, including two-byte alignment of 32-bit
  * fields. The ROM owns their internal state; initialize with these routines
  * rather than constructing partially populated records. File operations can
@@ -242,7 +242,7 @@ int32_t TextScanDelete(TextScan_t* position, uint32_t count, TextByteMode_e mode
 int32_t TextScanInsert(TextScan_t* position, void* data, uint32_t length, TextByteMode_e mode);
 
 /** @brief Move the editor caret to a scan position.
- * AS3000 3.01 and Neo 3.01/3.21 consume the editor pointer and raw offset,
+ * AS3000 3.01 and Neo 3.01/3.15 consume the editor pointer and raw offset,
  * recomputing layout rather than consuming the scanner's x/y or token state.
  * Initialize a scan and assign its offset for a direct seek; no prefix scan is needed.
  * @param position Source position. Editable mode avoids placing the caret inside the internal gap.

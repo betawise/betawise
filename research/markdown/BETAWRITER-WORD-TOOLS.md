@@ -135,7 +135,7 @@ not valid substitutes for that stateful lifecycle.
 
 Provider fixtures preserve guest registers/scratch and use normal dispatch/file
 APIs. The protected-shortcut fixture initializes a known password only in its
-disposable Neo 3.21 RAM, as the existing native master-password harness does;
+disposable Neo 3.15 RAM, as the existing native master-password harness does;
 production code uses only the public password prompt. A Manager fixture restores
 the foreground file folder before its simulated focus callback, matching the
 real focus-dispatch contract after touching a different applet's files.

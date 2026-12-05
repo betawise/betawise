@@ -1,6 +1,6 @@
 # AlphaWord file/editor binding results
 
-On original Neo 3.21 AlphaWord, all four file-record output bindings at
+On original Neo 3.15 AlphaWord, all four file-record output bindings at
 24/28/2C/30 remained zero in six states: empty, typed, selected, Home, File 2
 and reopened File 1. Caret/anchor/selection state was independent of the file's
 sequential position. results.json retains that compact table; the parent

@@ -5,7 +5,7 @@ import gzip, hashlib, json, sys
 HERE = Path(__file__).resolve().parent
 OUT = Path(sys.argv[1]) if len(sys.argv)>1 else HERE/'public-pressure-evidence'
 m=json.loads((OUT/'manifest.json').read_text())
-layouts={'as3000':(0x1042,0x4558,0x354e), 'neo_3_01':(0x109a,0x69c0,0x35a6), 'neo_3_21':(0x10d2,0x1509c,0x35de)}
+layouts={'as3000':(0x1042,0x4558,0x354e), 'neo_3_01':(0x109a,0x69c0,0x35a6), 'neo_3_15':(0x10d2,0x1509c,0x35de)}
 assert {r['rom'] for r in m['runs']}==set(layouts)
 for name,h in m['scripts'].items(): assert hashlib.sha256((HERE/name).read_bytes()).hexdigest()==h
 for r in m['runs']:

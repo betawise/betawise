@@ -33,7 +33,7 @@ typedef enum _TimerEvent_e {
  * pointer: expiry inherits the interrupted A5, while service-stop notification
  * inherits the stopping operation's A5. Keep the handler short, avoid blocking
  * calls, and arrange any data base needed to access applet globals. Native
- * Neo 3.21 focus transfer did not cancel an armed timer in the qualified test;
+ * Neo 3.15 focus transfer did not cancel an armed timer in the qualified test;
  * focus loss is not a storage-release or callback-owner-base guarantee.
  * @param event Expiry or timer-service shutdown notification.
  */

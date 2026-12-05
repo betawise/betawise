@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Owned ROM editor/workspace acceptance on disposable Neo 3.21 sessions."""
+"""Owned ROM editor/workspace acceptance on disposable Neo 3.15 sessions."""
 import argparse
 import hashlib
 import json

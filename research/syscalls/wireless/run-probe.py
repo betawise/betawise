@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Run slots 237–246 characterization against original Neo 3.21 in MAME."""
+"""Run slots 237–246 characterization against original Neo 3.15 in MAME."""
 from pathlib import Path
 import sys, os, json, hashlib, subprocess
 here=Path(__file__).resolve().parent;repo=here.parents[2];workspace=repo.parent
 sys.path.insert(0, str(here.parent / 'coverage'))
 from syscall_coverage import instrument
 out=Path(sys.argv[1]).resolve();out.mkdir(parents=True,exist_ok=True)
-r=next(r for r in json.loads((repo/'research/abi-audit/rom-inventory.json').read_text())if r['name']=='neo_3_21')
+r=next(r for r in json.loads((repo/'research/abi-audit/rom-inventory.json').read_text())if r['name']=='neo_3_15')
 assert hashlib.sha256((workspace/r['path']).read_bytes()).hexdigest()==r['sha256']
 roms=out/'roms/asneo';roms.mkdir(parents=True,exist_ok=True)
 for name in ['os3kneorom.os3kos','smallos3kneorom.os3kos']:

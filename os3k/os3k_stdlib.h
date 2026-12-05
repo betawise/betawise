@@ -125,7 +125,7 @@ typedef void FILE;
 
 /** @brief Locate the writable firmware errno cell without applet RAM state.
  *
- * Qualified on AS3000 3.01, Neo 3.01 and Neo 3.21. Extracts the address
+ * Qualified on AS3000 3.01, Neo 3.01 and Neo 3.15. Extracts the address
  * from the known getter instruction layout on each call; no pointer is
  * cached. Firmware calls and callbacks share this cell with the application.
  * @return Pointer to the shared firmware error number.

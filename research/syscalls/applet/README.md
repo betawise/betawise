@@ -12,14 +12,14 @@ reverse-engineering claims are inferred from the documentation reorganization.
 
 | Finding | Status and evidence |
 |---|---|
-| Applet identity context is separate from foreground/A5/file folder | Ghidra traces and controlled descriptor fixtures in historical AS3000 3.01/Neo 3.21 MAME probes. |
+| Applet identity context is separate from foreground/A5/file folder | Ghidra traces and controlled descriptor fixtures in historical AS3000 3.01/Neo 3.15 MAME probes. |
 | Select accepts an index only when its status word is zero | ROM branches and return/unchanged-context probes; index zero is ambiguous as a return value. |
 | Message parameter widths and header offsets | ROM dispatch sites, manufacturer headers, linker/startup layout, and compiled ABI assertions. |
 | `MSG_SETFOCUS` parameter | Entry offset seen at a traced site; header now treats it as opaque rather than promising that interpretation universally. |
-| USB messages and reply codes | Neo 3.21 keyboard/direct callback layouts and scoped replies are mapped in [native USB](../../usb/native-usb.md), including shipped AlphaWord/AlphaQuiz/KeyWords/MathFacts callers. Four native direct-dispatch cases pass; full enumeration/cable behavior and other ROMs remain unqualified. |
+| USB messages and reply codes | Neo 3.15 keyboard/direct callback layouts and scoped replies are mapped in [native USB](../../usb/native-usb.md), including shipped AlphaWord/AlphaQuiz/KeyWords/MathFacts callers. Four native direct-dispatch cases pass; full enumeration/cable behavior and other ROMs remain unqualified. |
 | Header trailing words | Betawise emits 0/1/2; their firmware policy meaning is not established. Preserve the initializer. |
 
-Historical AS3000 3.01 table/status bases: D82 / 344E. Neo 3.21: E0A / 34DE.
+Historical AS3000 3.01 table/status bases: D82 / 344E. Neo 3.15: E0A / 34DE.
 The identity cache uses 3560 / 35F0 in the original fixtures. Native Neo MAME
 boot lacked a usable system descriptor in some runs, so controlled RAM headers
 were seeded. These checks are not full applet installation/launch tests.
@@ -56,7 +56,7 @@ interpretations are not additional API guarantees.
 The entry point returns void. Use the status output for the reply requested
 by the message. Write zero for ordinary events handled without a special
 reply. The status word can contain a previous value on entry.
-For Neo 3.21, see the [native USB callback contracts](../../usb/native-usb.md)
+For Neo 3.15, see the [native USB callback contracts](../../usb/native-usb.md)
 and `UsbRequest_t` in the header. Keyboard and direct replies are distinct;
 these messages do not expose descriptors or arbitrary endpoint selection.
 
@@ -64,14 +64,14 @@ Applet gains focus. param is an opaque launch value, observed as the entry
 offset. Reply zero for ordinary handling.
 
 The original opaque USB declarations are now named keyboard callbacks on Neo
-3.21, with the separate direct binary `400xx` family documented alongside them.
+3.15, with the separate direct binary `400xx` family documented alongside them.
 The older AS3000 and Neo 3.01 message contracts were not newly qualified.
 
 0x88, three trailing words. Betawise emits 0, 1, 2. Their ROM semantics are unresolved.
 
 ## Slots 152–156 and 158–161: masks and resources
 
-The 32-word mask array is at AS 344E / Neo 3.21 34DE. Getter/set-system-bit/
+The 32-word mask array is at AS 344E / Neo 3.15 34DE. Getter/set-system-bit/
 clear-all have no bounds checks. Context-lock add/remove accept targets 1–31
 and use bit `1 << current identity`, sourced from AS 3552 / Neo35E2's low byte.
 They do not register message subscriptions or switch A5. Native disable UI
@@ -108,7 +108,7 @@ for registering a newly appended applet.
 
 ## Refresh and additional message inventory
 
-The [message investigation](messages.md) traces Neo 3.21 `0x1B` producers and
+The [message investigation](messages.md) traces Neo 3.15 `0x1B` producers and
 `0xFC`/`0xFE` consumers, settings read/write callbacks, font-provider queries,
 and previously mapped full-code text-transfer messages now named in `Message_e`.
 It includes reproducible static instruction evidence and explicit scope limits.
@@ -120,7 +120,7 @@ a scalar height and records oversized CoWriter/dictionary reply buffers.
 
 ## Font metadata and selection follow-up
 
-The [actual-table audit](font-access.md) checks all populated Neo 3.21 dispatch
+The [actual-table audit](font-access.md) checks all populated Neo 3.15 dispatch
 roots and all CallSysInt selector branches. It found usable secondary header
 results from the existing ID/name lookup syscalls, verified across three ROM
 instruction bodies and original-firmware MAME cases, including the production SDK adapters.

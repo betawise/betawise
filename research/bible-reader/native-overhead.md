@@ -71,7 +71,7 @@ as text/caret rendering.
 
 ## Native paging
 
-Original Neo 3.21 TextEditorHandleMessage (`0x42882c`) dispatches
+Original Neo 3.15 TextEditorHandleMessage (`0x42882c`) dispatches
 KEY_MOD_CMD|KEY_DOWN to `0x42c6fa` and the corresponding Up command to `0x42c41e`.
 The Down helper iterates native line movement internally until the viewport's
 pixel height is traversed. It remains inside one editor message, rather than

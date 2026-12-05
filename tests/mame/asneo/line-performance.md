@@ -16,7 +16,7 @@ diagonals start with quotient 1 and remainder 0. Both avoid division.
 
 ## Native-ROM measurement
 
-Measured 2026-11-24 using real Neo 3.21 RasterOp calls in the local emulator,
+Measured 2026-11-24 using real Neo 3.15 RasterOp calls in the local emulator,
 not a host RasterOp stub. Original source baseline is
 `b8c5e945749b27f9eb40d4f1987f325089bce339`. The RAM probe is compiled for the
 68000 at -Os. Emulated machine time is sampled at volatile marker writes around

@@ -1,4 +1,4 @@
-slot	opcode	symbol	header_declaration	ABI_review	AS3000_target	Neo_3_01_target	Neo_3_21_target
+slot	opcode	symbol	header_declaration	ABI_review	AS3000_target	Neo_3_01_target	neo_3_15_target
 0	A000	_OS3K_ClearScreen	no	unprototyped: not ABI certified	004CD55E	005D1060	00421FE0
 1	A004	_OS3K_SetCursor	no	unprototyped: not ABI certified	004CD826	005D11EC	0042216C
 2	A008	_OS3K_GetCursorPos	no	internal: public GetCursorPos wrapper; reviewed pointer ABI retained	004CD6E4	005D11D6	00422156
@@ -34,7 +34,7 @@ slot	opcode	symbol	header_declaration	ABI_review	AS3000_target	Neo_3_01_target	N
 32	A080	ProgressBar	yes	declared: shared ABI rules reviewed; semantics not rederived	004CC04C	005CBBA4	0041C5C4
 33	A084	TextBox	yes	declared: shared ABI rules reviewed; semantics not rederived	004CC17C	005CBCD4	0041C6F4
 34	A088	WaitForKey	yes	declared: shared ABI rules reviewed; semantics not rederived	004CC47C	005CBFD4	0041C9F4
-35	A08C	StringCompare	yes	AS3000 3.01/Neo 3.21: byte options and signed-byte difference; count 0/255 unbounded; Ghidra/ROM and maintained boundary cases	004CC388	005CBEE0	0041C900
+35	A08C	StringCompare	yes	AS3000 3.01/Neo 3.15: byte options and signed-byte difference; count 0/255 unbounded; Ghidra/ROM and maintained boundary cases	004CC388	005CBEE0	0041C900
 36	A090	DisplayMessage	yes	declared: shared ABI rules reviewed; semantics not rederived	004CC43C	005CBF94	0041C9B4
 37	A094	GetKey	yes	declared: shared ABI rules reviewed; semantics not rederived	004CE094	005D2078	00423068
 38	A098	DrainKeyBuffer	yes	declared: shared ABI rules reviewed; semantics not rederived	004CE070	005D2054	00423044
@@ -68,37 +68,37 @@ slot	opcode	symbol	header_declaration	ABI_review	AS3000_target	Neo_3_01_target	N
 66	A108	DialogGetChoice	yes	declared: shared ABI rules reviewed; semantics not rederived	004CB30A	005CAE62	0041B64C
 67	A10C	DialogGetChoiceId	yes	declared: shared ABI rules reviewed; semantics not rederived	004CB312	005CAE6A	0041B654
 68	A110	DialogGetItemId	yes	declared: shared ABI rules reviewed; semantics not rederived	004CB32A	005CAE82	0041B66C
-69	A114	_OS3K_DialogGetItemText	no	slots69-78 follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; Neo 3.01 not separately certified; raw integer D0 result bridged to public pointer A0 in os3k_abi_bridge.c	004CB358	005CAEB0	0041B69A
-70	A118	GetSendSpeed	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; Neo 3.01 not separately certified; byte SendSpeed_e uses -fshort-enums	004CAE14	005CA96C	0041B150
-71	A11C	SetSendSpeed	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; Neo 3.01 not separately certified; byte SendSpeed_e uses -fshort-enums	004CAAD0	005CA628	0041ADF2
-72	A120	RefreshBatteryMeasurements	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; Neo 3.01 not separately certified; direct stub	004D1EC4	005D5E7A	004272DA
-73	A124	GetBatteryType	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; Neo 3.01 not separately certified; enum intentionally full 32 bits	004D1E36	005D5E02	00427262
-74	A128	GetBatteryDischargePercent	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; Neo 3.01 not separately certified; direct stub	004D1FD4	005D5F96	004273F6
-75	A12C	GetBatteryMillivolts	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; Neo 3.01 not separately certified; direct stub	004D2008	005D5FCA	0042742A
-76	A130	GetHardwareRevision	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; Neo 3.01 not separately certified; direct stub	004D1E2C	005D5DF8	00427258
-77	A134	BatteryDiagnostic	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; Neo 3.01 not separately certified; enum intentionally full 32 bits	004D23AC	005D6410	00427870
-78	A138	DrawBatteryStatus	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; Neo 3.01 not separately certified; direct stub	004D1A32	005D5A60	00426EC0
-79	A13C	SerialReset	yes	serial follow-up: AS3000 3.01/Neo 3.21 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified	004CFDB6	005D3EB6	00424ECC
-80	A140	SerialConfigure	yes	serial follow-up: AS3000 3.01/Neo 3.21 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified	004CFEEE	005D3F94	00424FB0
-81	A144	SerialSetBaudRate	yes	serial follow-up: AS3000 3.01/Neo 3.21 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified	004D01CE	005D41C0	00425204
-82	A148	SerialGetStatus	yes	serial follow-up: AS3000 3.01/Neo 3.21 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified	004D02BC	005D42B2	004252F6
-83	A14C	SerialSetReceiveCallback	yes	serial follow-up: AS3000 3.01/Neo 3.21 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified; callback A5/GOT trampoline needed for applet globals	004CFEA4	005D3F4A	00424F66
-84	A150	SerialDisableReceiver	yes	serial follow-up: AS3000 3.01/Neo 3.21 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified	004D01C0	005D41B2	004251F6
-85	A154	SerialEnableReceiver	yes	serial follow-up: AS3000 3.01/Neo 3.21 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified	004D01AE	005D41A0	004251E4
-86	A158	SerialRead	yes	serial follow-up: AS3000 3.01/Neo 3.21 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified	004D02E2	005D42D8	00425320
-87	A15C	SerialWrite	yes	serial follow-up: AS3000 3.01/Neo 3.21 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified; callback A5/GOT trampoline needed for applet globals	004D03E8	005D43DE	00425426
-88	A160	ToLowerTextByte	yes	localization/power follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; direct stub; Neo 3.01 not separately certified	004CEB40	005D2C3E	00423C2E
-89	A164	_OS3K_TranslateKeyToChar	yes	localization/power follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; direct stub; Neo 3.01 not separately certified	004CEB8E	005D2C8C	00423C7C
-90	A168	TranslateMatrixKey	yes	localization/power follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; direct stub; Neo 3.01 not separately certified	004CEC66	005D2D64	00423D7A
-91	A16C	IsLocalizationTextByte	yes	localization/power follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; direct stub; Neo 3.01 not separately certified; bitmap policy meaning unresolved	004CEA54	005D2B52	00423B42
-92	A170	ConfigureKeyboardLayout	yes	localization/power follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; direct stub; Neo 3.01 not separately certified; one-byte enum output requires -fshort-enums	004CEE24	005D2F22	00423F38
-93	A174	IsIdleSleepEnabled	yes	localization/power follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; direct stub; Neo 3.01 not separately certified	004D172A	005D575A	00426BBA
-94	A178	SetIdleSleepEnabled	yes	localization/power follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; direct stub; Neo 3.01 not separately certified	004D1720	005D5750	00426BB0
-95	A17C	IsAutoPowerOffEnabled	yes	localization/power follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; direct stub; Neo 3.01 not separately certified	004D174C	005D577C	00426BDC
-96	A180	SetAutoPowerOffEnabled	yes	localization/power follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; direct stub; Neo 3.01 not separately certified	004D1732	005D5762	00426BC2
-97	A184	GetAutoPowerOffMinutes	yes	localization/power follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; direct stub; Neo 3.01 not separately certified	004D195A	005D598A	00426DEA
-98	A188	SetAutoPowerOffMinutes	yes	localization/power follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; direct stub; Neo 3.01 not separately certified	004D1930	005D5960	00426DC0
-99	A18C	RestoreAutoPowerOffMinutes	yes	localization/power follow-up: AS3000 3.01/Neo 3.21 typed MAME verified; direct stub; Neo 3.01 not separately certified	004D194E	005D597E	00426DDE
+69	A114	_OS3K_DialogGetItemText	no	slots69-78 follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; Neo 3.01 not separately certified; raw integer D0 result bridged to public pointer A0 in os3k_abi_bridge.c	004CB358	005CAEB0	0041B69A
+70	A118	GetSendSpeed	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; Neo 3.01 not separately certified; byte SendSpeed_e uses -fshort-enums	004CAE14	005CA96C	0041B150
+71	A11C	SetSendSpeed	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; Neo 3.01 not separately certified; byte SendSpeed_e uses -fshort-enums	004CAAD0	005CA628	0041ADF2
+72	A120	RefreshBatteryMeasurements	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; Neo 3.01 not separately certified; direct stub	004D1EC4	005D5E7A	004272DA
+73	A124	GetBatteryType	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; Neo 3.01 not separately certified; enum intentionally full 32 bits	004D1E36	005D5E02	00427262
+74	A128	GetBatteryDischargePercent	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; Neo 3.01 not separately certified; direct stub	004D1FD4	005D5F96	004273F6
+75	A12C	GetBatteryMillivolts	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; Neo 3.01 not separately certified; direct stub	004D2008	005D5FCA	0042742A
+76	A130	GetHardwareRevision	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; Neo 3.01 not separately certified; direct stub	004D1E2C	005D5DF8	00427258
+77	A134	BatteryDiagnostic	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; Neo 3.01 not separately certified; enum intentionally full 32 bits	004D23AC	005D6410	00427870
+78	A138	DrawBatteryStatus	yes	slots69-78 follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; Neo 3.01 not separately certified; direct stub	004D1A32	005D5A60	00426EC0
+79	A13C	SerialReset	yes	serial follow-up: AS3000 3.01/Neo 3.15 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified	004CFDB6	005D3EB6	00424ECC
+80	A140	SerialConfigure	yes	serial follow-up: AS3000 3.01/Neo 3.15 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified	004CFEEE	005D3F94	00424FB0
+81	A144	SerialSetBaudRate	yes	serial follow-up: AS3000 3.01/Neo 3.15 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified	004D01CE	005D41C0	00425204
+82	A148	SerialGetStatus	yes	serial follow-up: AS3000 3.01/Neo 3.15 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified	004D02BC	005D42B2	004252F6
+83	A14C	SerialSetReceiveCallback	yes	serial follow-up: AS3000 3.01/Neo 3.15 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified; callback A5/GOT trampoline needed for applet globals	004CFEA4	005D3F4A	00424F66
+84	A150	SerialDisableReceiver	yes	serial follow-up: AS3000 3.01/Neo 3.15 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified	004D01C0	005D41B2	004251F6
+85	A154	SerialEnableReceiver	yes	serial follow-up: AS3000 3.01/Neo 3.15 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified	004D01AE	005D41A0	004251E4
+86	A158	SerialRead	yes	serial follow-up: AS3000 3.01/Neo 3.15 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified	004D02E2	005D42D8	00425320
+87	A15C	SerialWrite	yes	serial follow-up: AS3000 3.01/Neo 3.15 typed MAME calls compatible; no return bridge; Neo 3.01 not separately certified; callback A5/GOT trampoline needed for applet globals	004D03E8	005D43DE	00425426
+88	A160	ToLowerTextByte	yes	localization/power follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; direct stub; Neo 3.01 not separately certified	004CEB40	005D2C3E	00423C2E
+89	A164	_OS3K_TranslateKeyToChar	yes	localization/power follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; direct stub; Neo 3.01 not separately certified	004CEB8E	005D2C8C	00423C7C
+90	A168	TranslateMatrixKey	yes	localization/power follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; direct stub; Neo 3.01 not separately certified	004CEC66	005D2D64	00423D7A
+91	A16C	IsLocalizationTextByte	yes	localization/power follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; direct stub; Neo 3.01 not separately certified; bitmap policy meaning unresolved	004CEA54	005D2B52	00423B42
+92	A170	ConfigureKeyboardLayout	yes	localization/power follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; direct stub; Neo 3.01 not separately certified; one-byte enum output requires -fshort-enums	004CEE24	005D2F22	00423F38
+93	A174	IsIdleSleepEnabled	yes	localization/power follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; direct stub; Neo 3.01 not separately certified	004D172A	005D575A	00426BBA
+94	A178	SetIdleSleepEnabled	yes	localization/power follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; direct stub; Neo 3.01 not separately certified	004D1720	005D5750	00426BB0
+95	A17C	IsAutoPowerOffEnabled	yes	localization/power follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; direct stub; Neo 3.01 not separately certified	004D174C	005D577C	00426BDC
+96	A180	SetAutoPowerOffEnabled	yes	localization/power follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; direct stub; Neo 3.01 not separately certified	004D1732	005D5762	00426BC2
+97	A184	GetAutoPowerOffMinutes	yes	localization/power follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; direct stub; Neo 3.01 not separately certified	004D195A	005D598A	00426DEA
+98	A188	SetAutoPowerOffMinutes	yes	localization/power follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; direct stub; Neo 3.01 not separately certified	004D1930	005D5960	00426DC0
+99	A18C	RestoreAutoPowerOffMinutes	yes	localization/power follow-up: AS3000 3.01/Neo 3.15 typed MAME verified; direct stub; Neo 3.01 not separately certified	004D194E	005D597E	00426DDE
 100	A190	FileSeek	yes	declared: shared ABI rules reviewed; semantics not rederived	004E10D2	005E3A2E	00439E30
 101	A194	FileTell	yes	declared: shared ABI rules reviewed; semantics not rederived	004E1160	005E3ABC	00439EBE
 102	A198	FileWriteBuffer	yes	declared: shared ABI rules reviewed; semantics not rederived	004E1196	005E3AF2	00439EF4
@@ -145,55 +145,55 @@ slot	opcode	symbol	header_declaration	ABI_review	AS3000_target	Neo_3_01_target	N
 143	A23C	AppletFindById	yes	declared: shared ABI rules reviewed; semantics not rederived	004E0E5E	005E37BA	00439BBC
 144	A240	AppletGetName	yes	declared: shared ABI rules reviewed; semantics not rederived	004E0E96	005E37F2	00439BF4
 145	A244	AppletSendMessage	yes	declared: shared ABI rules reviewed; semantics not rederived	004E0F02	005E385E	00439C60
-146	A248	FileGetPasswordProtection	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DFF5A	005E28B6	00438CB4
-147	A24C	FileCheckMasterPassword	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004E04F6	005E2E52	00439250
-148	A250	FilePromptMasterPassword	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004E051C	005E2E78	00439276
-149	A254	FileGetUserName	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DFEEA	005E2846	00438C44
-150	A258	FileSetPasswordProtection	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DFF62	005E28BE	00438CBC
-151	A25C	SystemHandleEvents	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C87B8	005C801E	00418794
-152	A260	AppletGetDisableMask	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DF664	005E1FC4	004383C2
-153	A264	AppletDisable	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DF676	005E1FD6	004383D4
-154	A268	AppletClearDisableMask	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DF68C	005E1FEC	004383EA
-155	A26C	AppletAddContextLock	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DF69E	005E1FFE	004383FC
-156	A270	AppletRemoveContextLock	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DF6CA	005E202A	00438428
-157	A274	DialogSelectPrinter	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C5B58	005C5BCC	00416040
-158	A278	_OS3K_AppletGetResources	no	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; production D0-to-A0 pointer bridge; private raw declaration	004D43C4	005D65C2	00427A22
-159	A27C	AppletReadResource	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004D44AA	005D66A8	00427B08
-160	A280	AppletWriteResource	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004D44F4	005D66F2	00427B52
-161	A284	AppletFindResource	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004D443A	005D6638	00427A98
-162	A288	IrdaGetMaxPayload	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C4F50	005C4F72	004153E6
-163	A28C	IrdaConfigureService	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C4F5C	005C4F7E	004153F2
-164	A290	IrdaDiscover	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C5026	005C5048	004154BC
-165	A294	IrdaConnect	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C510A	005C512C	004155A0
-166	A298	IrdaOpenChannel	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C5146	005C5168	004155DC
-167	A29C	IrdaDisconnect	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C526C	005C528E	00415702
-168	A2A0	IrdaCloseChannel	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C52AC	005C52CE	00415742
-169	A2A4	IrdaSend	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C5374	005C5396	0041580A
-170	A2A8	IrdaQueryByte	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C5780	005C57A2	00415C16
-171	A2AC	IrdaBegin	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004E3F1C	005E6890	0043CCBA
-172	A2B0	IrdaEnd	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004E3F8C	005E68BC	0043CCE6
-173	A2B4	GetExceptionInfo	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.21 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004D0ECE	005D4EAC	00425F22
+146	A248	FileGetPasswordProtection	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DFF5A	005E28B6	00438CB4
+147	A24C	FileCheckMasterPassword	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004E04F6	005E2E52	00439250
+148	A250	FilePromptMasterPassword	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004E051C	005E2E78	00439276
+149	A254	FileGetUserName	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DFEEA	005E2846	00438C44
+150	A258	FileSetPasswordProtection	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DFF62	005E28BE	00438CBC
+151	A25C	SystemHandleEvents	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C87B8	005C801E	00418794
+152	A260	AppletGetDisableMask	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DF664	005E1FC4	004383C2
+153	A264	AppletDisable	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DF676	005E1FD6	004383D4
+154	A268	AppletClearDisableMask	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DF68C	005E1FEC	004383EA
+155	A26C	AppletAddContextLock	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DF69E	005E1FFE	004383FC
+156	A270	AppletRemoveContextLock	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004DF6CA	005E202A	00438428
+157	A274	DialogSelectPrinter	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C5B58	005C5BCC	00416040
+158	A278	_OS3K_AppletGetResources	no	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; production D0-to-A0 pointer bridge; private raw declaration	004D43C4	005D65C2	00427A22
+159	A27C	AppletReadResource	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004D44AA	005D66A8	00427B08
+160	A280	AppletWriteResource	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004D44F4	005D66F2	00427B52
+161	A284	AppletFindResource	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004D443A	005D6638	00427A98
+162	A288	IrdaGetMaxPayload	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C4F50	005C4F72	004153E6
+163	A28C	IrdaConfigureService	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C4F5C	005C4F7E	004153F2
+164	A290	IrdaDiscover	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C5026	005C5048	004154BC
+165	A294	IrdaConnect	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C510A	005C512C	004155A0
+166	A298	IrdaOpenChannel	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C5146	005C5168	004155DC
+167	A29C	IrdaDisconnect	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C526C	005C528E	00415702
+168	A2A0	IrdaCloseChannel	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C52AC	005C52CE	00415742
+169	A2A4	IrdaSend	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C5374	005C5396	0041580A
+170	A2A8	IrdaQueryByte	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004C5780	005C57A2	00415C16
+171	A2AC	IrdaBegin	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004E3F1C	005E6890	0043CCBA
+172	A2B0	IrdaEnd	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004E3F8C	005E68BC	0043CCE6
+173	A2B4	GetExceptionInfo	yes	slots 146–173 follow-up: AS3000 3.01/Neo 3.15 stack/return review and bounded MAME cases; direct stub; see research/syscalls/irda for per-path coverage	004D0ECE	005D4EAC	00425F22
 174	A2B8	_OS3K_CallSysInt	yes	declared: shared ABI rules reviewed; semantics not rederived	004D0EEE	005D4ECC	00425F42
-175	A2BC	TextEditorInit	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D4548	005D6746	00427E04
-176	A2C0	TextEditorHandleMessage	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D4E62	005D712C	0042882C
-177	A2C4	TextEditorRefresh	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D49C0	005D6C8A	00428366
-178	A2C8	TextScanInit	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D540A	005D76CA	00429102
-179	A2CC	TextScanRead	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D54A8	005D7786	004291BE
-180	A2D0	TextScanDelete	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D5A00	005D7CE6	0042971E
-181	A2D4	TextScanInsert	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D5A9C	005D7D82	004297BA
-182	A2D8	TextEditorSetScanPosition	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D5AFA	005D7DE0	00429818
-183	A2DC	TextEditorSetFonts	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D5B90	005D7E76	004298AE
-184	A2E0	TextEditorSavePosition	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D4972	005D6C3C	0042830E
-185	A2E4	TextEditorTransferInit	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D4BD8	005D6EA2	00428598
-186	A2E8	TextEditorTransferHandleMessage	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D4C0E	005D6ED8	004285CE
-187	A2EC	TextGetStatistics	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D5B98	005D7F06	0042993E
-188	A2F0	TextFormInit	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D9EA8	005DC5DC	0042ECDC
-189	A2F4	TextFormHandleMessage	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004DA3A2	005DCAE2	0042F200
-190	A2F8	TextFormTransferInit	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004DA728	005DCEAC	0042F6A8
-191	A2FC	TextFormTransferHandleMessage	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004DA7C4	005DCF48	0042F744
-192	A300	TextFormReset	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004DA328	005DCA68	0042F186
-193	A304	TextFormFind	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004DAA18	005DD19C	0042F998
-194	A308	TextEditorClear	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.21 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D4A6C	005D6D36	0042842C
+175	A2BC	TextEditorInit	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D4548	005D6746	00427E04
+176	A2C0	TextEditorHandleMessage	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D4E62	005D712C	0042882C
+177	A2C4	TextEditorRefresh	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D49C0	005D6C8A	00428366
+178	A2C8	TextScanInit	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D540A	005D76CA	00429102
+179	A2CC	TextScanRead	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D54A8	005D7786	004291BE
+180	A2D0	TextScanDelete	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D5A00	005D7CE6	0042971E
+181	A2D4	TextScanInsert	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D5A9C	005D7D82	004297BA
+182	A2D8	TextEditorSetScanPosition	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D5AFA	005D7DE0	00429818
+183	A2DC	TextEditorSetFonts	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D5B90	005D7E76	004298AE
+184	A2E0	TextEditorSavePosition	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D4972	005D6C3C	0042830E
+185	A2E4	TextEditorTransferInit	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D4BD8	005D6EA2	00428598
+186	A2E8	TextEditorTransferHandleMessage	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D4C0E	005D6ED8	004285CE
+187	A2EC	TextGetStatistics	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D5B98	005D7F06	0042993E
+188	A2F0	TextFormInit	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D9EA8	005DC5DC	0042ECDC
+189	A2F4	TextFormHandleMessage	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004DA3A2	005DCAE2	0042F200
+190	A2F8	TextFormTransferInit	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004DA728	005DCEAC	0042F6A8
+191	A2FC	TextFormTransferHandleMessage	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004DA7C4	005DCF48	0042F744
+192	A300	TextFormReset	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004DA328	005DCA68	0042F186
+193	A304	TextFormFind	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004DAA18	005DD19C	0042F998
+194	A308	TextEditorClear	yes	slots 175–194 follow-up: AS3000 3.01/Neo 3.15 stack/return and typed MAME checks; direct stub; see research/syscalls/text for per-path limits	004D4A6C	005D6D36	0042842C
 195	A30C		no	empty slot	00000000	00000000	00000000
 196	A310		no	empty slot	00000000	00000000	00000000
 197	A314		no	empty slot	00000000	00000000	00000000
@@ -236,51 +236,51 @@ slot	opcode	symbol	header_declaration	ABI_review	AS3000_target	Neo_3_01_target	N
 234	A3A8	tolower	yes	declared: shared ABI rules reviewed; semantics not rederived	004DDD28	005E0446	00436844
 235	A3AC	toupper	yes	declared: shared ABI rules reviewed; semantics not rederived	004DE7D8	005E1138	00437536
 236	A3B0	ungetc	yes	declared: shared ABI rules reviewed; semantics not rederived	004E0932	005E328E	0043968C
-237	A3B4	WirelessReceivePacket	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043ED3E
-238	A3B8	WirelessSendPacket	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043ECEE
-239	A3BC	WirelessIsAvailable	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043DACA
-240	A3C0	WirelessIsOperationPending	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043DAD2
-241	A3C4	WirelessBeginAssociation	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043DAE2
-242	A3C8	WirelessBeginDisassociation	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043DAFC
-243	A3CC	WirelessSynchronizeDeviceInfo	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043EFE8
-244	A3D0	WirelessWriteTransfer	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043F29A
-245	A3D4	WirelessReadTransfer	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043F508
-246	A3D8	WirelessConfigureTransfer	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043F0D8
-247	A3DC	FontDialogUpdate	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	00433C18
-248	A3E0	FontDialogSetTitle	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	00433DE0
-249	A3E4	FontDialogSetRightTitle	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	00433E0A
-250	A3E8	FontDialogSetBody	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	00433E34
-251	A3EC	FontDialogSetInput	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	00433E5E
-252	A3F0	FontDialogSetTitleAnimation	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	00433F60
-253	A3F4	FontDialogSetRowAnimation	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	00433FE2
-254	A3F8	FontDialogSetInputAnimation	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	00434048
-255	A3FC	FontDialogSetProperty	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043409C
-256	A400	FontDialogHandleKey	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	004343A2
-257	A404	FontDialogGetSelection	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	004341FE
-258	A408	FontDialogSetSelection	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043420A
-259	A40C	FontDialogClearItemAttributes	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	00434218
-260	A410	FontDialogSetRowAttributes	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	00434230
-261	A414	FontDialogDrawRegion	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043425C
-262	A418	FontDialogDestroy	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	004342D4
-263	A41C	_OS3K_FontDialogCreate	no	Neo 3.21: pointer return D0; production D0-to-A0 bridge; typed MAME verified	absent	absent	00433B86
-264	A420	FontDialogSetContent	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	00433DAE
-265	A424	FontDialogActivate	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	00434348
-266	A428	FontDialogGetInput	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	004347D0
-267	A42C	FontDialogWrapText	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043430E
-268	A430	FontDialogUpdateAnimations	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043467C
-269	A434	FontDialogTextWidth	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043490C
-270	A438	WirelessCopySelectedNetworkId	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	0043496A
-271	A43C	_OS3K_MarkupParse	no	Neo 3.21: hidden A1 six-byte result; production GCC normalization wrapper; typed MAME verified	absent	absent	00442F86
-272	A440	_OS3K_MarkupGetAttribute	no	Neo 3.21: hidden A1 six-byte result; production GCC normalization wrapper; typed MAME verified	absent	absent	00443052
-273	A444	_OS3K_MarkupGetText	no	Neo 3.21: hidden A1 six-byte result; production GCC normalization wrapper; typed MAME verified	absent	absent	0044313A
-274	A448	_OS3K_MarkupFindElements	no	Neo 3.21: hidden A1 six-byte result; production GCC normalization wrapper; typed MAME verified	absent	absent	00443214
-275	A44C	_OS3K_MarkupGetChildAttribute	no	Neo 3.21: hidden A1 six-byte result; production GCC normalization wrapper; typed MAME verified	absent	absent	004432B0
-276	A450	_OS3K_MarkupGetChildText	no	Neo 3.21: hidden A1 six-byte result; production GCC normalization wrapper; typed MAME verified	absent	absent	0044331C
-277	A454	FontDialogSetBitmap	yes	Neo 3.21: Ghidra contract; directed MAME verified	absent	absent	00434980
+237	A3B4	WirelessReceivePacket	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043ED3E
+238	A3B8	WirelessSendPacket	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043ECEE
+239	A3BC	WirelessIsAvailable	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043DACA
+240	A3C0	WirelessIsOperationPending	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043DAD2
+241	A3C4	WirelessBeginAssociation	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043DAE2
+242	A3C8	WirelessBeginDisassociation	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043DAFC
+243	A3CC	WirelessSynchronizeDeviceInfo	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043EFE8
+244	A3D0	WirelessWriteTransfer	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043F29A
+245	A3D4	WirelessReadTransfer	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043F508
+246	A3D8	WirelessConfigureTransfer	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043F0D8
+247	A3DC	FontDialogUpdate	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	00433C18
+248	A3E0	FontDialogSetTitle	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	00433DE0
+249	A3E4	FontDialogSetRightTitle	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	00433E0A
+250	A3E8	FontDialogSetBody	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	00433E34
+251	A3EC	FontDialogSetInput	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	00433E5E
+252	A3F0	FontDialogSetTitleAnimation	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	00433F60
+253	A3F4	FontDialogSetRowAnimation	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	00433FE2
+254	A3F8	FontDialogSetInputAnimation	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	00434048
+255	A3FC	FontDialogSetProperty	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043409C
+256	A400	FontDialogHandleKey	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	004343A2
+257	A404	FontDialogGetSelection	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	004341FE
+258	A408	FontDialogSetSelection	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043420A
+259	A40C	FontDialogClearItemAttributes	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	00434218
+260	A410	FontDialogSetRowAttributes	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	00434230
+261	A414	FontDialogDrawRegion	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043425C
+262	A418	FontDialogDestroy	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	004342D4
+263	A41C	_OS3K_FontDialogCreate	no	Neo 3.15: pointer return D0; production D0-to-A0 bridge; typed MAME verified	absent	absent	00433B86
+264	A420	FontDialogSetContent	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	00433DAE
+265	A424	FontDialogActivate	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	00434348
+266	A428	FontDialogGetInput	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	004347D0
+267	A42C	FontDialogWrapText	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043430E
+268	A430	FontDialogUpdateAnimations	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043467C
+269	A434	FontDialogTextWidth	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043490C
+270	A438	WirelessCopySelectedNetworkId	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	0043496A
+271	A43C	_OS3K_MarkupParse	no	Neo 3.15: hidden A1 six-byte result; production GCC normalization wrapper; typed MAME verified	absent	absent	00442F86
+272	A440	_OS3K_MarkupGetAttribute	no	Neo 3.15: hidden A1 six-byte result; production GCC normalization wrapper; typed MAME verified	absent	absent	00443052
+273	A444	_OS3K_MarkupGetText	no	Neo 3.15: hidden A1 six-byte result; production GCC normalization wrapper; typed MAME verified	absent	absent	0044313A
+274	A448	_OS3K_MarkupFindElements	no	Neo 3.15: hidden A1 six-byte result; production GCC normalization wrapper; typed MAME verified	absent	absent	00443214
+275	A44C	_OS3K_MarkupGetChildAttribute	no	Neo 3.15: hidden A1 six-byte result; production GCC normalization wrapper; typed MAME verified	absent	absent	004432B0
+276	A450	_OS3K_MarkupGetChildText	no	Neo 3.15: hidden A1 six-byte result; production GCC normalization wrapper; typed MAME verified	absent	absent	0044331C
+277	A454	FontDialogSetBitmap	yes	Neo 3.15: Ghidra contract; directed MAME verified	absent	absent	00434980
 278	A458		no	empty slot	absent	absent	00000000
 279	A45C		no	empty slot	absent	absent	00000000
 280	A460		no	empty slot	absent	absent	00000000
 281	A464		no	empty slot	absent	absent	00000000
-282	A468	SpeechEnqueue	yes	Neo 3.21: Ghidra + typed MAME verified; scalar return	absent	absent	00434B14
-283	A46C	SpeechControl	yes	Neo 3.21: Ghidra + typed MAME verified; scalar return	absent	absent	00435064
-284	A470	WirelessGetLastReceiveStatus	yes	Neo 3.21: Ghidra + typed MAME verified; scalar return	absent	absent	0043F63C
+282	A468	SpeechEnqueue	yes	Neo 3.15: Ghidra + typed MAME verified; scalar return	absent	absent	00434B14
+283	A46C	SpeechControl	yes	Neo 3.15: Ghidra + typed MAME verified; scalar return	absent	absent	00435064
+284	A470	WirelessGetLastReceiveStatus	yes	Neo 3.15: Ghidra + typed MAME verified; scalar return	absent	absent	0043F63C

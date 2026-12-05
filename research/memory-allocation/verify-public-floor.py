@@ -12,7 +12,7 @@ manifest = json.loads((OUT / 'manifest.json').read_text())
 layouts = {
     'as3000': (0x1042, 0x4558, 0x354e, 0x36000, 0x1c000),
     'neo_3_01': (0x109a, 0x69c0, 0x35a6, 0x76000, 0x5c000),
-    'neo_3_21': (0x10d2, 0x1509c, 0x35de, 0x76000, 0x5c000),
+    'neo_3_15': (0x10d2, 0x1509c, 0x35de, 0x76000, 0x5c000),
 }
 assert {r['rom'] for r in manifest['runs']} == set(layouts)
 for name, digest in manifest['scripts'].items():

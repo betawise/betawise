@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Disposable Neo 3.21 CPU probe of widths, scanner flags and coordinate math.
+"""Disposable Neo 3.15 CPU probe of widths, scanner flags and coordinate math.
 
 No ROM patch, screenshot oracle, or saved user state. Evidence is CPU/RAM only.
 """

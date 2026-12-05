@@ -4,7 +4,7 @@ Research: 2026-11-21. No prototype behavior changed for this investigation.
 
 ## Native drawing constraints
 
-Original Neo 3.21 ROM character renderer `421A82` reads a glyph width from
+Original Neo 3.15 ROM character renderer `421A82` reads a glyph width from
 the font width table (or its fixed width) and passes that width to bitmap
 drawing at `4205DE`. The ordinary bitmap path reaches `4206F4`: for example,
 `420780..42078E` preserves pixels outside the destination mask, clears pixels

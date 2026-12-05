@@ -35,7 +35,7 @@ project/program, the command pattern is:
   -postScript InspectServices.java as3000
 ```
 
-Use neo_3_21 or neo_3_01 for the other inventoried programs. Instruction and
+Use neo_3_15 or neo_3_01 for the other inventoried programs. Instruction and
 decompiler output goes to stdout; do not retain generated project/output files
 in this directory. Ghidra's guessed types are starting points for instruction
 review, not authoritative prototypes. The original follow-up used the same
@@ -44,7 +44,7 @@ instruction/decompiler procedure plus targeted internal-function/caller tracing.
 ## Evidence and limits
 
 Entry instructions and decompilation were inspected afresh in Ghidra for every
-slot on AS3000 3.01 and Neo 3.21. Stack loads and stores determine parameter
+slot on AS3000 3.01 and Neo 3.15. Stack loads and stores determine parameter
 widths; incidental upper D0 bits do not determine return types. Raw MAME calls
 seed D0/A0, exercise RAM transitions, and check stack restoration. Compiled C
 calls check argument layout, one-byte enum returns, structures, output pointers,
@@ -123,7 +123,7 @@ silently changing firmware behavior.
 Addresses are absolute within the inventoried ROMs. Ghidra's inferred C types
 were cross-checked against instructions rather than accepted automatically.
 
-| Slot / opcode | Name | AS3000 3.01 | Neo 3.01 | Neo 3.21 |
+| Slot / opcode | Name | AS3000 3.01 | Neo 3.01 | Neo 3.15 |
 |---|---|---|---|---|
 | 146 / A248 | FileGetPasswordProtection | 004DFF5A | 005E28B6 | 00438CB4 |
 | 147 / A24C | FileCheckMasterPassword | 004E04F6 | 005E2E52 | 00439250 |

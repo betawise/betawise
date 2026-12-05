@@ -2,7 +2,7 @@
 
 These supersede the streaming-layout measurements in
 [device-comparison.md](device-comparison.md). Scope remains KJV on the original
-Neo 3.21 firmware in private MAME sessions. No physical power measurements were
+Neo 3.15 firmware in private MAME sessions. No physical power measurements were
 made. The native reader still uses the existing file-backed firmware editor;
 this is not a benchmark of a separate standalone vendor viewer application.
 
@@ -164,7 +164,7 @@ The Small-font direct run exposed a test-harness bug, not a renderer mismatch:
 a frame-end 68000 PC can point at an instruction extension word. Restoring that
 value as a fresh opcode corrupted execution after a capture. The failed records
 show original PC 0x4233d0, the operand of the instruction starting at 0x4233ce.
-The Bible harnesses now wait for the verified Neo3.21 ROM instruction entry
+The Bible harnesses now wait for the verified Neo3.15 ROM instruction entry
 0x426758 (`move.w SR,D0`) before injecting the real cursor-mode calls. They still
 check cursor geometry first, preserve registers/scratch RAM, observe hide/restore
 returns and retain three identical LCD samples. Streaming additionally records

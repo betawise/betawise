@@ -1,5 +1,5 @@
 -- Ordered Neo actions, direct LCD RAM predicates, and bounded emulated waits.
--- Python prepends the font, geometry and assertion tables; Neo 3.21 only.
+-- Python prepends the font, geometry and assertion tables; Neo 3.15 only.
 local machine=manager.machine
 local memory=machine.devices[":maincpu"].spaces.program
 local lcd=dofile(lcd_module)

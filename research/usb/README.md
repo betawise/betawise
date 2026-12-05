@@ -11,7 +11,7 @@ are different interfaces. In particular, an updater opcode is not an applet
 message or an A-line syscall.
 
 Evidence collected 2026-11-21: fresh static disassembly/decompilation of the
-local Neo 3.21 ROM and AlphaWord Plus 3.04; checksum-verified historical USB
+local Neo 3.15 ROM and AlphaWord Plus 3.04; checksum-verified historical USB
 captures; and the implementation in ioma8/neo-re. No physical device was accessed,
 no saved session was changed, and no end-to-end USB or screen acceptance test
 was run. Static anchors and capture checks are reproducible below. Existing
@@ -66,7 +66,7 @@ through InputDevice but inaccessible through UsbManager.
 **ROM-specific sequence**, then writes reply `11` (hex). It does not implement
 backup packets or its own file service. The fresh local ROM trace corroborates:
 
-| Operation in AlphaUsb.c | Local Neo 3.21 evidence |
+| Operation in AlphaUsb.c | Local Neo 3.15 evidence |
 |---|---|
 | `41f9a0(1,0,0)` | Endpoint/controller write wrapper. Selects controller backend using RAM byte `041a`; the alternate backend maps endpoint selectors before writing. This call supplies a zero-length endpoint-1 transaction. |
 | `424780(100)` twice | Public slot 53, `A0D4`, **SleepCentiseconds**: each call is approximately one second, not 100 ms. |
@@ -241,7 +241,7 @@ is no evidence here that other bits can be freely discarded.
 Neo AlphaWord entry `94` initializes its shared transfer object lazily, at
 `A5+ba`, and handles transport messages through these real syscall stubs:
 
-| Call site in Neo AlphaWord | Stub | Opcode / slot | Neo 3.21 target |
+| Call site in Neo AlphaWord | Stub | Opcode / slot | Neo 3.15 target |
 |---|---|---|---|
 | `1fc` | `12ee4` | `A2E4` / 185, TextEditorTransferInit | `428598` |
 | `258` | `12ee6` | `A2E8` / 186, TextEditorTransferHandleMessage | `4285ce` |
@@ -411,15 +411,15 @@ acceptance test.
 | Observation / report | Maintained evidence inspected | Remaining gap |
 |---|---|---|
 | USB transport works | Separate MAME D11 component and USB/IP tests; USB/IP uses a simulated firmware peer | These do not establish original-ROM normal/SmallROM bootstrap, controller-to-firmware operation, or physical host interoperability. |
-| Native applet installation, registration, INIT, restart | Committed `research/memory-allocation/manager/run.py` plus verifier executes Neo 3.21 Manager install/readback/remove and warm startup | Explicit packet adapter and NOR command-lane fixture; not an end-to-end USB controller/cable test. Does not establish corrupt-catalog recovery or that OS reflashing repairs the catalog. |
+| Native applet installation, registration, INIT, restart | Committed `research/memory-allocation/manager/run.py` plus verifier executes Neo 3.15 Manager install/readback/remove and warm startup | Explicit packet adapter and NOR command-lane fixture; not an end-to-end USB controller/cable test. Does not establish corrupt-catalog recovery or that OS reflashing repairs the catalog. |
 | Direct USB while in SmallROM; ordinary applet commands return 92 | neo-re recovery runbook, static dispatcher comparison in `ram-applets.md`; newer local AS3000 hardware report independently compares modes | No paired maintained original-ROM regression was found that proves main versus SmallROM command availability using the same read-only request. Direct PID and version text alone are insufficient. |
 | Connected-updater display but numeric requests give `Error???` until `?reset` / `?Swtch` | neo-re recovery runbook; local transport/bootstrap analysis | No maintained full SmallROM session-state/bootstrap acceptance case found. Enumeration, applet selection and numeric-protocol readiness remain separate observations. |
-| File write/apply-attributes returns 8F yet some data persists | neo-re May 6 System 3.15 repair report; working-tree BetaWriter Manager cases assert normal Neo 3.21 15/51 and 1E/5C paths | No equivalent version-pinned reconnect/relaunch reproduction of the 3.15 claim. BetaWriter tests are not in either inspected Betawise commit and use a packet peer, not physical USB. Do not promote the report's failure interpretation into a universal protocol contract. |
+| File write/apply-attributes returns 8F yet some data persists | neo-re May 6 System 3.15 repair report; working-tree BetaWriter Manager cases assert normal Neo 3.15 15/51 and 1E/5C paths | No equivalent version-pinned reconnect/relaunch reproduction of the 3.15 claim. BetaWriter tests are not in either inspected Betawise commit and use a packet peer, not physical USB. Do not promote the report's failure interpretation into a universal protocol contract. |
 | Forth Mini relaunch restores an FMN1 binary machine snapshot | neo-re April 30 persistence report; Betawise syscall/file/ABI tests and Logo workspace tests cover related primitives | Those tests do not run Forth Mini's exact save/leave/relaunch/load sequence or establish snapshot portability across builds. Logo workspace execution is not that relaunch proof. |
 | WriteOrDie snapshot/export into AlphaWord | neo-re May 1 report; working-tree writer session reuse and registry-rebuild fixtures cover other preservation paths | No equivalent acceptance of that applet's raw snapshot, descriptor scan, or visible-slot mapping. Its private descriptor workaround is not a supported file-service contract. |
 
 The existing applet-installation page's older statement that the native Manager
-transaction still needs to be driven is superseded **for the adapted Neo 3.21
+transaction still needs to be driven is superseded **for the adapted Neo 3.15
 packet-level case** by the Manager runner above. Its AS3000 end-to-end transport
 limit remains. A blanket "installation and warm persistence are untested" claim
 would therefore be wrong.
@@ -435,7 +435,7 @@ reported repair is a lead, not a reason to rename those fields.
 
 ### Selected next case: normal/SmallROM read-only command availability
 
-Select a paired **Neo 3.21 command-04 applet-list regression**, with command 00
+Select a paired **Neo 3.15 command-04 applet-list regression**, with command 00
 as a version/control query. This is a smaller, better isolated first addition
 than a destructive recovery or a third-party interpreter replay test.
 

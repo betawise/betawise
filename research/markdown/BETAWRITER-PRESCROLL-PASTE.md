@@ -19,7 +19,7 @@ lets the scan cross mixed faces. Plain counting instead skips wrap tokens and
 would miss the exact visual-line boundary. The implementation has a 1,024-step
 budget and uses the tallest configured font when checking available room.
 
-This remains a Neo 3.21-verified owned-descriptor adapter, not a documented
+This remains a Neo 3.15-verified owned-descriptor adapter, not a documented
 set-viewport service. Validation covers all four Sans Small faces (different
 glyph widths, common 13-pixel height), plus the terminal profile. Arbitrary
 mixed font heights and other firmware are not qualified by these results.

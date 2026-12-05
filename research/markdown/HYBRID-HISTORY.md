@@ -1,6 +1,6 @@
 # Selected journal implementation and fixed-trailer experiment
 
-2026-11-27, CoWriter BetaWise 0.2e, original retained Neo 3.21 / AlphaWord Plus,
+2026-11-27, CoWriter BetaWise 0.2e, original retained Neo 3.15 / AlphaWord Plus,
 frozen SDK. **Journal is selected.** Inline and hybrid remain research builds;
 they are not interchangeable history formats. No user session was modified.
 

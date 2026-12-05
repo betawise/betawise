@@ -245,7 +245,7 @@ void SetKeyReleaseEvents(bool enabled);
  * a supported next letter returns its composed byte. A second accent emits the
  * previous accent. An unsupported next key emits the accent and requeues that
  * key for later processing. This shared state can affect subsequent callers.
- * Neo 3.21 firmware skips composition when no applet context is selected or the
+ * Neo 3.15 firmware skips composition when no applet context is selected or the
  * selected header ID is 0xA002; its ordinary key-table conversion still runs.
  *
  * @param key Translated key code and modifier bits combined into an event word.
@@ -299,7 +299,7 @@ typedef enum _SendSpeed_e {
     SEND_SPEED_SLOW = 2, /**< Dialog choice 2: Slow. */
     SEND_SPEED_FAST = 3, /**< Dialog choice 3: Fast; the initialized default. */
     SEND_SPEED_FASTEST = 4, /**< Dialog choice 4: Fastest. */
-    SEND_SPEED_FASTEST_AND_DEFAULT = 0xDE /**< Neo 3.21 only: set both saved and active values to Fastest. Getter returns 4, not 0xDE. AS3000 3.01 rejects this request. */
+    SEND_SPEED_FASTEST_AND_DEFAULT = 0xDE /**< Neo 3.15 only: set both saved and active values to Fastest. Getter returns 4, not 0xDE. AS3000 3.01 rejects this request. */
 } SendSpeed_e;
 
 /** @brief Read the active keyboard-emulated Send speed.
@@ -312,7 +312,7 @@ SendSpeed_e GetSendSpeed(void);
 
 /** @brief Temporarily select a keyboard-emulated Send speed.
  *
- * Values 1 through 4 change the active setting only. Neo 3.21
+ * Values 1 through 4 change the active setting only. Neo 3.15
  * Neo firmware also accepts SEND_SPEED_FASTEST_AND_DEFAULT, replacing both active and
  * saved user settings with 4. This is a RAM setting operation, not a claim of
  * flash persistence. Invalid values leave both settings unchanged.

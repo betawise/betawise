@@ -16,11 +16,11 @@ reverse-engineering claims are inferred from the documentation reorganization.
 | BusyLoop timing | Historical AS MAME run: 10,000 iterations about 66 ms at the configured 16 MHz. Instruction timing estimate about 106 cycles/iteration. This is not a portable delay unit. |
 | Timer callback A5 | Timer handler lacks an applet-base switch; do not infer safety from an absolute-address callback fixture. |
 | Cancellation/service stop | Different notification behavior; lifecycle and callback storage must be considered separately. |
-| Focus-loss gating | Native Neo 3.21 A/B transfer leaves the tested timer armed: expiry still notifies. Explicit cancellation is separate. Older-ROM native foreground transitions remain unqualified; controlled event/A5 tests pass on all three ROMs. |
+| Focus-loss gating | Native Neo 3.15 A/B transfer leaves the tested timer armed: expiry still notifies. Explicit cancellation is separate. Older-ROM native foreground transitions remain unqualified; controlled event/A5 tests pass on all three ROMs. |
 
 The maintained fixture uses BusyLoop and tests original timer-service
 notification expiry and cancellation. The follow-up below qualifies callback
-A5 after native Neo 3.21 foreground transfer. Physical timing and native focus
+A5 after native Neo 3.15 foreground transfer. Physical timing and native focus
 behavior on every firmware version remain outside that result.
 
 ## Tests and reproduction
@@ -28,7 +28,7 @@ behavior on every firmware version remain outside that result.
 The [legacy time group](../coverage/README.md) checks busy-loop returns,
 RTC/timer counters, delayed progress, range rejection, expiry flags, and
 cancellation/stale handles, callback event/A5 capture, and absence of cancelled
-callbacks beyond their deadline on AS3000 3.01 and Neo 3.21. The serial integration
+callbacks beyond their deadline on AS3000 3.01 and Neo 3.15. The serial integration
 suite additionally exercises timer-backed waits. Neither certifies focus cancellation.
 
 The maintained combined runner, executed from the workspace root, is:
@@ -54,7 +54,7 @@ depends on CPU speed and interrupts. In AS3000 3.01 MAME at its configured
 16 MHz, 10,000 iterations took approximately 66 ms.
 
 The [current-flags boundary matrix](../../abi-audit/README.md#current-flags-executable-boundary-matrix-2026-12-02)
-adds compiled timer callbacks on AS3000 3.01, Neo 3.01, and Neo 3.21 with
+adds compiled timer callbacks on AS3000 3.01, Neo 3.01, and Neo 3.15 with
 explicitly foreign interrupted A5. Plain C observes the inherited base; an
 owner-A5 trampoline permits an actual volatile GOT-based global read and restores
 the foreign base. Both cases check all interrupted general registers and SP.
@@ -65,13 +65,13 @@ focus-loss or callback lifetime behavior.
 ## Native focus and controlled callback follow-up (2026-12-02)
 
 ```sh
-# Real native foreground switching, Neo 3.21
+# Real native foreground switching, Neo 3.15
 python3 betawise/research/syscalls/time/timer-focus.py
 # Independent controlled events/A5 baseline, all three inventoried ROMs
 python3 betawise/research/syscalls/time/timer-events.py
 ```
 
-The native fixture cold-boots original Neo 3.21 with AlphaWord and two current
+The native fixture cold-boots original Neo 3.15 with AlphaWord and two current
 SDK test applets. It transfers foreground through real Applets/Down/Up/Enter
 keys and verifies both SETFOCUS and KILLFOCUS counts. Timer callbacks log into
 long-lived guarded storage owned by the starting applet. The small RAM callback
@@ -107,7 +107,7 @@ This is distinct from an applet deliberately cancelling on KILLFOCUS.
 There is no public TimerStopService API in the inspected headers. Service stop
 is exercised through the original private routine, separately from public
 TimerStart/TimerCancel and actual foreground transfer. The hash-verified entry
-points are AS3000 3.01 `4CFC24`, Neo 3.01 `5D3D22`, and Neo 3.21 `424D38`.
+points are AS3000 3.01 `4CFC24`, Neo 3.01 `5D3D22`, and Neo 3.15 `424D38`.
 Runners check instruction anchors as well as the complete firmware hashes.
 They do not manufacture FF events by changing flags or substituting handlers.
 No full power-off, wake or hardware-reset workflow is claimed by this test.
@@ -120,7 +120,7 @@ context. Return PC/SP, callee-saved registers, A5 and notification/handle/log
 bounds are checked. This baseline is not a native foreground-switch test for
 the two older ROMs.
 
-Result: the Neo 3.21 native focus sequence and all three controlled ROM event
+Result: the Neo 3.15 native focus sequence and all three controlled ROM event
 matrices passed. State predicates and bounded deadlines govern progress;
 fixed-duration physical key pulses are specified inputs. B's waits use the
 native millisecond clock and explicit limits. No sleeps, screen interpretation,

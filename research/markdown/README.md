@@ -38,7 +38,7 @@ shared Betawise rendering, semantic heading navigation and Markdown/RTF output.
 
 Original-code investigation, 2026-11-21. Image hashes are pinned in
 [images.json](images.json). Scope: the locally retained Neo AlphaWord Plus and
-CoWriter images, and original Neo 3.21 ROM. This does not certify other versions.
+CoWriter images, and original Neo 3.15 ROM. This does not certify other versions.
 No manufacturer binaries are modified. No public SDK declarations are inferred
 solely from decompiler types.
 
@@ -55,7 +55,7 @@ For the selected case the live editor has raw caret 2, anchor 3 and nonzero
 selection state, while the file's sequential position remains zero.
 
 This rules out these bindings as an editor-discovery route in the tested
-original Neo 3.21 session. It does not claim that bindings are always null for
+original Neo 3.15 session. It does not claim that bindings are always null for
 every applet or firmware version. The shared `FileInfo_t` contains output
 registration addresses, not an editor-owner pointer. Original `FileBindState`
 at 43A81C stores all four arguments into those fields, including null arguments;
@@ -162,7 +162,7 @@ That does not imply that AlphaWord supplies a rich-text authoring UI. Ordinary
 AlphaWord typing escapes reserved byte values, rather than interpreting typed
 Markdown as formatting. Its editor can nevertheless use native encoded content.
 
-| Region bits | Established role on Neo 3.21 |
+| Region bits | Established role on Neo 3.15 |
 | --- | --- |
 | 01 | Hidden text: suppress display and layout coordinate advancement; optional scanner exclusion |
 | 02 | Protected text: edit helpers reject/restrict modification; optional scanner exclusion |

@@ -16,7 +16,7 @@ WORKSPACE = REPO.parent
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
 row = next(r for r in json.loads((REPO/'research/abi-audit/rom-inventory.json').read_text())
-           if r['name'] == 'neo_3_21')
+           if r['name'] == 'neo_3_15')
 assert hashlib.sha256((WORKSPACE/row['path']).read_bytes()).hexdigest() == row['sha256']
 roms = out/'roms/asneo'
 roms.mkdir(parents=True, exist_ok=True)

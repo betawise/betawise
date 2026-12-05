@@ -14,7 +14,7 @@
 #endif
 #include <string.h>
 
-/* Neo 3.21 editor notifications; these remain private until the SDK names them. */
+/* Neo 3.15 editor notifications; these remain private until the SDK names them. */
 #define READER_REDRAW_MESSAGE ((Message_e)0x1b)
 enum {
     READER_RELOAD_FONTS = 0xfc,

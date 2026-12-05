@@ -31,7 +31,7 @@ reverse-engineering claims are inferred from the documentation reorganization.
 | Typed public pointer and output byte | Maintained integration probe checks two caller-owned pointers, lengths 3/7, including a length differing from strlen. |
 | Invalid item index / NULL length output | ROM has no validation. Not certified by safe-call fixtures; callers must supply valid inputs. |
 
-AS3000 3.01 item-pointer/length tables: 3E7E / 3F7E; Neo 3.21: 3F10 / 4010.
+AS3000 3.01 item-pointer/length tables: 3E7E / 3F7E; Neo 3.15: 3F10 / 4010.
 The original AlphaWord Plus callers use D0 directly; GCC needs the bridge.
 The Neo 3.01 was not separately executed in this follow-up.
 
@@ -61,14 +61,14 @@ A274 is the printer selector, established by native localized strings and its
 seven-entry printer table, not a language selector. AS3000 3.01 table 4E8FB4 has
 40-byte entries: HP LaserJet/DeskJet/Lexmark, HP DeskWriter, Canon, Apple
 ImageWriter, Apple StyleWriter, Citizen, Epson. The saved index is AS D74 /
-Neo 3.21 DA0. Enter commits and Escape cancels; some selections require applet
+Neo 3.15 DA0. Enter commits and Escape cancels; some selections require applet
 A010. Physical Down/Enter changes index 0 to 1 in the maintained test.
 
 Probe ownership and scope: [IrDA/services integration](../irda/README.md).
 
 ## Neo font-aware dialogs: slots 247–269 and 277
 
-Fresh original Neo 3.21 Ghidra traces identify a separate font-aware dialog
+Fresh original Neo 3.15 Ghidra traces identify a separate font-aware dialog
 engine, rather than additional calls to the older singleton character-cell
 builder. All these slots are outside the AS3000 3.01 and Neo 3.01 dispatch tables.
 Public declarations are in os3k_dialog.h, with FontDialog-prefixed names to

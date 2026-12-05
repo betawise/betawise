@@ -15,7 +15,7 @@
  * reply. The status word can contain a previous value on entry.
  * USB messages use UsbRequest_t, not USB SETUP packets. The keyboard (300xx)
  * and direct binary (400xx) workflows have different reply policies; see
- * research/usb/native-usb.md. These contracts were traced on Neo 3.21.
+ * research/usb/native-usb.md. These contracts were traced on Neo 3.15.
  */
 typedef enum _Message_e {
     MSG_IDLE            = 0x00, /**< Idle notification. Foreground param is normally zero; battery diagnostic callbacks use 0xFEDCBA98. Reply zero for ordinary handling. */
@@ -23,7 +23,7 @@ typedef enum _Message_e {
     MSG_INIT            = 0x18, /**< Initialize applet state. Native launch passed param zero. Reply zero for ordinary handling. */
     MSG_SETFOCUS        = 0x19, /**< Applet gains focus. param is an opaque launch value. Reply zero for ordinary handling. */
     MSG_KILLFOCUS       = 0x1A, /**< Applet loses focus. param is zero. Reply zero for ordinary handling. */
-    MSG_REFRESH         = 0x1B, /**< Redraw/update notification, not exclusively a font event. param: MessageRefreshParam_e (Neo 3.21); ordinary redraw uses zero. */
+    MSG_REFRESH         = 0x1B, /**< Redraw/update notification, not exclusively a font event. param: MessageRefreshParam_e (Neo 3.15); ordinary redraw uses zero. */
     MSG_SETTINGS_READ   = 0x1C, /**< Read applet settings/resource record through a borrowed native request at param. Reply/request layout is workflow-specific; see message research. No synthetic flag is added. */
     MSG_SETTINGS_WRITE  = 0x1D, /**< Apply applet settings/resource record through a borrowed native request at param. No synthetic flag is added. */
     MSG_CHAR            = 0x20, /**< param is a translated character byte, zero-extended. Reply zero for ordinary handling. */
@@ -82,7 +82,7 @@ typedef enum _Message_e {
     MSG_HUB_OPEN         = 0x50001, /**< AlphaHub connection/session open. param is a native 20-byte transfer request. */
     MSG_HUB_RECEIVE      = 0x50002, /**< AlphaHub input bytes; reply 4 supplies output_length bytes. */
     MSG_HUB_RECEIVE_CONTINUATION = 0x50005, /**< AlphaHub additional input callback; not USB direct-send reply 5. */
-    MSG_HUB_SEND_POLL    = 0x50006, /**< AlphaHub output queue empty; capacity 1020 in the traced Neo 3.21 path. Reply 4 supplies bytes. */
+    MSG_HUB_SEND_POLL    = 0x50006, /**< AlphaHub output queue empty; capacity 1020 in the traced Neo 3.15 path. Reply 4 supplies bytes. */
     MSG_HUB_UNK_09       = 0x50009, /**< AlphaHub pump control event 09, empty request; detailed cause unresolved. */
     MSG_HUB_UNK_0A       = 0x5000A, /**< AlphaHub pump control event 0A after packet-state processing, empty request. */
     MSG_HUB_CLOSE        = 0x5000C, /**< AlphaHub close notification; input/output capacity zero. */
@@ -151,7 +151,7 @@ typedef enum _Message_e {
     MSG_MOD_SYNTHETIC   = 0x1000000 /**< Dispatch flag applied by AppletSendMessage() to most messages. */
 } Message_e;
 
-/** @brief Parameters of MSG_REFRESH, traced on Neo 3.21.
+/** @brief Parameters of MSG_REFRESH, traced on Neo 3.15.
  *
  * These are scalar reason codes, not message IDs, pointers, or font indices.
  * Unknown values must not be assumed to mean a font change. Font selection
@@ -164,7 +164,7 @@ typedef enum _MessageRefreshParam_e {
     MSG_REFRESH_CURSOR_STYLE = 0xFE /**< Refresh the applet's saved native cursor-style setting and redraw. */
 } MessageRefreshParam_e;
 
-/** @brief Native RAM request used by the Neo 3.21 keyboard/direct USB callbacks.
+/** @brief Native RAM request used by the Neo 3.15 keyboard/direct USB callbacks.
  *
  * Twenty bytes on the target ABI. The ROM owns both buffers and the record;
  * consume/copy input synchronously and do not retain these pointers. Set
@@ -256,7 +256,7 @@ bool AppletGetName(uint32_t index, char* name);
  * @return Header flags, or zero for a missing/out-of-range index or index zero.
  * Zero is also a valid flags word. This does not report disabled/context locks;
  * use AppletGetDisableMask() for those. The SDK adapts an undocumented secondary
- * register result verified on AS3000 3.01, Neo 3.01 and Neo 3.21.
+ * register result verified on AS3000 3.01, Neo 3.01 and Neo 3.15.
  */
 uint32_t AppletGetFlags(uint32_t index);
 

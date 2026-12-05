@@ -67,5 +67,5 @@ emu.register_frame_done(function()
  end
 end)
 '''
-for name,glob in [('as3000',0x344a),('neo_3_21',0x34da)]:
+for name,glob in [('as3000',0x344a),('neo_3_15',0x34da)]:
  (output/(name+'.lua')).write_text(prefix.replace('CLIP_GLOBAL',str(glob)).replace('CURRENT',str(0x355c if name=='as3000' else 0x35ec)).replace('IDS',str(0xe02 if name=='as3000' else 0xe92)).replace('TABLE',str(0xf42 if name=='as3000' else 0xfd2)))

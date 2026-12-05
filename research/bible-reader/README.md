@@ -528,7 +528,7 @@ comparison with earlier SDK builds in this directory.
 
 Timings include busy display, font setup, native reflow, viewport/caret/selection
 restoration and redraw, but exclude test-only offset-reconstruction probes.
-Samples cover all seven affected chapters, Century Schoolbook Tiny, Neo 3.21.
+Samples cover all seven affected chapters, Century Schoolbook Tiny, Neo 3.15.
 The three-offset list's own rewriting pass takes 2.6 ms; replay takes 88 ms off
 and 398 ms on; the two file-scan methods take about 90 ms each way. Exact final
 numbers, ranges and Times checks are in the JSON. The alias off toggle also
@@ -553,7 +553,7 @@ The marker prototype piggybacks bit `0x10` into existing `B1/B2` private-face
 records, preserving the original italic provenance while changing glyph codes.
 It adds **zero file bytes**, and the tests verify provenance survives reflow,
 headings/verse-number hiding and copying in both tested fonts. This bit is undocumented;
-these tests establish behavior on Neo 3.21 only. It is not a new fixed ROM call or
+these tests establish behavior on Neo 3.15 only. It is not a new fixed ROM call or
 RAM address. Separate begin/end `B1/B2` or opaque `B3` records would cost six bytes
 per run (42 bytes over NKJV). A hidden one-byte literal begin and end marker,
 each enclosed in its own hidden region, would cost fourteen bytes per run (98
@@ -602,7 +602,7 @@ needed. Ordinary italics still use the normal font in the editor's italic slot.
 The provenance bit is verified independently against every source character,
 not only the small-cap letters, including while italics are disabled. In-file
 length and records are retained through toggles. Bit `0x10` remains undocumented;
-MAME acceptance here is scoped to Neo 3.21, not a claim about every ROM release.
+MAME acceptance here is scoped to Neo 3.15, not a claim about every ROM release.
 
 The `rebuild` variant erases and regenerates the existing chapter temporary file
 using the normal decoder and editor setup. It needs no additional file. Absolute
@@ -1361,7 +1361,7 @@ not install new persistent mirrors or depend on any old binding surviving.
 | Psalm 119:176 | 69.28 ms | 26.65 ms | 6.61 ms | 1.91 ms |
 
 These times include pointer acquisition and full boundary reconstruction,
-exclude observer/decode/layout, and are measured on the same Neo 3.21 harness.
+exclude observer/decode/layout, and are measured on the same Neo 3.15 harness.
 
 | Variant | Application ROM excluding unchanged Bible resources | Total A5 |
 | --- | ---: | ---: |
@@ -1402,7 +1402,7 @@ release sizes, all suite results and lookup timings in
 ### True read-only initialization and end-gap experiment (2026-11-26)
 
 Per-use binding remains the chosen policy. `check_readonly.py` extends the
-hash-pinned original-ROM text probe, running Neo 3.21 in disposable state. The
+hash-pinned original-ROM text probe, running Neo 3.15 in disposable state. The
 real `TextEditorInit(...TEXT_EDITOR_READ_ONLY...)` succeeds with the required
 file flag and leaves a three-byte source file at three stored bytes, with
 zero gap. A Down key is consumed with zero status (this is not a rendered
@@ -1514,7 +1514,7 @@ probe cases and 44 key actions, including the four documented differences.
 redraw, position, save, refresh and font-setup calls, plus read-only conversion.
 The normal harness records emulated CPU timestamps through its existing memory
 tap. Release images contain none of these profiling wrappers. Benchmarks use
-Neo 3.21, NKJV and the captured 16-pixel reading font. All reported scenarios
+Neo 3.15, NKJV and the captured 16-pixel reading font. All reported scenarios
 pass the canonical exact source/style/font/cursor/LCD oracle; time spent waiting
 for keyboard scheduling and small uninstrumented applet glue is excluded.
 

@@ -54,7 +54,7 @@ static void ReaderProbeSavedPosition(int32_t status, unsigned chapter, unsigned 
 
 static void ReaderProbeSelectSystemFont(void) {
 #ifdef BIBLEWISE_TEST_SYSTEM_FONT_PICKER
-    /* Pinned Neo 3.21's original picker. Confirmation uses normal firmware
+    /* Pinned Neo 3.15's original picker. Confirmation uses normal firmware
      * preference/cache updates; the harness supplies ordinary End/Enter keys. */
     ((void (*)(void))(uintptr_t)0x42284e)();
 #endif

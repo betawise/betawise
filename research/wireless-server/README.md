@@ -23,7 +23,7 @@ eight Saturn firmware packages, and 27 Windows components. It is not an
 inventory of the installer’s lessons, manuals, or other non-executable content.
 Original private files remain under `Ghidra/NEOManager3_9_3USPC-extracted/`.
 
-- Main `OS3KNeoROM.OS3KOS` is **identical to the existing Neo 3.21 image**:
+- Main `OS3KNeoROM.OS3KOS` is **identical to the existing Neo 3.15 image**:
   `32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0`.
   Its embedded build timestamp is July 11, 2013, 09:44:53. The new source is
   recorded as a copy in the [main-ROM inventory](../abi-audit/rom-inventory.json).

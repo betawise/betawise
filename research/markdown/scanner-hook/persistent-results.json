@@ -9,13 +9,13 @@
       "equal_registers_and_raw_buffers": true
     },
     {
-      "rom": "neo_3_21",
+      "rom": "neo_3_15",
       "cases": 78,
       "equal_registers_and_raw_buffers": true
     }
   ],
   "nested_native_calls_verified": true,
-  "ui_rom": "Neo 3.21",
+  "ui_rom": "Neo 3.15",
   "ui": [
     {
       "scenario": "typing",

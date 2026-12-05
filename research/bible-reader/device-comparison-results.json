@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "scope": "KJV Neo 3.21 MAME, disposable flash/RAM; no model inference or physical power measurements",
+  "scope": "KJV Neo 3.15 MAME, disposable flash/RAM; no model inference or physical power measurements",
   "native_variants": [
     {
       "name": "baseline",

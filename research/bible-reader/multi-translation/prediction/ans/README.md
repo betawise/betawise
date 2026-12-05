@@ -147,7 +147,7 @@ also measured rather than rejecting tANS on avoidable padding alone.
 ## Neo measurements and validation
 
 The timed decoder runs freestanding m68000 `-O2` code under the local original-ROM
-Neo 3.21 MAME configuration, measuring **emulated instruction time**, not host
+Neo 3.15 MAME configuration, measuring **emulated instruction time**, not host
 wall time. IRQs are masked during each call. Models, dictionary, caches, mappings,
 base compressed data and target payloads are read directly from staged Flash.
 All models/lookup structures needed by the kernel are prebuilt in the counted

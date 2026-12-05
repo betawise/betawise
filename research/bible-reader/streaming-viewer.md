@@ -3,7 +3,7 @@
 Historical measurements/design below. See the [current UI revision](reader-ui.md)
 for the updated repainting renderer and demo.
 
-Tested on original Neo 3.21 firmware in disposable MAME sessions. Current
+Tested on original Neo 3.15 firmware in disposable MAME sessions. Current
 emulator now exposes the full **264×65** physical panel. Streaming text uses
 the 64-row scrolling ring and leaves the independent COMS row blank. The
 [geometry/control investigation](lcd-and-controls.md) corrects the earlier

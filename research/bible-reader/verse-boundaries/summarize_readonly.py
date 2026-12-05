@@ -10,7 +10,7 @@ BUILD = HERE / 'build'
 
 
 def main():
-    log = (BUILD / 'readonly-probe/neo_3_21/mame.log').read_text()
+    log = (BUILD / 'readonly-probe/neo_3_15/mame.log').read_text()
     assert 'READONLY gap=0 length=3 key_consumed=1 key_status=0' in log
     assert 'PASS text probe ' in log and 'FAIL text' not in log
     directory = BUILD / 'end-gap-interactions'
@@ -26,7 +26,7 @@ def main():
     assert all(row['gap_bytes']==512 for row in rows)
     assert all(row['gap_at_eof'] for row in rows[:14])
     assert all(not row['gap_at_eof'] for row in rows[14:])
-    report = dict(status='passed', readonly=dict(original_rom='Neo 3.21', gap_bytes=0,
+    report = dict(status='passed', readonly=dict(original_rom='Neo 3.15', gap_bytes=0,
         source_bytes=3, file_bytes=3, down_consumed=1, down_status=0,
         font_set_status='TEXT_ERROR_READ_ONLY (0x02000005)',
         save_position='No-op; file length remains three bytes', syscall_probe_cases=int(re.search(r'PASS text probe (\d+) cases',log).group(1))),

@@ -83,10 +83,10 @@ def typeset(verses,numbers=True,widths=None,screen_width=264):
     return lines,positions,line_starts,verse_starts
 
 def system_font():
-    """Verified fixed 6x16 font from the pinned original Neo 3.21 ROM."""
+    """Verified fixed 6x16 font from the pinned original Neo 3.15 ROM."""
     import hashlib,struct
     inventory=json.loads((root/'betawise/research/abi-audit/rom-inventory.json').read_text())
-    record=next(r for r in inventory if r['name']=='neo_3_21')
+    record=next(r for r in inventory if r['name']=='neo_3_15')
     rom=(root/record['path']).read_bytes()
     assert hashlib.sha256(rom).hexdigest()==record['sha256']
     descriptor=rom[0x44af8e-record['base']:0x44af9e-record['base']]

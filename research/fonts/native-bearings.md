@@ -1,4 +1,4 @@
-# Native editor glyph bearings: Neo 3.21
+# Native editor glyph bearings: Neo 3.15
 
 The native editor can in principle keep measuring ordinary advances while a
 replacement internal glyph painter supplies negative bearings. There is no
@@ -8,7 +8,7 @@ painter. This is a traced design, **not an installed or hardware-validated hook*
 
 ## Actual ROM path
 
-All addresses are for the inventoried original Neo 3.21 image; do not use them
+All addresses are for the inventoried original Neo 3.15 image; do not use them
 on another ROM without resolving the corresponding routines again.
 
 | Routine | Behaviour |
@@ -154,7 +154,7 @@ has not been benchmarked. No hardware hook was installed by this investigation.
 
 `InspectNativeBearings.java` emits the classification table and known xrefs,
 and can dump the ROM memory window for objdump. Run with Ghidra headless on the
-existing, correctly based Neo 3.21 project, `-noanalysis -readOnly`. Use
+existing, correctly based Neo 3.15 project, `-noanalysis -readOnly`. Use
 `research/syscalls/text/InspectReaderPath.java` with the routine addresses above
 for instruction listings and decompilation. The memory dump is an investigation
 intermediate, not committed to this evidence folder.

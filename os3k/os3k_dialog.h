@@ -6,7 +6,7 @@
  *
  * DialogInit() resets the shared dialog builder. Item strings remain owned
  * by the caller and must stay valid through drawing and interaction.
- * FontDialog services describe the inspected Neo 3.21 ROM and are outside
+ * FontDialog services describe the inspected Neo 3.15 ROM and are outside
  * the AS3000 3.01 and Neo 3.01 syscall tables.
  */
 

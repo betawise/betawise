@@ -2,7 +2,7 @@
 
 ## Scope and evidence
 
-Fresh original Neo 3.21 Ghidra disassembly/decompilation, manufacturer-app caller
+Fresh original Neo 3.15 Ghidra disassembly/decompilation, manufacturer-app caller
 scan, and live MAME fixtures establish these contracts. AS3000 3.01 and Neo 3.01 have
 237 dispatch entries: these slots are outside their tables, not empty entries.
 The exact images and hashes are in the shared [ROM inventory](../../abi-audit/rom-inventory.json).
@@ -105,7 +105,7 @@ python3 betawise/research/syscalls/speech/run-probe.py /tmp/os3k-extended-probe
 ```
 
 `InspectExtended.java` can run as a Ghidra post-script against the original
-Neo 3.21 image mapped at 0x410000; its default addresses include these services,
+Neo 3.15 image mapped at 0x410000; its default addresses include these services,
 their consumers, and the separate wireless getter. No source-library symbol
 matching is needed. Ghidra's inferred wide return types are corrected using
 actual byte/word writes and typed GCC/MAME probes. The switch jump table in

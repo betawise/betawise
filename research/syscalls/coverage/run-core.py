@@ -15,7 +15,7 @@ WORKSPACE = REPO.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('output', type=Path)
 parser.add_argument('--group', choices=['display', 'keyboard', 'time', 'file', 'applet', 'stdlib'])
-parser.add_argument('--rom', choices=['as3000', 'neo_3_21'])
+parser.add_argument('--rom', choices=['as3000', 'neo_3_15'])
 args = parser.parse_args()
 out = args.output.resolve()
 out.mkdir(parents=True, exist_ok=True)
@@ -29,7 +29,7 @@ for name in ['os3kneorom.os3kos', 'smallos3kneorom.os3kos']:
     if not link.exists():
         link.symlink_to(WORKSPACE / 'Ghidra/Alphasmart Neo/SmartApplets' / name)
 coverage = {}
-for name in ([args.rom] if args.rom else ['as3000', 'neo_3_21']):
+for name in ([args.rom] if args.rom else ['as3000', 'neo_3_15']):
     neo = name != 'as3000'
     for group in ([args.group] if args.group else ['display', 'keyboard', 'time', 'file', 'applet', 'stdlib']):
         folder = out / f'{name}-{group}'

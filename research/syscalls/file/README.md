@@ -15,7 +15,7 @@ reverse-engineering claims are inferred from the documentation reorganization.
 | 0x48-byte file entry, mirrors, position/length/capacity | ROM traces and historical RAM/file probes. Mirrors are addresses of caller-owned variables, not duplicate inline metadata. |
 | Offset 10 reservation | Allocator minimum-retained length, separate from logical/saved length. The maintained legacy fixture checks saved-length restore and reservation updates. |
 | Offset 1F | **Unresolved reserved byte.** No portable policy established. |
-| Flags 01/04/08 (plus 10 on Neo 3.21) | Acceptance mask is ROM-dependent: 0D on AS3000/Neo 3.01, 1D on Neo 3.21. Accepted operations use the entire 32-bit mask; see the matrix below. Broader policy meaning remains **incomplete**. Do not infer read-only/selection/source-file meanings from operation names. Bit 02 participates in current-file fallback. |
+| Flags 01/04/08 (plus 10 on Neo 3.15) | Acceptance mask is ROM-dependent: 0D on AS3000/Neo 3.01, 1D on Neo 3.15. Accepted operations use the entire 32-bit mask; see the matrix below. Broader policy meaning remains **incomplete**. Do not infer read-only/selection/source-file meanings from operation names. Bit 02 participates in current-file fallback. |
 | Linked `<FORM>` content | Receive-side conversion creates internal marker sequences; view state was separate from these entry fields in the traced paths. This is not a claim that every clipboard/linked-file interaction is understood. |
 | Clipboard plain versus raw conversion | Marker stripping and byte conversion observed. Plain `ClipboardGet` had a stack-dependent limit concern; do not treat that exploratory result as a fully verified bounded-copy contract. |
 | Password reset / defaults | Earlier native-dialog and candidate-password observations are recorded here. Distinguish accepted master-password paths from unverified policy assumptions. |
@@ -50,7 +50,7 @@ not blanket certification of this entire subsystem. The shared
 
 ## Slots 146–150: protection, master password, and users
 
-A248/A258 get/set a shared protection byte (AS 4472, Neo 3.21 118A2).
+A248/A258 get/set a shared protection byte (AS 4472, Neo 3.15 118A2).
 Control Panel's original caller ties it to the file-password ON/OFF setting;
 these calls themselves neither check passwords nor rewrite file entries.
 A24C compares the separate master-password string case-insensitively; A250
@@ -73,7 +73,7 @@ observations, not a complete naming of file flag 04. See
 ## FileAccessPassword length boundaries
 
 The focused probe runs original A1DC through the normal dispatcher on all three
-hash-verified inventory images: AS3000 3.01, Neo 3.01, and Neo 3.21.
+hash-verified inventory images: AS3000 3.01, Neo 3.01, and Neo 3.15.
 
 ```sh
 python3 betawise/research/syscalls/file/password-lengths.py
@@ -82,7 +82,7 @@ python3 betawise/research/syscalls/file/password-lengths.py
 Result (2026-12-02): all 18 writes and 18 subsequent reads passed.
 Lengths exclude the terminating NUL and count bytes, not Unicode characters.
 
-| Input bytes | AS3000 3.01 | Neo 3.01 | Neo 3.21 |
+| Input bytes | AS3000 3.01 | Neo 3.01 | Neo 3.15 |
 |---|---|---|---|
 | 0, 4, 5, 6 | Resolved ID 1; exact readback | Same | Same |
 | 7, 64 | -8; prior password unchanged | Same | Same |
@@ -114,11 +114,11 @@ python3 betawise/research/syscalls/file/flag-masks.py
 ```
 
 Both services accept a mask when `(mask & acceptance_mask) != 0`.
-AS3000 3.01 and Neo 3.01 use `0x0D` (bits 0, 2, 3); Neo 3.21 uses `0x1D`
+AS3000 3.01 and Neo 3.01 use `0x0D` (bits 0, 2, 3); Neo 3.15 uses `0x1D`
 (bits 0, 2, 3, 4). Acceptance does not require that all other bits be zero.
 On a valid file, a rejected mask returns -14 from both update and query.
 
-| Tested masks | AS3000 3.01 / Neo 3.01 | Neo 3.21 |
+| Tested masks | AS3000 3.01 / Neo 3.01 | Neo 3.15 |
 |---|---|---|
 | `0`, `2`, `0x20`, `0x40`, `0x80`, `0x80000000`, `0x80000002` | Rejected | Rejected |
 | `0x10` | Rejected | Accepted |
@@ -142,7 +142,7 @@ The matrix independently seeds initial flags `6`, `0x80000002`, and
 `0xFFFFFFFF` for every mask/set pair. It queries before and after each update,
 asserts exact 32-bit flags and signed status, compares all other bytes in both
 file/clipboard records, and checks scratch guards and bounded return PC/SP.
-Result (2026-12-02): AS3000 3.01, Neo 3.01, and Neo 3.21 each passed 144 updates
+Result (2026-12-02): AS3000 3.01, Neo 3.01, and Neo 3.15 each passed 144 updates
 and 288 queries (432 updates and 864 queries total). The probes share
 `rom_probe.py`; generated firmware/state/logs are temporary and automatically
 removed. No screenshots or model inference are involved.
@@ -168,7 +168,7 @@ python3 betawise/research/syscalls/file/bind-state.py
 python3 betawise/tests/qemu/abi-bridges.py
 ```
 
-Result (2026-12-02): AS3000 3.01, Neo 3.01, and Neo 3.21 passed:
+Result (2026-12-02): AS3000 3.01, Neo 3.01, and Neo 3.15 passed:
 
 - Immediate output initialization and exact retained-address checks, with
   independent guards before and after each four-byte output cell.

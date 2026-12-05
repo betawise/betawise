@@ -24,7 +24,7 @@ bytes. Their hashes are retained to identify the evidence below:
 
 ## Deterministic results
 
-Neo 3.21 disposable MAME sessions; explicit expected text and independently
+Neo 3.15 disposable MAME sessions; explicit expected text and independently
 authored selection/wrap geometry. Exact local glyph/bitmap assertions, three
 identical cursor-hidden LCD samples, and separate file, caret, viewport and
 cursor checks. No screenshot/model test oracle. Raw records, logs, binaries,
@@ -79,7 +79,7 @@ retains selection as validated source ordinals, then restores native anchor,
 flags and scan position through public APIs. This small token walker does not
 edit text or compute layout. Workspace return tests assert exact highlights.
 
-Neo 3.21 FileOpen takes a global recovery-destructive path when it cannot obtain
+Neo 3.15 FileOpen takes a global recovery-destructive path when it cannot obtain
 25 KiB of spare capacity (ROM 43A8EE onward). File changes conservatively require
 27,136 free bytes. The pressure test deliberately leaves the logical current
 file selected without reopening it under pressure, and checks another file's

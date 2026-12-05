@@ -15,7 +15,7 @@ The KJV text resource is 1,007,155 bytes and the chapter search filter is
 368,039 bytes. Including indexes, local superscript fonts and native code, the
 applet is about **1,432,390 bytes**. This targets Neo: the stock AS3000 has only 736 KiB
 of shared applet ROM space. Physical-device power/current measurements remain
-outstanding; current acceptance testing uses original Neo 3.21 firmware in MAME.
+outstanding; current acceptance testing uses original Neo 3.15 firmware in MAME.
 
 ## Controls
 
@@ -347,7 +347,7 @@ zero-width, and all eight height bands share the width/offset maps. Storage is
 for code/asset breakdowns and reproducible active-C complexity metrics.
 
 
-`NATIVE_STREAM=5` is a **Neo 3.21 research-only** private viewport-layout
+`NATIVE_STREAM=5` is a **Neo 3.15 research-only** private viewport-layout
 experiment, output `BibleReader-NativeViewport.OS3KApp`. It improves append-only
 reading time, but the final long-selection test fails; it is not a replacement
 for the normal reader. [Disassembly, measurements and limits](../native-layout-disassembly.md).

@@ -1,4 +1,4 @@
-# Neo 3.21 text record framing
+# Neo 3.15 text record framing
 
 Investigation of the native text engine, 2026-11-24. These are engine behaviours,
 not recovered names for the original record types.
@@ -60,5 +60,5 @@ screenshot interpretation was used.
 The [consumer audit](token-semantics.md) traces high B1/B2 bits, vendor matches,
 USB/PS2/IrDA output, clipboard conversion and native printing. Bits 10/20/40/80
 are preserved but have no identified semantic consumer in the inspected Neo
-3.21 paths. All opaque record types are omitted by plain export and the tested
+3.15 paths. All opaque record types are omitted by plain export and the tested
 native printer callback; raw reads retain them.

@@ -65,7 +65,7 @@ local function park()
   dump(string.format('dialog-%02d.bin',index),dialog,304)
   dump(string.format('input-%02d.bin',index),memory:read_u32(dialog+4+0xd8),86)
   assert(memory:read_u8(dialog+4+0xdc)==3,'native input renderer kind')
-  dump_font('dialogfont',0x44e336) -- original Neo 3.21 input-renderer font
+  dump_font('dialogfont',0x44e336) -- original Neo 3.15 input-renderer font
  end
  dump(string.format('metrics-%02d.bin',index),bench,48)
  if feed_enabled then dump(string.format('feed-%02d.bin',index),ram+feed_offset,48);dump(string.format('feed-file-%02d.bin',index),memory:read_u32(ram+feed_file_offset),memory:read_u32(bench+24)+memory:read_u32(editor+44)-memory:read_u32(editor+40))end

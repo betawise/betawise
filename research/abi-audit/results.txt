@@ -59,7 +59,7 @@ FORMAT %lf PC=38004 D0=1 text=1.5 output=3ff80000 00000000 a5a5a5a5
 FORMAT %lld PC=38004 D0=0 text=1234567890123 output=a5a5a5a5 a5a5a5a5 a5a5a5a5
 DONE variadic characterization
 
-neo_3_21
+neo_3_15
 PASS a070 D0=00038101 A0=00038101 saved-registers/SP
 PASS a070 D0=00000000 A0=00000000 saved-registers/SP
 PASS a070 D0=00000000 A0=00000000 saved-registers/SP
@@ -97,7 +97,7 @@ PASS a1f0 D0=00038334 A0=00038339 saved-registers/SP
 PASS a220 D0=00038100 A0=00038300 saved-registers/SP
 PASS ABI pointer probe 35 cases
 
-neo_3_21-varargs
+neo_3_15-varargs
 FORMAT %d %ld %x PC=38004 D0=1c text=305419896 305419896 12345678 output=a5a5a5a5 a5a5a5a5 a5a5a5a5
 FORMAT %.1f PC=38004 D0=3 text=1.5 output=a5a5a5a5 a5a5a5a5 a5a5a5a5
 FORMAT %lld %x PC=38004 D0=b text=ld 11223344 output=a5a5a5a5 a5a5a5a5 a5a5a5a5
@@ -155,7 +155,7 @@ when that match cannot be guaranteed for code depending on the applet GOT.
 
 Localization/power follow-up — 2026-11-18
 Full runner: /tmp/os3k-clean/abi-localization-final2 (all nine groups passed).
-AS3000 3.01 and Neo 3.21 use original ROM routines, typed C calls and controlled RAM
+AS3000 3.01 and Neo 3.15 use original ROM routines, typed C calls and controlled RAM
 fixtures. Layout output size=1 byte with both adjacent sentinels intact.
 No new ABI bridge required for slots 88–99; pending pointer bridges remain 13.
 
@@ -308,7 +308,7 @@ bytes 91..94 visibly draw while predicate results remain false. Intended text
 policy remains an inference; exact bitmap behavior is unchanged.
 
 #91 font-coverage correlation — 2026-11-18
-AS3000 3.01 bitmap at 4EA60C equals Neo 3.21 bitmap at 44C4EE, all 32 bytes.
+AS3000 3.01 bitmap at 4EA60C equals Neo 3.15 bitmap at 44C4EE, all 32 bytes.
 Thus both return false for the identical 73 inputs and true for 183 inputs,
 consistent with the preceding all-256-input compiled MAME probes.
 Default Neo font descriptor 44AF8E: 6x16, 12 bytes/glyph, bitmap 44A38E.
@@ -328,8 +328,8 @@ Evidence: /tmp/betawise-abi-research-refresh
 PASS 18 production ABI bridges: arguments, NULL and non-NULL D0 results
 PASS as3000
 PASS as3000-varargs
-PASS neo_3_21
-PASS neo_3_21-varargs
+PASS neo_3_15
+PASS neo_3_15-varargs
 PASS neo-typed
 PASS as-serial
 PASS neo-serial

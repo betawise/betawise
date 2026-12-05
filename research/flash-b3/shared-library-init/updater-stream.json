@@ -62,7 +62,7 @@
       ]
     },
     {
-      "name": "neo_3_21",
+      "name": "neo_3_15",
       "package_sha256": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0",
       "package_bytes": 395264,
       "blocks": 386,
@@ -113,7 +113,7 @@
       "sha256": "485dac693df00c8149da688bb69c9b51494dacdb512e4cfd9dd9e932498bb81d"
     },
     {
-      "name": "neo_3_21",
+      "name": "neo_3_15",
       "path": "Ghidra/Alphasmart Neo/SmartApplets/smallos3kneorom.os3kos",
       "sha256": "6402c40878ba28747642ce474361b1596555b2a1f137db79c7ea8bb5b35a9523"
     }

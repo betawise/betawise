@@ -1,4 +1,4 @@
-# Interactive font dialog demo (Neo System 3.21)
+# Interactive font dialog demo (Neo System 3.15)
 
 ## Status: INCOMPLETE — known interactive problems
 
@@ -22,7 +22,7 @@ From the workspace root:
 python3 betawise/research/syscalls/dialog/demo/run.py
 ```
 
-The launcher builds the library and applet, stages original Neo 3.21 firmware,
+The launcher builds the library and applet, stages original Neo 3.15 firmware,
 AlphaWord Plus and the demo in a **new disposable session**, and starts the
 existing `mame/neodiag` in a window. It does not inject keystrokes or load a saved
 user session. The session path and complete MAME command are printed.

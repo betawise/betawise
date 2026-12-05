@@ -4,7 +4,7 @@
   "experiments": [
     {
       "experiment": "alpha-saved-focus-evidence",
-      "scope": "Neo 3.21 native AlphaWord key/focus observation, read-only file table captures; no screen oracle",
+      "scope": "Neo 3.15 native AlphaWord key/focus observation, read-only file table captures; no screen oracle",
       "assertions": [
         "typed: AlphaWord current and saved lengths both 512",
         "killfocus-entry: AlphaWord current and saved lengths both 512",
@@ -18,12 +18,12 @@
       "roms": [
         "as3000",
         "neo_3_01",
-        "neo_3_21"
+        "neo_3_15"
       ],
       "input_rom_sha256": {
         "as3000": "732dca63399d883071ce41cc07ad352fa19c506b7b8c307ace16d5c53e6f8708",
         "neo_3_01": "5f550e48ad36892ee5f5a067e8c1b87f6bf504b6cb2c2dfc4098776fa8831a3d",
-        "neo_3_21": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0"
+        "neo_3_15": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0"
       }
     },
     {
@@ -32,12 +32,12 @@
       "roms": [
         "as3000",
         "neo_3_01",
-        "neo_3_21"
+        "neo_3_15"
       ],
       "input_rom_sha256": {
         "as3000": "732dca63399d883071ce41cc07ad352fa19c506b7b8c307ace16d5c53e6f8708",
         "neo_3_01": "5f550e48ad36892ee5f5a067e8c1b87f6bf504b6cb2c2dfc4098776fa8831a3d",
-        "neo_3_21": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0"
+        "neo_3_15": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0"
       }
     },
     {
@@ -46,29 +46,29 @@
       "roms": [
         "as3000",
         "neo_3_01",
-        "neo_3_21"
+        "neo_3_15"
       ],
       "input_rom_sha256": {
         "as3000": "732dca63399d883071ce41cc07ad352fa19c506b7b8c307ace16d5c53e6f8708",
         "neo_3_01": "5f550e48ad36892ee5f5a067e8c1b87f6bf504b6cb2c2dfc4098776fa8831a3d",
-        "neo_3_21": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0"
+        "neo_3_15": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0"
       }
     },
     {
       "experiment": "manager/evidence",
-      "scope": "Neo 3.21 original Manager packet transaction; no USB controller acceptance",
+      "scope": "Neo 3.15 original Manager packet transaction; no USB controller acceptance",
       "normalize_command_lanes": true
     },
     {
       "experiment": "manager/ram-evidence",
-      "scope": "Neo 3.21 original Manager packet transaction; no USB controller acceptance",
+      "scope": "Neo 3.15 original Manager packet transaction; no USB controller acceptance",
       "normalize_command_lanes": false,
       "repair_on_init": false,
       "ram_loader_only": true
     },
     {
       "experiment": "manager/repair-evidence",
-      "scope": "Neo 3.21 original Manager packet transaction; no USB controller acceptance",
+      "scope": "Neo 3.15 original Manager packet transaction; no USB controller acceptance",
       "normalize_command_lanes": true,
       "repair_on_init": true
     },
@@ -78,12 +78,12 @@
       "roms": [
         "as3000",
         "neo_3_01",
-        "neo_3_21"
+        "neo_3_15"
       ],
       "input_rom_sha256": {
         "as3000": "732dca63399d883071ce41cc07ad352fa19c506b7b8c307ace16d5c53e6f8708",
         "neo_3_01": "5f550e48ad36892ee5f5a067e8c1b87f6bf504b6cb2c2dfc4098776fa8831a3d",
-        "neo_3_21": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0"
+        "neo_3_15": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0"
       }
     },
     {
@@ -92,12 +92,12 @@
       "roms": [
         "as3000",
         "neo_3_01",
-        "neo_3_21"
+        "neo_3_15"
       ],
       "input_rom_sha256": {
         "as3000": "732dca63399d883071ce41cc07ad352fa19c506b7b8c307ace16d5c53e6f8708",
         "neo_3_01": "5f550e48ad36892ee5f5a067e8c1b87f6bf504b6cb2c2dfc4098776fa8831a3d",
-        "neo_3_21": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0"
+        "neo_3_15": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0"
       }
     },
     {
@@ -106,12 +106,12 @@
       "roms": [
         "as3000",
         "neo_3_01",
-        "neo_3_21"
+        "neo_3_15"
       ],
       "input_rom_sha256": {
         "as3000": "732dca63399d883071ce41cc07ad352fa19c506b7b8c307ace16d5c53e6f8708",
         "neo_3_01": "5f550e48ad36892ee5f5a067e8c1b87f6bf504b6cb2c2dfc4098776fa8831a3d",
-        "neo_3_21": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0"
+        "neo_3_15": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0"
       }
     }
   ]

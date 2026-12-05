@@ -30,14 +30,14 @@ into reserved RAM, rather than qualifying a flash-resident installation.
 ## Test oracles and scope
 
 `run.py --persistent` compares the existing 78-case native API fixture with an
-unhooked run on AS3000 3.01 and Neo 3.21. It compares D0–D7, A0–A6, SP, SR and
+unhooked run on AS3000 3.01 and Neo 3.15. It compares D0–D7, A0–A6, SP, SR and
 complete captured editor/file/clipboard RAM. An opt-in zero-length delete inside
 an observed valid insert explicitly exercises nested entry/return preservation.
 Ordinary typing must enter the widget wrapper. A guest CPU store through a
 FileBindState pointer must enter neither wrapper: the known negative control.
 
 `ui.py` boots original AlphaWord, SpellCheck Small USA and Thesaurus Small USA on
-Neo 3.21. CoWriter is absent. A renamed disposable test applet reserves observer
+Neo 3.15. CoWriter is absent. A renamed disposable test applet reserves observer
 RAM; it is not found by AlphaWord's CoWriter lookup. The vector remains installed
 from before document typing until after the final checkpoint. Every run uses
 fresh disposable flash/config/NVRAM. Original vendor image hashes are checked.

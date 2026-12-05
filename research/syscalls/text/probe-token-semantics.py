@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Execute Neo 3.21 token/flag conversion and printer-poll paths in disposable RAM."""
+"""Execute Neo 3.15 token/flag conversion and printer-poll paths in disposable RAM."""
 import argparse
 import json
 import os

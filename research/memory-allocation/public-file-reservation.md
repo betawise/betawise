@@ -1,6 +1,6 @@
 # Public file compaction and private heap reservation
 
-Executed on AS3000 3.01, Neo 3.01 and Neo 3.21 in disposable MAME instances.
+Executed on AS3000 3.01, Neo 3.01 and Neo 3.15 in disposable MAME instances.
 This is a synthetic native file-table fixture, not full applet/editor acceptance.
 No screenshots, model inference, physical devices or user sessions are used.
 

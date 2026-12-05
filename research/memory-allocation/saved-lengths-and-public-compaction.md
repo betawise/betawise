@@ -25,7 +25,7 @@ values through that loop. Do not equate these operations with a user-visible
 Undo feature. Exact disassembly contexts are retained in saved-length-consumers.json;
 original image hashes are in the existing ABI and Markdown inventories.
 
-A native-key Neo 3.21 AlphaWord observation typed abc and received an actual
+A native-key Neo 3.15 AlphaWord observation typed abc and received an actual
 KILLFOCUS via the native Applets workflow (caller 418228). The active record's
 logical and saved lengths were both 512 before, at entry, after return and after
 regaining focus. Raw file-table/editor captures and hashes are retained in
@@ -37,7 +37,7 @@ that all dormant applets have finished their temporary length operations.
 
 ## A public path that preserves saved lengths, with a pressure caveat
 
-Executed on AS3000 3.01, Neo 3.01, Neo 3.21:
+Executed on AS3000 3.01, Neo 3.01, Neo 3.15:
 
 1. FileClose, FileCreate a temporary 512-byte file, FileClose, FileDelete it.
 2. Verify the original records' live/saved/reserved lengths, retained bytes and
@@ -118,7 +118,7 @@ now separates valid boundary fixtures from the older normalization experiment
 that deliberately seeded saved below live. It checks all public length selectors,
 post-selector restore, preserving create/delete compaction, uncached snapshot
 compaction, exact payload bytes, allocator bounds, and all four guarded mirrors
-on AS3000 3.01, Neo 3.01, and Neo 3.21. It also checks that restoring an extent
+on AS3000 3.01, Neo 3.01, and Neo 3.15. It also checks that restoring an extent
 preserves an intervening overwrite rather than restoring old content.
 
 ```sh

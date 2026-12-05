@@ -39,7 +39,7 @@ def suite(name):
 def main():
     names=('fast-bench-nkjv','file-nocache-bench-nkjv','fast-interactions','file-nocache-interactions')
     suites=[suite(name)for name in names]
-    result=dict(scope='Research only. Current NKJV, Neo 3.21, Century Schoolbook Tiny. Lookup CPU times exclude the isolated non-mutating test observer; not full action latency.',
+    result=dict(scope='Research only. Current NKJV, Neo 3.15, Century Schoolbook Tiny. Lookup CPU times exclude the isolated non-mutating test observer; not full action latency.',
         releases=json.loads((BUILD/'scan-audit-sizes.json').read_text()),suites=suites,
         total_checkpoints=sum(s['checkpoints']for s in suites),
         scanner_change='Refill 256-byte blocks with at most a 14-byte seam copy; parse consecutive ordinary bytes together. Removes per-byte memmove and repeated lookahead refill. No format changes or new markers.',

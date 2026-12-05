@@ -13,5 +13,5 @@ for folder in a.runs:
   assert start['lcd_writes']==end['lcd_writes']
   rows.append(dict(case,setup_seconds=setup['time']-start['time'],scan_seconds=end['time']-setup['time'],total_seconds=end['time']-start['time']))
  runs.append(dict(index=option,status='passed',path=str(folder.resolve()),screen_checks=len(result['results']),production=prod[option],cases=rows))
-a.output.write_text(json.dumps(dict(status='passed',scope='KJV Neo 3.21 MAME, cold query setup plus directional backend service; no LCD writes or UI idle gaps; 8-bit Huffman, no verse boost',runs=runs),indent=2)+'\n')
+a.output.write_text(json.dumps(dict(status='passed',scope='KJV Neo 3.15 MAME, cold query setup plus directional backend service; no LCD writes or UI idle gaps; 8-bit Huffman, no verse boost',runs=runs),indent=2)+'\n')
 for i,c in enumerate(runs[0]['cases']):print(c.get('mode','legacy'),c['query'],c['chapter'],c['verse'],c['direction'],c['expected'],*[round(r['cases'][i]['total_seconds'],3)for r in runs])

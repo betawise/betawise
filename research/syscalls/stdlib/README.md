@@ -53,7 +53,7 @@ byte encoding conversion, not Unicode or a host-locale comparison.
 
 ## StringCompare byte limit (2026-11-19)
 
-Original AS3000 3.01/Neo 3.21 code reads both option arguments as bytes. Count
+Original AS3000 3.01/Neo 3.15 code reads both option arguments as bytes. Count
 zero becomes FF, and FF is the unbounded sentinel: 0 and 255 compare through
 NUL; 1–254 limit comparisons. A raw 256 therefore behaves like zero. The result
 is the low-byte subtraction, with wrap, rather than a guaranteed -1/0/+1.
@@ -67,7 +67,7 @@ to reproduce the instruction/decompiler view.
 
 ## Internal formatter callback (2026-11-19)
 
-A directed compiled-GCC probe executed the original AS3000 3.01 and Neo 3.21
+A directed compiled-GCC probe executed the original AS3000 3.01 and Neo 3.15
 ROM formatter at `0x004DD55A` and `0x00436076`, respectively, in MAME.
 Both ROMs passed two cases using this private interface:
 

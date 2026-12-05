@@ -46,7 +46,7 @@ local main=coroutine.create(function()
  assert(m:read_u32(data+24)==data+0x303,'direct ELF pointer must consume D0')
  print('PASS scalar/pointer: promoted byte/word, 64-bit high/low words, pointer arguments; native scalar and direct D0 pointer results; saved registers/SP')
  print('PASS compiler aggregate: S4 D0, S8 D0:D1, S6 hidden A0 and original-buffer D0; guarded storage')
- -- Only Neo 3.21 has these six-byte aggregate services.
+ -- Only Neo 3.15 has these six-byte aggregate services.
  if neo and not @OLD@ then
   fill(data+0x400,0x30)
   call(symbols.compiled_aggregate)
@@ -62,7 +62,7 @@ local main=coroutine.create(function()
   assert(a==data+0x180,'production aggregate D0 result buffer')
   assert(m:read_u8(data+0x180)==12 and m:read_u8(data+0x181)==0 and m:read_u32(data+0x182)==0,'production aggregate fields/padding')
   assert(m:read_u16(data+0x17e)==0xa5a5 and m:read_u32(data+0x186)==0xa5a5a5a5,'production aggregate guards')
-  print('PASS Neo 3.21 aggregate: transparent ELF A0 to ROM A1 adaptation; compiled public calls, raw ROM convention and saved registers/SP')
+  print('PASS Neo 3.15 aggregate: transparent ELF A0 to ROM A1 adaptation; compiled public calls, raw ROM convention and saved registers/SP')
  else print('PASS ROM aggregate availability: newer slots excluded on this ROM') end
  for _,owned in ipairs({false,true})do
   fill(data+0x200,4,0xa5);fill(data+64,48)

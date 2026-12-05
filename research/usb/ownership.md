@@ -9,7 +9,7 @@ contracts. No physical cable, screen or user-saved RAM was used in this audit.
 
 ## What the EhBASIC observation supports
 
-On Neo 3.21, `SystemHandleEvents` (`A25C`, target `418794`) reaches the external
+On Neo 3.15, `SystemHandleEvents` (`A25C`, target `418794`) reaches the external
 connection workflow through mask bit 4 and helper `417d0e`. A detected USB
 connection enters keyboard loop `41ca36`, which emits the applet's `300xx`
 messages. That loop polls controller status through `41fe4a` and explicitly
@@ -37,7 +37,7 @@ exactly once in **each inventoried Neo main ROM**:
 | ROM | Shutdown wrapper | Controller backend | USB state words cleared |
 |---|---|---|---|
 | Neo 3.01 | `005e7db4` | `005e792e` | `5960`, `595e` |
-| Neo 3.21 | `0044044e` | `0041fb5e` | `13d04`, `13d02` |
+| Neo 3.15 | `0044044e` | `0041fb5e` | `13d04`, `13d02` |
 | AS3000 3.01 | **No match** | Different implementation; not qualified | — |
 
 The structure is:
@@ -61,7 +61,7 @@ rts
 The interrupt masking protects the state-word updates and then **restores** the
 previous SR. It does not leave all CPU interrupts disabled.
 
-Neo 3.01 directly invokes its older controller shutdown. Neo 3.21's backend
+Neo 3.01 directly invokes its older controller shutdown. Neo 3.15's backend
 selects one of two implementations from hardware revision state. In the newer
 backend, `45183c` calls `41fa3c` (its selected implementation `4516a4` clears bit
 3 of controller Mode register `0c`), then resets/reconfigures controller state.
@@ -91,7 +91,7 @@ release it to the ROM. A proposed implementation would:
 5. On release, disconnect our personality, quiesce our transfers, and restore the
    ROM's routing/state through a separately qualified recovery path.
 
-On Neo 3.21, private `4201f6(mask)` sets bits in CPU IMR `fffff304` and clears
+On Neo 3.15, private `4201f6(mask)` sets bits in CPU IMR `fffff304` and clears
 pending bits; `420164(mask)` clears IMR bits. Both recognize source `00100000`.
 They are candidate building blocks, not a validated paired acquire/release API.
 Masking CPU interrupts alone cannot prevent a later explicit ROM polling call.
@@ -116,7 +116,7 @@ complete wrapper shape, and validates adjacent state words, paired SR helpers
 and callee bounds. It finds one candidate in each Neo main ROM and none in
 AS3000. Small ROM and unprovided firmware releases are not covered.
 
-Raw disassemblies, hash-checked signature results and fresh Neo 3.21 Ghidra
+Raw disassemblies, hash-checked signature results and fresh Neo 3.15 Ghidra
 inspection are preserved in workspace `.research-work/usb-ownership/evidence`.
 The existing main-ROM inventory supplies input paths/hashes.
 

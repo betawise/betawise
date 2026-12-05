@@ -2,7 +2,7 @@
 
 ## ROM scope and native contracts
 
-All six are populated in Neo 3.21 and outside the AS3000 3.01/Neo 3.01 tables. Their
+All six are populated in Neo 3.15 and outside the AS3000 3.01/Neo 3.01 tables. Their
 native ABI uses a six-byte aggregate at hidden A1: byte status at 0, padding
 at 1, and a 32-bit offset at 2. Epilogues copy four then two bytes and leave
 A0 = output + 4. Padding and many successful offsets are uninitialized.

@@ -171,7 +171,7 @@ and deletes from the middle of an assignment, checking the edited result `124`.
 The empty-input checks require the cursor to remain just after one prompt.
 It also verifies that generic Ctrl+U clears a draft without changing the
 previously evaluated value.
-The probe checks Neo 3.21 cursor-structure coordinates at RAM addresses
+The probe checks Neo 3.15 cursor-structure coordinates at RAM addresses
 `0x5c72/0x5c74`; those fixed-address reads belong to the test, not the applet.
 The AS3000 `micropython-repl-*` cases also exercise Backspace.
 
@@ -204,7 +204,7 @@ identical cursor-free readings; unknown glyphs or cursor pixels fail.
 The capture helper temporarily preserves CPU registers and 4 KiB of scratch RAM
 while calling the firmware on a private stack. It does not edit framebuffer pixels
 or modify the applet. Fixed cursor addresses and this test helper are specific to
-Neo 3.21 / the documented 2013 firmware, not a portable OS API. The runner saves
+Neo 3.15 / the documented 2013 firmware, not a portable OS API. The runner saves
 logs, input hashes, screenshots, decoded `.txt` files and `results.json`. Successful
 Lua cursor checks alone do not mean the screen checks passed.
 

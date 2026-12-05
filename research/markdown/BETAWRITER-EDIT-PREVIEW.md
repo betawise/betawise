@@ -76,7 +76,7 @@ the scripts, source expectations and brief results here are the reproducible rec
 ## What Enter does during 637 ms
 
 The matched stock AlphaWord `typing-cost --stock --font sans` test passively
-observes Neo 3.21 native instruction points. Approximate time inside its handler:
+observes Neo 3.15 native instruction points. Approximate time inside its handler:
 
 | Work | Time |
 | --- | ---: |

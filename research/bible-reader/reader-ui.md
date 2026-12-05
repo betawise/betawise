@@ -87,7 +87,7 @@ line points; evicted positions replay chapter layout.
 
 ## Measurements and tradeoff
 
-NKJV, original Neo 3.21 firmware and original system 6×16 font, private MAME
+NKJV, original Neo 3.15 firmware and original system 6×16 font, private MAME
 sessions. Operation timers exclude boot, menus and reference typing.
 
 | Operation | Current repainting renderer |

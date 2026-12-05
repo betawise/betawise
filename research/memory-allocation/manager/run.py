@@ -209,7 +209,7 @@ class PacketTransport:
         del self.queue[:length]
         return reply
 
-manifest = dict(scope='Neo 3.21 original Manager packet transaction; no USB controller acceptance',
+manifest = dict(scope='Neo 3.15 original Manager packet transaction; no USB controller acceptance',
     ram_applet_id=0xFF43, normalize_command_lanes=args.normalize_command_lanes, system_sha256=sha(system),
     repair_on_init=args.repair_on_init,
     ram_loader_only=args.ram_loader_only,
@@ -265,7 +265,7 @@ try:
         proc.wait(timeout=10)
         check('RAM test exits successfully', proc.returncode == 0)
         (out / 'results.json').write_text(json.dumps(dict(result='PASS', checks=checks,
-            scope='private Neo 3.21 RAM-loader entry; no USB upload or flash install',
+            scope='private Neo 3.15 RAM-loader entry; no USB upload or flash install',
             normalize_command_lanes=args.normalize_command_lanes), indent=2)+'\n')
         raise SystemExit(0)
     dev.rpc('H', b'before-control')

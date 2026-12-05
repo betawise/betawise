@@ -93,7 +93,7 @@ native layout checkpoint/index remain separate possible follow-ups.
 
 ## Measured results
 
-Same Neo 3.21, AlphaWord Plus, frozen SDK and reviewed Sans glyph references as
+Same Neo 3.15, AlphaWord Plus, frozen SDK and reviewed Sans glyph references as
 before. Milliseconds of emulated guest processing; hook measurements exclude
 AlphaWord's subsequent outer redraw and keyboard polling. Warm typing excludes
 its first character and contains 79 samples in each document.

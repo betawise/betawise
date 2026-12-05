@@ -6,7 +6,7 @@ through those callbacks.** The `300xx` messages in the original header belong
 to the keyboard workflow. Neither family gives an applet arbitrary endpoint
 selection or USB control-request/descriptor ownership.
 
-This follow-up traces the original Neo 3.21 ROM and the six shipped applets
+This follow-up traces the original Neo 3.15 ROM and the six shipped applets
 listed below. It also executes the original direct-message dispatcher with a
 compiled custom callback in disposable MAME RAM: four cases pass. That proves
 the callback/queue contract, **not physical USB transfer, enumeration, full
@@ -67,7 +67,7 @@ zero even though the output pointer is nonnull.
 ## Complete reviewed `300xx` keyboard message set
 
 All numbers in the remaining tables are hexadecimal unless a decimal unit is
-explicitly written. These sites are in **Neo 3.21**; they are not cross-ROM
+explicitly written. These sites are in **Neo 3.15**; they are not cross-ROM
 address guarantees.
 
 The keyboard loop is `41ca36`. It gets the foreground applet entry and A5 data
@@ -223,7 +223,7 @@ would therefore not be a complete class replacement either.
 
 Private helper wrappers exist:
 
-| Neo 3.21 address | Observed operation |
+| Neo 3.15 address | Observed operation |
 |---|---|
 | `41f90a(selector, buffer)` | Read endpoint data; selector zero also denotes SETUP in one backend. Byte-count result. |
 | `41f95c(selector, buffer)` | Read ordinary endpoint/control OUT data without that SETUP-selector adjustment. |
@@ -238,7 +238,7 @@ turns 3 into the later controller's endpoint index 5. Hardware revision byte
 `041a` chooses two implementations. The later backend accesses controller
 MMIO through `4500b8/4500fc` and endpoint data through `450150/450226`;
 revision detection is `41f7d2`. These addresses are **not A-line syscall slots**,
-verified against all 285 entries in the Neo 3.21 table. Their calling convention,
+verified against all 285 entries in the Neo 3.15 table. Their calling convention,
 endpoint state, completion handling and IRQ ownership would need a dedicated
 private driver before exposing a supported API.
 
@@ -333,4 +333,4 @@ reported as passing.
 
 ## Later focus-ownership prototype
 
-[Focus ownership](focus-ownership.md) traces the private interrupt callback mechanism and records an interrupt-driven Neo 3.21 RAM prototype with two passing mass-storage focus/kill-focus cycles. It does not obtain custom class handling through `MSG_USB_DIRECT_*`; it supplies a separate peripheral engine and excludes the ROM connection poll. Its emulator/physical-hardware and installed-app lifecycle limits are explicit.
+[Focus ownership](focus-ownership.md) traces the private interrupt callback mechanism and records an interrupt-driven Neo 3.15 RAM prototype with two passing mass-storage focus/kill-focus cycles. It does not obtain custom class handling through `MSG_USB_DIRECT_*`; it supplies a separate peripheral engine and excludes the ROM connection poll. Its emulator/physical-hardware and installed-app lifecycle limits are explicit.

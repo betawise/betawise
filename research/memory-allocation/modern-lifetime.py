@@ -49,7 +49,7 @@ def native_focus():
         (out/'focus.lua').write_text(source)
         result=subprocess.run([str(emulator),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','60','-autoboot_delay','0','-autoboot_script',str(out/'focus.lua')],cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=180)
         assert result.returncode==0 and 'PASS native memory focus' in result.stdout and 'FAIL 'not in result.stdout,result.stdout[-3000:]
-        print('PASS native Neo 3.21 Applets-key A/B/A focus switches; owner A5 retained, shared scratch overwritten',flush=True)
+        print('PASS native Neo 3.15 Applets-key A/B/A focus switches; owner A5 retained, shared scratch overwritten',flush=True)
 
 def campaign():
     # Each subprocess owns a new temporary output directory, disposed after verification.
@@ -69,7 +69,7 @@ def campaign():
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--campaign',action='store_true',help='also rerun older allocation, startup, compaction and adapted Manager tests')
-    parser.add_argument('--native-focus',action='store_true',help='also exercise actual keyboard-driven Neo 3.21 foreground switches')
+    parser.add_argument('--native-focus',action='store_true',help='also exercise actual keyboard-driven Neo 3.15 foreground switches')
     args=parser.parse_args()
     subprocess.run(['make','-s','-C',str(REPO/'os3k')],check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
     run('modern-lifetime','PASS modern lifetime complete',prepare,HERE/'modern-lifetime.lua')

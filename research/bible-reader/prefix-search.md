@@ -1,6 +1,6 @@
 # Prefix search: full, compact and scan in MAME
 
-Measured 2026-11-23 on the pinned Neo 3.21 dynamic-clock MAME with KJV and native
+Measured 2026-11-23 on the pinned Neo 3.15 dynamic-clock MAME with KJV and native
 full-chapter display. All variants use identical phrase-Huffman text, direct-ROM
 front dictionary, grammar pruning and UI/layout code. No codec retraining or
 compression change. Search code/assets are the same across the three binaries;

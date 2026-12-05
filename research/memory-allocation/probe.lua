@@ -32,12 +32,12 @@ local main=coroutine.create(function()
  for i=0,0x1000-1 do m:write_u8(a5+i,0)end
  local ok,base=query(0x3000,data);local ok_size,size=query(0x5000,data+16)
  print(string.format('QUERY %s ptr_ok=%d ptr=%08x size_ok=%d size=%d',model,ok,base,ok_size,size))
- if model~='neo_3_21'then
+ if model~='neo_3_15'then
   assert(ok==0 and ok_size==0 and base==0x12345678 and size==0x12345678)
  else assert(ok==1 and ok_size==1 and size==8192 and base>=0x400 and base+size<image)end
  call(image+0x961c)
  assert(m:read_u16(a5+0x492)==0)
- if model~='neo_3_21'then
+ if model~='neo_3_15'then
   assert(m:read_u32(a5+0x494)==0 and m:read_u32(a5+0x48e)==0)
   assert(call(image+0x9680,{1})==0);snapshot('unsupported')
   print('PASS unsupported selectors and vendor allocator returns NULL')

@@ -3,7 +3,7 @@
 **Historical first-prototype measurements.** See [UNDO-OPTIMIZATION.md](UNDO-OPTIMIZATION.md)
 for the optimized implementation and current timings.
 
-2026-11-27, original Neo 3.21 / retained AlphaWord Plus. Implementation:
+2026-11-27, original Neo 3.15 / retained AlphaWord Plus. Implementation:
 [CoWriter BetaWise](../../applets/CoWriterBetaWise/README.md).
 
 Both alternatives work, including grouped typing, automatic edits, redo branches,

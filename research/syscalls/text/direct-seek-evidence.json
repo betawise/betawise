@@ -22,7 +22,7 @@
     "scan_xy_flags_font_consumed": false
   },
   {
-    "rom": "neo_3_21",
+    "rom": "neo_3_15",
     "sha256": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0",
     "syscall": "A2D8",
     "target": "0x429818",

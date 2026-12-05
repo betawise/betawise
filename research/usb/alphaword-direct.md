@@ -16,7 +16,7 @@ implement its callbacks if we choose to support Get Utility.
 ## Identification and entry
 
 All applet offsets here include the OS3KApp header; ROM addresses use the
-retained Neo 3.21 image at base 410000. Images and checked anchors are in
+retained Neo 3.15 image at base 410000. Images and checked anchors are in
 [alphaword-direct-evidence.json](alphaword-direct-evidence.json).
 
 AlphaWord entry routes USB direct messages to file offset **8844**:

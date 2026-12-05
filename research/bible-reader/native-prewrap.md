@@ -1,6 +1,6 @@
 # Prewrapped native Bible reader
 
-Measured 2026-11-23 on the same pinned Neo 3.21 / dynamic-clock MAME as the
+Measured 2026-11-23 on the same pinned Neo 3.15 / dynamic-clock MAME as the
 previous comparisons. NKJV Psalm 119, numbered ASCII text, identical Huffman
 resource and packed exact search index. No normal reader default changed.
 

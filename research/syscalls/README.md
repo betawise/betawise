@@ -52,11 +52,11 @@ The shared [ABI audit](../abi-audit/README.md),
 inputs. The runner first checks all eighteen production pointer bridges under
 QEMU, then checks compiler conventions, raw pointer behavior, variadic and
 aggregate cases, serial callbacks, localization/idle settings, and
-battery/dialog cases on AS3000 3.01 and Neo 3.21. The complete runner adds the
+battery/dialog cases on AS3000 3.01 and Neo 3.15. The complete runner adds the
 legacy and newer subsystem suites, records native dispatch-table accesses, and
 fails if a defined syscall has no execution evidence. Function-level coverage
 does not exhaustively certify every branch or hardware path. Neo 3.01
-observations must be distinguished from live Neo 3.21 tests.
+observations must be distinguished from live Neo 3.15 tests.
 
 Maintained subsystem probes live beside their topic README.
 Mixed battery/dialog tests live once under `power/` and are linked from

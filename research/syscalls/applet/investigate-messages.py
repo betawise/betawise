@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduce scoped Neo 3.21 message evidence without executing guest code."""
+"""Reproduce scoped Neo 3.15 message evidence without executing guest code."""
 from pathlib import Path
 import hashlib
 import json
@@ -8,7 +8,7 @@ import subprocess
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 entry = next(x for x in json.loads((HERE.parents[1] / 'abi-audit/rom-inventory.json').read_text())
-             if x['name'] == 'neo_3_21')
+             if x['name'] == 'neo_3_15')
 rom = ROOT / entry['path']
 data = rom.read_bytes()
 assert hashlib.sha256(data).hexdigest() == entry['sha256']
@@ -36,7 +36,7 @@ ranges = [(0x417ace, 0x417b2a), (0x417c1e, 0x417d0e),
           (0x42f200, 0x42f246), (0x439c60, 0x439d0a),
           (0x4119e8, 0x411a14), (0x411bea, 0x411c52),
           (0x41c2e4, 0x41c40e), (0x422be4, 0x422c64)]
-output = ['Neo 3.21 static message evidence; no runtime acceptance claim.',
+output = ['Neo 3.15 static message evidence; no runtime acceptance claim.',
           f"{entry['path']} SHA-256 {entry['sha256']}"]
 for start, end in ranges:
     output.append(subprocess.check_output([

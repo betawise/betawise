@@ -16,7 +16,7 @@ run(['m68k-linux-gnu-objcopy','-O','binary',out/'probe.elf',out/'probe.bin'])
 symbols={l.split()[2]:int(l.split()[0],16) for l in subprocess.check_output(['m68k-linux-gnu-nm',str(out/'probe.elf')],text=True).splitlines() if len(l.split())==3}
 assert len((out/'probe.bin').read_bytes())<0x5000
 inventory=json.loads((repo/'research/abi-audit/rom-inventory.json').read_text())
-for neo,name in [(False,'as3000'),(True,'neo_3_21')]:
+for neo,name in [(False,'as3000'),(True,'neo_3_15')]:
     rom=next(r for r in inventory if r['name']==name)
     assert hashlib.sha256((workspace/rom['path']).read_bytes()).hexdigest()==rom['sha256']
     folder=out/name;folder.mkdir(exist_ok=True)

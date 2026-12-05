@@ -163,7 +163,7 @@ installation is outside this procedure.
 
 The `backspace` case in `check-repl.py` covers deletion at the end and middle,
 deleting to empty, repeated Backspace, Ctrl+U, arithmetic, wrapping and scrolling.
-It retains independent Neo 3.21 cursor-coordinate assertions at `0x5c72/0x5c74`.
+It retains independent Neo 3.15 cursor-coordinate assertions at `0x5c72/0x5c74`.
 The AS3000 `micropython-repl-*` cases also exercise Backspace.
 
 ## Direct LCD memory evaluation (required for iteration and acceptance)
@@ -206,7 +206,7 @@ At a checkpoint, the harness calls the real firmware cursor-hide API when needed
 observes its return, and records three identical complete RAM/flag samples. It
 restores the cursor, CPU registers and scratch RAM before continuing. Captures
 are `checkpoint-NN.lcd.json`; Python independently reconstructs and validates
-them. Cursor helpers require the pinned Neo 3.21 firmware. Fixed addresses are
+them. Cursor helpers require the pinned Neo 3.15 firmware. Fixed addresses are
 test instrumentation, not portable applet APIs. `--verify-rendering` additionally
 compares all 16896 reconstructed pixels against MAME's display for diagnostics.
 

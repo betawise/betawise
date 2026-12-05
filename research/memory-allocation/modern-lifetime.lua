@@ -99,7 +99,7 @@ local main=coroutine.create(function()
  if neo and not old then
   assert(scratch1==0x5dbe and scratch2==scratch1 and m:read_u32(field(1,'scratch_size'))==8192,'shared scratch queries')
   for j=0,15 do assert(m:read_u8(scratch1+j)==0xbb,'second applet did not overwrite shared scratch')end
-  print('PASS Neo 3.21 scratch is borrowed/shared: B overwrites A while private A5 survives focus messages')
+  print('PASS Neo 3.15 scratch is borrowed/shared: B overwrites A while private A5 survives focus messages')
  else assert(scratch1==0 and scratch2==0,'unsupported scratch query');print('PASS older ROM scratch selectors unavailable')end
  message(1,0x18)
  assert(m:read_u32(field(1,'marker'))==0xaaaaaaaa and m:read_u32(field(1,'init_count'))==2,'synthetic INIT must not rerun crt0')

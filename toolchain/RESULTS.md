@@ -65,13 +65,13 @@ python3 tests/toolchain/compare.py
   A-line opcodes and six assembled A1 thunks are checked. The six C adapters
   execute success/error normalization tests under QEMU.
 - Original-ROM execution: all 264 defined syscalls covered, with 219 populated
-  AS3000 entries and 264 Neo 3.21 entries exercised; all 21 empty slots and
+  AS3000 entries and 264 Neo 3.15 entries exercised; all 21 empty slots and
   the three ROM tables checked. This is execution/type coverage, not an
   exhaustive proof of undocumented prototypes or every ROM branch.
-- Original-ROM ABI boundaries pass on AS3000 3.01, Neo 3.01 and Neo 3.21:
+- Original-ROM ABI boundaries pass on AS3000 3.01, Neo 3.01 and Neo 3.15:
   promoted byte/word and 64-bit arguments, direct D0 pointers, aggregate
   storage, register/SP guards and both timer callback/A5 contexts. Newer
-  markup slots are only invoked on Neo 3.21, where present.
+  markup slots are only invoked on Neo 3.15, where present.
 - Errno read/write qualification passes all three ROMs with both compilers.
 - Neo acceptance: 127 local deterministic assertions across four MicroPython
   profiles, REPL/terminal cases, Logo transcript and exact graphics fixtures.

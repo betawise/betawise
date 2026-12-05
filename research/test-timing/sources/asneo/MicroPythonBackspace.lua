@@ -29,7 +29,7 @@ local function capture()
     assert((cpu.state.SR.value & 0x2000) ~= 0, "capture requires supervisor context")
     for _, name in ipairs(register_names) do saved_cpu[name] = cpu.state[name].value end
     for i=0,4095 do saved_ram[i] = memory:read_u8(scratch+i) end
-    saved_mode = memory:read_u8(0x48be) -- Neo 3.21 cursor mode (test-only address)
+    saved_mode = memory:read_u8(0x48be) -- Neo 3.15 cursor mode (test-only address)
     print(string.format("CAPTURE %d %d %d mode=%x", capture_count,
         memory:read_u16(0x5c72), memory:read_u16(0x5c74), saved_mode))
     cursor_mode(0x0c)

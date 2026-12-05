@@ -17,12 +17,12 @@ The previous inline replay also explicitly reset the viewport and caret to byte
 zero, discarding valid native wrap/viewport state. Its measured caret restoration
 was 140–156 ms for the 6 KiB small-backspace benchmark.
 
-The verified Neo 3.21 private helper at 0x42B5D0, argument zero, starts incremental
+The verified Neo 3.15 private helper at 0x42B5D0, argument zero, starts incremental
 layout at the retained viewport. This mechanism was already investigated in the
 [Bible reader layout research](../bible-reader/native-layout-disassembly.md).
 The new path preserves that viewport and updates the live descriptor's caret via
 incremental layout. The helper's entry signature is checked before calling it.
-This remains a Neo 3.21-specific prototype, not a portable SDK addition.
+This remains a Neo 3.15-specific prototype, not a portable SDK addition.
 
 Layout is local when text before the viewport is unchanged, the target is in or
 after that viewport, and selection restoration does not require the general
@@ -94,7 +94,7 @@ implementation passed the same grouped/styled undo test before final acceptance.
 
 ## Measurements
 
-Same Neo 3.21, AlphaWord Plus, frozen SDK and verified Sans glyph profile as the
+Same Neo 3.15, AlphaWord Plus, frozen SDK and verified Sans glyph profile as the
 previous experiment. Guest milliseconds of complete companion callbacks;
 keyboard polling and AlphaWord's subsequent outer redraw are excluded. Warm
 medians exclude the first key (79 samples in each document).

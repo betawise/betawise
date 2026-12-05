@@ -62,7 +62,7 @@ Markdown demonstration GIF is kept separately at workspace
 Journal-only 0.2f passed 61 checkpoints and 57 exact bitmap comparisons covering
 undo/redo, automatic edits, native-tool guards, native Find across history and
 Markdown. The architectural scanner observer passed 156 baseline/hooked native
-state comparisons across AS3000 3.01 and Neo 3.21. Production native-tool undo
+state comparisons across AS3000 3.01 and Neo 3.15. Production native-tool undo
 interception remains disabled pending journal integration.
 
 The two maintained minimal regressions were generated with GtkSourceView and

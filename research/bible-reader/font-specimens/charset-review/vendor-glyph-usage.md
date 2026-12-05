@@ -1,6 +1,6 @@
 # Vendor uses of 08, 16 and 90
 
-This follow-up scans Neo 3.21 ROM and the 27 vendor SmartApplets in the existing
+This follow-up scans Neo 3.15 ROM and the 27 vendor SmartApplets in the existing
 vendor-image inventory. Community `NeoFonts/` applets are excluded.
 
 Reproduce from the repository root:

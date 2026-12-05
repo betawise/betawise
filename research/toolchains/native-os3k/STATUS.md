@@ -135,7 +135,7 @@ Slot 203 (`_OS3K_errno`) is MOVE.L absolute,D0; RTS in all inventoried ROMs:
 | --- | ---: | ---: |
 | AS3000 3.01 | 004E06A0 | 00004550 |
 | Neo 3.01 | 005E2FFC | 000058A0 |
-| Neo 3.21 | 004393FA | 0001189E |
+| Neo 3.15 | 004393FA | 0001189E |
 
 The SDK now provides uncached `_OS3K_errno_location()` and the Newlib
 `__errno()` alias. `errno` expands to `(*_OS3K_errno_location())`, supporting
@@ -150,7 +150,7 @@ The cross-ROM tests qualify this layout; there are no runtime checks,
 cached pointer or additional writable SDK state. Firmware calls and
 callbacks share the cell with application code.
 
-`tests/mame/errno/check.py` passes AS3000 3.01, Neo 3.01 and Neo 3.21 with
+`tests/mame/errno/check.py` passes AS3000 3.01, Neo 3.01 and Neo 3.15 with
 both Linux and opt-in ELF compilers. It executes the real SDK helper against
 the original ROM, checking six 32-bit values, readback through the raw
 getter, both pointer APIs, `&errno`, compound assignment, nonvolatile

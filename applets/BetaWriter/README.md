@@ -88,7 +88,7 @@ contracts and invariants.
   native FileOpen can otherwise reset every file's recovery extent when it
   cannot obtain 25 KiB of spare capacity. This conservative guard is deliberate.
 
-The current namespace/catalog is single-user Neo 3.21. Multi-user mode is
+The current namespace/catalog is single-user Neo 3.15. Multi-user mode is
 explicitly rejected. The native global table has at most 127 records; the named
 file catalog scans group-zero IDs within that bound. Unbound named documents
 use AlphaWord's `0x00FF` tag. Other/internal tags are excluded from the list.
@@ -165,7 +165,7 @@ See [edit preview](../../research/markdown/BETAWRITER-EDIT-PREVIEW.md).
 Before bottom-row Enter, a bounded native scan can advance the viewport by
 complete visual lines. The actual Enter supplies the only redraw. This adapter
 copies scanner state into the owned editor descriptor; it is verified on Neo
-3.21 with regular/bold/italic/bold-italic faces and forward/reverse selections,
+3.15 with regular/bold/italic/bold-italic faces and forward/reverse selections,
 not a dedicated portable set-viewport API. Cold formatting preparation and full
 native selection deletion remain separate costs. See
 [pre-scroll and paste acceptance](../../research/markdown/BETAWRITER-PRESCROLL-PASTE.md).

@@ -40,7 +40,7 @@ routines, not supported public syscalls or qualified portable entry points.
 |---|---|---|---|
 | AS3000 3.01 | `0x4E00F8` | `0x4DFA3E` | `0x4DF9EE` |
 | Neo 3.01 | `0x5E2A54` | `0x5E239A` | `0x5E234A` |
-| Neo 3.21 | `0x438E52` | `0x438798` | `0x438748` |
+| Neo 3.15 | `0x438E52` | `0x438798` | `0x438748` |
 
 No direct control transfer, absolute pointer, or recognized indexed A0 call to
 the toggle UI was found in those three ROMs. This is not exhaustive proof that
@@ -118,11 +118,11 @@ and physical hardware behavior remain outside coverage.
 
 ## Neo experiments are incomplete
 
-An exploratory Neo 3.21 run reached initialized AlphaWord RAM and entered the
+An exploratory Neo 3.15 run reached initialized AlphaWord RAM and entered the
 internal dialog control path, but its automation timed out waiting for an
 expected ROM-string read. The trace hooks also observed prefetched/caller state;
 those pointer samples cannot be interpreted as reliable function-entry argument
-captures. See [failed automation log](evidence/neo-3.21-incomplete.txt).
+captures. See [failed automation log](evidence/neo-3.15-incomplete.txt).
 
 That timeout is **not evidence that the Neo UI or filesystem failed**. No Neo
 profile creation, fourth-group outcome, or stock-font screen was accepted.

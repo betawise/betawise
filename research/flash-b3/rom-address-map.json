@@ -94,7 +94,7 @@
     "note": "SmallROM excluded; omitted physical bytes are unknown, not free"
   },
   {
-    "name": "neo_3_21",
+    "name": "neo_3_15",
     "sha256": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0",
     "package_bytes": 395264,
     "segments": [

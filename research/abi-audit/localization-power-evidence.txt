@@ -3,19 +3,19 @@ Localization/power clean-room evidence — 2026-11-18
 Manufacturer ROM identity/load bases: rom-inventory.json.
 Ghidra headless Dump.java traces (temporary working evidence):
   /tmp/os3k-clean/local-as-ghidra.log (all twelve AS3000 3.01 entry bodies)
-  /tmp/os3k-clean/local-neo-ghidra.log (all twelve Neo 3.21 entry bodies)
+  /tmp/os3k-clean/local-neo-ghidra.log (all twelve Neo 3.15 entry bodies)
   /tmp/os3k-clean/local-power-as.log
   /tmp/os3k-clean/local-extra-as.log (consumers and composition helpers)
 No prior SDK definitions or reconstructed repository APIs were used as evidence.
 Neo 3.01 addresses remain in slots.tsv; this follow-up does not certify them.
 
-Slot 88: AS3000 3.01 004CEB40 / Neo 3.21 00423C2E.
+Slot 88: AS3000 3.01 004CEB40 / Neo 3.15 00423C2E.
   Byte case conversion: ASCII upper-to-lower plus 22 ordered byte pairs.
   Upper table 004EA72C / 0044C60E; lower 004EA743 / 0044C625.
   Neo upper-table entry 13 is A7, versus AS3000 3.01 A6; the paired lower is A7.
   All 256 inputs verified in the typed MAME probe, including this difference.
 
-Slot 89: AS3000 3.01 004CEB8E / Neo 3.21 00423C7C.
+Slot 89: AS3000 3.01 004CEB8E / Neo 3.15 00423C7C.
   Word event input, byte output. Five accent descriptors (AS3000 3.01 pointer table
   004E978A; descriptors 00406345/359/36D/381/398) identify Alt+E/Grave/I/U/N.
   AS3000 3.01 helper 004CF3B6 retains pending index at 4356 and flag at 4355.
@@ -24,18 +24,18 @@ Slot 89: AS3000 3.01 004CEB8E / Neo 3.21 00423C7C.
   Neo guard at 00423CAA checks context 35E2; absent context or selected ID A002
   bypasses composition. Vendor Calculator header supplies that ID.
 
-Slot 90: AS3000 3.01 004CEC66 / Neo 3.21 00423D7A.
+Slot 90: AS3000 3.01 004CEC66 / Neo 3.15 00423D7A.
   Matrix byte -> key byte; matrix table 004EA49C / 0044C37B and alternative
   layouts 004EA51C / 0044C3FB. All 256 inputs characterized for four layouts.
   A base-map FF is not checked before alternative-map indexing: holes can read
   other ROM data. Do not claim those results are legitimate physical key codes.
 
-Slot 91: AS3000 3.01 004CEA54 / Neo 3.21 00423B42.
+Slot 91: AS3000 3.01 004CEA54 / Neo 3.15 00423B42.
   Fixed 16-word bitmap at 004EA60C / 0044C4EE; bit indexed by low nibble.
   Same bitmap on both ROMs; all 256 canonical Boolean outputs verified.
   No consumer establishing a more specific character-class policy was found.
 
-Slot 92: AS3000 3.01 004CEE24 / Neo 3.21 00423F38.
+Slot 92: AS3000 3.01 004CEE24 / Neo 3.15 00423F38.
   bool prompt, optional byte enum output, optional string output; full result 1.
   English ROM strings explicitly name QWERTY/Dvorak/Right/Left, with UI choices
   1/2/3/4 corresponding to stored 3/0/2/1. Native selection and Escape tested.

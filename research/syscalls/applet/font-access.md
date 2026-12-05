@@ -1,6 +1,6 @@
 # Applet metadata and system-font syscall audit
 
-Inspected the original Neo 3.21 image, not just the SDK declarations. Its pinned
+Inspected the original Neo 3.15 image, not just the SDK declarations. Its pinned
 identity is recorded in [the ROM inventory](../../abi-audit/rom-inventory.json).
 The follow-up SDK adapters and flag-based picker integration are described below.
 
@@ -25,7 +25,7 @@ live under `build/font-access/` and can be regenerated.
 
 ## Headers are available through secondary register results
 
-| Slot | Opcode | Neo 3.21 entry | Established result on success |
+| Slot | Opcode | Neo 3.15 entry | Established result on success |
 |---|---|---|---|
 | 143 | A23C | 439BBC | D0 = installed index; A0 = matched header |
 | 144 | A240 | 439BF4 | D0.b = true; A0 = end of source name in header |
@@ -52,10 +52,10 @@ so the boolean/index result must be checked before using the pointer. ID zero
 also has the usual slot-zero/result-zero ambiguity.
 
 The complete 56-byte ID lookup and 108-byte name getter are byte-identical across
-AS3000 3.01, Neo 3.01 and Neo 3.21 after normalizing their four-byte applet-table
+AS3000 3.01, Neo 3.01 and Neo 3.15 after normalizing their four-byte applet-table
 base operand. Static comparison does not certify unrelated/future ROMs.
 
-Eight real A-line cases passed in disposable Neo 3.21 MAME state: font and
+Eight real A-line cases passed in disposable Neo 3.15 MAME state: font and
 non-font headers, an unprefixed font with a full 36-byte name, and missing ID/name
 lookups. Success cases assert reconstructed headers and their actual flag words;
 failed calls deliberately do not interpret A0. A5 preservation is also checked.
@@ -128,7 +128,7 @@ checkpoints passed after this integration.
 ## Follow-up: built-in dialog font access and coverage
 
 `inspect-dialog-fonts.py --mame` extracts unchanged artwork and rechecks native
-register results in disposable Neo 3.21 state. Outputs stay in
+register results in disposable Neo 3.15 state. Outputs stay in
 `build/dialog-fonts/`: 32×8 byte-slot cards, a 264×65 reading sample enlarged
 without interpolation, coverage JSON, instruction excerpts and 31 register cases.
 
@@ -206,16 +206,17 @@ unpredictable default. No default-selection policy was changed by this audit.
 Cross-ROM fallback check: the pinned AS3000 and Neo 3.01 images do not contain
 slots 263/269 (FontDialogCreate/TextWidth), and a byte-alignment-independent
 scan finds no 9px or 11px proportional descriptors with in-image width, offset
-and bitmap pointers. Neo 3.21 has ROM descriptors at 44D592 and 44E336, separated
+and bitmap pointers. Neo 3.15 has ROM descriptors at 44D592 and 44E336, separated
 by 0xDA4 bytes, NOT adjacent. Only their private RAM copies are adjacent (+16).
 Therefore adjacency cannot be inferred from the ROM small-font getter, and the
 A1 route is not a general cross-ROM fallback API. Prefer the public 6×16 getter
-for a portable complete fallback; a Neo 3.21-specific 11px adapter would need
+for a portable complete fallback; a Neo 3.15-specific 11px adapter would need
 separate initialization/version validation and a safe fallback.
 
 ## Confirmed provider bit versus header correlation (2026-12-05)
 
-At native chooser address `42290E`,
+The later inventoried image is System **3.15**; see the version encoding in
+the [ROM catalog](../rom-availability.md). At native chooser address `42290E`,
 `btst #5,19(a0)` tests bit 5 of the final byte of the big-endian flags word
 (header offset `10`), i.e. **`flags & 0x20`**. At `422914`, a clear bit branches
 past the candidate. `422918` calls `AppletGetDisableMask` (`4383C2`), with a

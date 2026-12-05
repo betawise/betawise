@@ -3,7 +3,7 @@
 ## Scope and evidence
 
 This is a static audit of the **three SHA-256-inventoried ROMs** (AS3000 3.01,
-Neo 3.01, Neo 3.21) and **all 56 unique original applet images** in the maintained
+Neo 3.01, Neo 3.15) and **all 56 unique original applet images** in the maintained
 vendor inventory. A hash census of every `.OS3KApp` under `Ghidra/` found no
 additional original applet image outside that inventory. Betawise applets are
 source consumers, not evidence of manufacturer contracts.
@@ -46,7 +46,7 @@ entry switch at `140–1B4`: `SWAP(message-10001)`, a seven-entry table at `15C`
 and PC-relative string loads. Its exact table maps `10001` to “Connected to ADB.”,
 `20001` to PS2, `30001` to USB keyboard mode, `40001` to USB direct, `60001`
 to a printer and `70001` to IR; `50001` takes the default arm. ROM string `BC`
-(Neo 3.21 `446D28`) identifies the separate `500xx` pump as AlphaHub.
+(Neo 3.15 `446D28`) identifies the separate `500xx` pump as AlphaHub.
 This prevents accidentally swapping ADB and PS/2, or calling `500xx` USB.
 
 `AppletSendMessage` (Neo `439C60`, AS `4E0F02`, Neo 3.01 `5E385E`) installs the

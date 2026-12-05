@@ -496,7 +496,7 @@
     "firmware_version": "3.01"
   },
   {
-    "name": "neo_3_21",
+    "name": "neo_3_15",
     "path": "Ghidra/Alphasmart Neo/SmartApplets/os3kneorom.os3kos",
     "base": 4259840,
     "table_offset": 258398,
@@ -789,7 +789,7 @@
       4411492,
       4453948
     ],
-    "firmware_version": "3.21",
+    "firmware_version": "3.15",
     "copies": [
       "Ghidra/NEOManager3_9_3USPC-extracted/payload/Program Files/AlphaSmart/AlphaSmart Manager 2/SmartApplets/OS3KNeoROM.OS3KOS"
     ]

@@ -1,6 +1,6 @@
 # Native applet message inventory
 
-This investigation updates `Message_e` from local source and original Neo 3.21
+This investigation updates `Message_e` from local source and original Neo 3.15
 ROM instructions. It is **static evidence**, not hardware or emulator acceptance.
 No saved session or screen was used. Numeric names below are descriptive SDK
 names, not recovered manufacturer enum spellings. The [dispatch audit](dispatch-audit.md) summarizes the USB message families.
@@ -13,7 +13,7 @@ registration call is needed in the traced path. `param` is a full scalar word;
 it is not a font descriptor pointer or font number. The entry returns void,
 with any reply written through its separate status pointer.
 
-| Parameter | Evidence and meaning on Neo 3.21 |
+| Parameter | Evidence and meaning on Neo 3.15 |
 |---|---|
 | `0` | Ordinary refresh/redraw after firmware activity. At `417C1E`, `417CB6`, `417CC6`, and `417CEA`, the loop selects message `1B` and clears its parameter register. Idle reply 7 also requests this refresh (`417CAC–417CB8`). |
 | `FC` | Font refresh. System-key handling sets its result byte to `FC` at `418742`, checks applet flag bit 7 at header offset `13`, and calls the font chooser `42284E`. The event loop converts this to message `1B`, parameter `000000FC`, at `417AEE–417AFE`. |

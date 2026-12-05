@@ -52,7 +52,7 @@ add(10000+@typed_editable_nav@,{},function()typed_setup('One\\rTwo\\rThree\\rFou
     runner = runner.replace('here=Path(__file__).resolve().parent;repo=here.parents[2];workspace=repo.parent',
         'here=Path('+repr(str(PREPARED))+');repo=Path('+repr(str(ROOT))+');workspace=repo.parent')
     runner = runner.replace("'-u','typed_form_probe',", "'-u','typed_form_probe','-u','typed_readonly_nav','-u','typed_editable_nav',")
-    runner = runner.replace("if r['name']=='neo_3_01':continue", "if r['name']!='neo_3_21':continue")
+    runner = runner.replace("if r['name']=='neo_3_01':continue", "if r['name']!='neo_3_15':continue")
     runner = runner.replace("str(here.parent / 'coverage')", "str(repo / 'research/syscalls/coverage')")
     sys.argv = [str(ORIGINAL / 'run-probe.py'), str(HERE / 'build/readonly-probe')]
     exec(compile(runner, str(ORIGINAL / 'run-probe.py'), 'exec'), {'__name__':'__main__','__file__':str(ORIGINAL / 'run-probe.py')})

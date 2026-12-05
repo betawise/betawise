@@ -40,7 +40,7 @@ def verify(out):
     # Independently extract the hash-pinned ROM system font, never a captured screen.
     root=Path(__file__).resolve().parents[3]
     inventory=json.loads((root/'research/abi-audit/rom-inventory.json').read_text())
-    entry=next(item for item in inventory if item['name']=='neo_3_21')
+    entry=next(item for item in inventory if item['name']=='neo_3_15')
     rom=(root.parent/entry['path']).read_bytes()
     assert hashlib.sha256(rom).hexdigest()==entry['sha256']
     h,w,stride,pad,widths,offsets,bitmap=struct.unpack_from('>4BIII',rom,0x44af8e-entry['base'])

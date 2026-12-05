@@ -23,7 +23,7 @@ cursor address is not stable:
 | --- | --- | --- |
 | AS3000 3.01 | 0x4CD826 | No Neo bitmap cursor |
 | Neo 3.01 | 0x5D11EC | 0x5712 |
-| Neo 3.21 | 0x42216C | 0x5C68 |
+| Neo 3.15 | 0x42216C | 0x5C68 |
 
 Neo SetCursor loads its cursor base directly (`movea.l #address,a3`). These are
 research observations, not entry points used by BibleWise. No manufacturer
@@ -85,7 +85,7 @@ variable-width editor: the ROM editor maintains it internally.
 
 ### The missing operations do exist inside the ROM
 
-In pinned Neo 3.21:
+In pinned Neo 3.15:
 
 - A004 / `0x42216C` takes row, column and visibility. It temporarily assigns
   the fixed system 6x16 descriptor, computes x/y from grid dimensions and origins,
@@ -102,13 +102,13 @@ In pinned Neo 3.21:
   recomputes layout and optionally redraws. It provides the supported indirect
   route for a native editor, not a general-purpose console cursor setter.
 
-Neither internal helper is a target anywhere in the pinned Neo 3.21 syscall
+Neither internal helper is a target anywhere in the pinned Neo 3.15 syscall
 pointer table. Calling their addresses directly would recreate precisely the
 fixed-ROM-entry-point dependency we want to avoid. The vendor scan found no
 resolved direct references to these two fixed addresses across the 56 images;
 that is not proof against every possible computed reference.
 
-The full Neo 3.21 `CallSysInt` dispatcher was also inspected again. Its recognized
+The full Neo 3.15 `CallSysInt` dispatcher was also inspected again. Its recognized
 selectors are the 24 already recorded in `os3k.h`; none supplies cursor x/y, a
 cursor font setter, or a cursor-structure pointer. Its two font-pointer queries
 return the fixed system and small-font descriptors, not cursor state.

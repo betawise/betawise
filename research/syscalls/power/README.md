@@ -55,7 +55,7 @@ interpretations are not additional API guarantees.
 
 Syscalls 93–99 (0xA174–0xA18C) are power-management operations, rather than
 localization. The flags, active timeout, and saved user timeout are global.
-These declarations cover the traced AS3000 3.01 and Neo 3.21 implementations.
+These declarations cover the traced AS3000 3.01 and Neo 3.15 implementations.
 
 Syscall 0xA178. Only updates the flag; does not itself suspend, power off,
 or change the automatic power-off alarm. Vendor Control Panel and applets
@@ -115,7 +115,7 @@ Slots 69–78 clean-room evidence — 2026-11-18
 
 Manufacturer ROM hashes/load bases: rom-inventory.json. Entry addresses for
 all three ROMs remain in slots.tsv. This follow-up executed AS3000 3.01 and July
-Neo 3.21 in MAME; the Neo 3.01 is not separately certified here.
+Neo 3.15 in MAME; the Neo 3.01 is not separately certified here.
 
 Ghidra working traces:
  /tmp/os3k-clean/slots69-as-ghidra.log

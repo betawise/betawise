@@ -59,7 +59,7 @@ void BwProcessMessage(Message_e message,uint32_t param,uint32_t *status){
   case 's':{
    TimerId_t output=0x1234;
    start(10000);wait_base_before=base();
-   /* Original Neo 3.21 service-stop routine. Private diagnostic entry;
+   /* Original Neo 3.15 service-stop routine. Private diagnostic entry;
       no supported public timer-stop API is claimed. */
    ((void (*)(void))(uintptr_t)0x424d38)();
    wait_base_after=base();

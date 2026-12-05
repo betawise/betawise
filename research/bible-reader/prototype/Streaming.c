@@ -1,4 +1,4 @@
-/* Neo 3.21 ROM reader: chapter-anchored layout, native fonts and incremental selection. */
+/* Neo 3.15 ROM reader: chapter-anchored layout, native fonts and incremental selection. */
 #include "os3k.h"
 #include "Decoder.h"
 #include "Search.h"

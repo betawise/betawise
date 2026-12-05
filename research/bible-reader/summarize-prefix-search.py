@@ -23,7 +23,7 @@ for folder in a.runs:
   ui.append(dict(query=c['name'][7:],accept_to_result_elapsed_seconds=end['time']-begin['time']))
  filepeak=max(struct.unpack_from('>I',(folder/f'metrics-{i:02}.bin').read_bytes(),24)[0]+sum(x*y for x,y in [(-1,struct.unpack_from('>I',(folder/f'editor-{i:02}.bin').read_bytes(),40)[0]),(1,struct.unpack_from('>I',(folder/f'editor-{i:02}.bin').read_bytes(),44)[0])])for i in range(1,len(checks)+1))
  runs.append(dict(index=meta['index'],status='passed',path=str(folder.resolve()),screen_states=len(result['results']),queries=rows,ui=ui,production=production[meta['index']],max_captured_file_bytes=filepeak))
-a.output.write_text(json.dumps(dict(status='passed',scope='KJV Neo 3.21 MAME, backend service including common checksum bookkeeping; UI time includes idle gaps, index excluded from application code/assets',runs=runs),indent=2)+'\n')
+a.output.write_text(json.dumps(dict(status='passed',scope='KJV Neo 3.15 MAME, backend service including common checksum bookkeeping; UI time includes idle gaps, index excluded from application code/assets',runs=runs),indent=2)+'\n')
 for r in runs:
  print(r['index'],'ROM',r['production']['rom_bytes'],'A5',r['production']['a5_bytes'])
  for q in r['queries']:print(q['query'],q['hits'],q['candidate_chapters'],round(q['first_hit_seconds'],3)if q['first_hit_seconds']is not None else None,round(q['all_hits_seconds'],3))

@@ -1,6 +1,6 @@
 # Region flags and opaque records: consumer audit
 
-Investigated against original Neo 3.21 ROM and the 56-image applet inventory
+Investigated against original Neo 3.15 ROM and the 56-image applet inventory
 on 2026-11-25. Eleven `NeoFonts/` entries are community fonts and were excluded
 from vendor-use conclusions; 45 entries are vendor images, including duplicate
 releases and font providers. This is not a claim about every applet ever released.
@@ -153,5 +153,5 @@ instruction/decompilation traces. `InspectTokenPaths.java` locates containing
 functions for explicit instruction sites; confirm its inferred entry against
 the actual instruction listing. `InspectTokenConsumers.java` supplements the
 search on already-disassembled functions and is not a completeness oracle.
-All ROM addresses and frame meanings here are scoped to Neo 3.21 unless a
+All ROM addresses and frame meanings here are scoped to Neo 3.15 unless a
 vendor AS3000 example is explicitly named.

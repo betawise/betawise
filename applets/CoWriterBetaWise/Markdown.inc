@@ -19,7 +19,7 @@ static uint32_t h_text_end(const View*);
 static int h_is_eof(const View*,uint32_t);
 static void h_note_seek(uint32_t);
 static int history_local(void);
-/* Neo 3.21 reserved text-byte classes; literal source needs B0 quoting. */
+/* Neo 3.15 reserved text-byte classes; literal source needs B0 quoting. */
 static int quote_source_byte(uint8_t c){return(c>=0xb0&&c<=0xbf)||c==0x81||c==0x8d||c==0x8f||c==0x9d||c==0xa7||c==0xa8||c==0xad;}
 static int live_word(uint8_t c){return(c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9');}
 static int live_space(uint8_t c){return !c||c==' '||c=='\t'||c=='\r'||c=='\n';}
@@ -266,7 +266,7 @@ static int overwrite_controls(uint32_t pos,const uint8_t* bytes,uint32_t n){
  for(i=0;i<n;++i)((uint8_t*)v.data)[pos+i>=v.gap?pos+i+v.size:pos+i]=bytes[i];
  return 0;
 }
-/* Verified Neo 3.21 private incremental layout: starts at retained viewport.
+/* Verified Neo 3.15 private incremental layout: starts at retained viewport.
  * Public SetScanPosition always lays out from byte zero. */
 static int local_layout(void){
  int e;if(*(volatile uint32_t*)0x42b5d0!=0x48e73f3aUL)return TEXT_ERROR_INVALID_TEXT;

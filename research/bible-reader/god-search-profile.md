@@ -1,6 +1,6 @@
 # Why a full-index God search takes 70 seconds
 
-Measured 2026-11-23, KJV, pinned Neo 3.21 MAME. **Full is the original
+Measured 2026-11-23, KJV, pinned Neo 3.15 MAME. **Full is the original
 IDXEXP02 packed word/chapter index, now supporting word prefixes. It is not the
 four-letter-gram index.** The latter is Compact. See [the three-option table](prefix-search.md).
 

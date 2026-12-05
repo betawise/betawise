@@ -41,7 +41,7 @@ def main():
         if readonly[:6]!=editable[:6]:
             differences.append(dict(index=index,key=KEYS[index],readonly=readonly,editable=editable))
     assert [row['index'] for row in differences]==[14,15,18,19]
-    log = (BUILD / 'readonly-probe/neo_3_21/mame.log').read_text()
+    log = (BUILD / 'readonly-probe/neo_3_15/mame.log').read_text()
     assert 'FAIL text' not in log
     count = int(re.search(r'PASS text probe (\d+) cases',log).group(1))
     sizes = []

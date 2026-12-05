@@ -4,7 +4,7 @@
 #include "Navigation.h"
 #include "../../fonts/build/BetaWiseTerminal-Medium/glyphs.h"
 #include <string.h>
-/* Observed Neo 3.21 notifications; keep private while the public API evolves. */
+/* Observed Neo 3.15 notifications; keep private while the public API evolves. */
 #define READER_REDRAW_MESSAGE ((Message_e)0x1b)
 #define READER_RELOAD_FONTS 0xfcu
 #define READER_REFRESH_CARET 0xfeu

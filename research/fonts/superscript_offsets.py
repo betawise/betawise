@@ -21,7 +21,7 @@ def main():
     if cells[72].getbbox():found.append(cells)
    assert len(found)==1,(p.name,len(found))
    cells=found[0];rows.append(dict(name=p.stem,height=cells[72].height,top=cells[72].getbbox()[1],kind=folder))
- r=next(r for r in json.loads((ROOT/'research/abi-audit/rom-inventory.json').read_text())if r['name']=='neo_3_21');rom=(ROOT.parent/r['path']).read_bytes()
+ r=next(r for r in json.loads((ROOT/'research/abi-audit/rom-inventory.json').read_text())if r['name']=='neo_3_15');rom=(ROOT.parent/r['path']).read_bytes()
  for label,address in [('System9',0x44d592),('System16',0x44af8e)]:
   h=binary_font(rom,address,r['base'])[72];rows.append(dict(name=label,height=h.height,top=h.getbbox()[1],kind='System'))
  for path in sorted((ROOT/'fonts/build/bdf').glob('BetaWise*/*Regular.bdf')):

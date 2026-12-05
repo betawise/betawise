@@ -51,10 +51,10 @@ print('Accepted but LCD map FF:',[hex(i)for i in accepted if mapping[i]==255])
 print('Rejected but LCD map not FF:',[hex(i)for i in range(256)if i not in accepted and mapping[i]!=255])
 print('Reference search is static; unrecognized dynamic calls are not excluded.')
 
-neo=next(r for r in json.loads((shared/'rom-inventory.json').read_text())if r['name']=='neo_3_21')
+neo=next(r for r in json.loads((shared/'rom-inventory.json').read_text())if r['name']=='neo_3_15')
 nb=(workspace/neo['path']).read_bytes();assert hashlib.sha256(nb).hexdigest()==neo['sha256']
 assert bitmap==nb[0x3c4ee:0x3c50e]
-print('AS3000 3.01/Neo 3.21 #91 bitmaps are byte-identical; all 256 results match.')
+print('AS3000 3.01/Neo 3.15 #91 bitmaps are byte-identical; all 256 results match.')
 font=nb[0x3a38e:0x3a38e+256*12]  # default ROM font, descriptor 44AF8E
 rejected=[i for i in range(256)if i not in accepted]
 print('Rejected but default Neo glyph has ink:',sum(any(font[i*12:(i+1)*12])for i in rejected))

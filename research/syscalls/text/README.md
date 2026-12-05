@@ -34,15 +34,15 @@ and decompilation from an existing correctly based big-endian 68000 ROM program:
   -postScript InspectText.java as3000
 ```
 
-Use neo_3_21 or neo_3_01 for the corresponding inventoried program. AS3000 3.01 and
-Neo 3.21 were inspected and executed in this follow-up. Neo 3.01
+Use neo_3_15 or neo_3_01 for the corresponding inventoried program. AS3000 3.01 and
+Neo 3.15 were inspected and executed in this follow-up. Neo 3.01
 addresses are recorded, but its behavior was not separately executed/certified.
 The original investigation also decompiled the internal token walkers, gap
 manager, insertion/deletion helpers, and file resolver/checker.
 
 ## Verification boundary
 
-Final suite on 2026-11-18: **75 cases on each of AS3000 3.01 and Neo 3.21**, including
+Final suite on 2026-11-18: **75 cases on each of AS3000 3.01 and Neo 3.15**, including
 two compiled-C cases with 28 individually numbered assertions. The C fixture
 calls every newly exposed entry and checks native struct sizes/offsets,
 argument ordering, enum/Boolean stack arguments, the eight-byte floating output,
@@ -230,7 +230,7 @@ call sites were inspected for return usage as described above.
 
 ## Dispatch targets
 
-| Slot / opcode | Public name | AS3000 3.01 | Neo 3.01 | Neo 3.21 |
+| Slot / opcode | Public name | AS3000 3.01 | Neo 3.01 | Neo 3.15 |
 |---|---|---|---|---|
 | 175 / A2BC | TextEditorInit | 004D4548 | 005D6746 | 00427E04 |
 | 176 / A2C0 | TextEditorHandleMessage | 004D4E62 | 005D712C | 0042882C |
@@ -255,7 +255,7 @@ call sites were inspected for return usage as described above.
 
 ### Direct offset positioning and local scanner restoration
 
-The hash-pinned AS3000 3.01, Neo 3.01 and Neo 3.21 A2D8 implementations read
+The hash-pinned AS3000 3.01, Neo 3.01 and Neo 3.15 A2D8 implementations read
 only the `TextScan_t.editor` and `.offset` fields. Editable mode clamps the
 position to the file/gap boundaries and runs native layout; it does not consume
 the supplied scan x/y, font or token flags. `TextScanInit(START)` followed by an

@@ -62,7 +62,7 @@ array does not establish a spare 600000..800000 bank on physical Neo05 hardware.
 Even with a larger fitted chip, mapping/aliasing, ownership and programming would
 need separate confirmation; this firmware's applet bounds stay at 5C0000.
 
-### NEO System 3.21, July 2013
+### NEO System 3.15, July 2013
 
 - 400000..406000: reserve recovery, including SmallROM and its omitted tail.
 - 406000..406400: secondary system transfer (20 logical bytes, 1-KiB rounded
@@ -95,7 +95,7 @@ be assigned as a cross-version absolute library address without checking this.
 |---|---|---:|---:|
 | AS3000 3.01 | 4EB4D2..4FFF80, zero fill | 84,654 | 82.67 |
 | NEO 3.01 | 5F1CF6..5FFF80, zero fill | 57,994 | 56.63 |
-| NEO 3.21 | 452E8E..46FF80, FF fill | 119,026 | 116.24 |
+| NEO 3.15 | 452E8E..46FF80, FF fill | 119,026 | 116.24 |
 
 These are real package-backed padding extents, not a claim that all bytes with
 that value are unused. No complete independently blank 64-KiB block exists in

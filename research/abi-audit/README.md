@@ -1,5 +1,12 @@
 # OS3K / GCC ABI audit — 2026-11-18
 
+**ROM version encoding (2026-12-05):** System **3.15** is identified as
+`neo_3_15` throughout the inventory, scripts, fixtures and generated paths.
+The system applet stores `03 15 20` (major, minor, revision); the native version
+formatter uses `%x.%x%c`, so minor `0x15` displays as `15`, not decimal `21`.
+`research/syscalls/catalog-roms.py` verifies the displayed version against the
+unique system applet header in each hash-pinned original image.
+
 ## Current ELF ABI implementation
 
 The default SDK now uses the embedded ELF ABI. All twenty exposed pointer
@@ -14,10 +21,10 @@ and compares 19 public record layouts with 268 size/alignment/field checks.
 `boundaries.py` now tests the new ABI on all three original ROMs, including
 promoted arguments, scalar and pointer results, hidden aggregate storage,
 callee-saved registers/SP and both callback/A5 contexts. The six newer
-aggregate services are only executed on Neo 3.21, where they exist.
+aggregate services are only executed on Neo 3.15, where they exist.
 
 The complete maintained firmware suite passes with the ELF compiler:
-264 defined syscalls, 219 populated AS3000 entries, 264 Neo 3.21 entries,
+264 defined syscalls, 219 populated AS3000 entries, 264 Neo 3.15 entries,
 21 empty slots, and all three tables checked. Execution coverage is not
 exhaustive branch coverage or certification of undocumented call signatures.
 See [promotion results](../../toolchain/RESULTS.md) for the current commands,
@@ -30,9 +37,9 @@ historical, not instructions to reinstate pointer wrappers.
 **All eighteen exposed D0-only pointer-return services now have D0-to-A0
 bridges.** Two additional pointer services, FindStringChar and strrchr, return a
 correct A0 without a bridge. The initial seventeen-service ROM results agree
-across the AS3000 3.01, Neo 3.01, and Neo 3.21 firmware examined.
+across the AS3000 3.01, Neo 3.01, and Neo 3.15 firmware examined.
 DialogGetItemText and AppletGetResources were subsequently verified on AS3000
-3.01/Neo 3.21; FontDialogCreate was verified on Neo 3.21. Production wrapper
+3.01/Neo 3.15; FontDialogCreate was verified on Neo 3.15. Production wrapper
 checks cover all eighteen adapters, independently of that ROM coverage.
 
 A separate confirmed compatibility problem affects ROM formatted I/O: **`ll` is
@@ -58,8 +65,8 @@ was replaced by a host implementation.
 
 **Coverage boundary:** the initial 17 typed pointer-returning services were
 traced in all three ROMs; the later DialogGetItemText and AppletGetResources
-additions are bounded to the AS3000 3.01/Neo 3.21 follow-up. Entry code for
-every populated Neo 3.21 dispatch slot was screened for additional pointer and
+additions are bounded to the AS3000 3.01/Neo 3.15 follow-up. Entry code for
+every populated Neo 3.15 dispatch slot was screened for additional pointer and
 hidden-result conventions. This found three further pointer services and six
 aggregate services. This is not a complete reconstruction of every undocumented
 service's prototype. There are 264 raw stubs, 238 with raw-stub public-header
@@ -81,8 +88,8 @@ happening to match on one branch does not qualify.
 | A070 / 28 | FindStringChar | Correct result, including NULL | None |
 | A074 / 29 | FindByteInRange | End-of-range argument, not result | Bridged in os3k_abi_bridge.c |
 | A078 / 30 | FindBufferPattern | Scratch value / call target; not a result contract | Bridged in os3k_abi_bridge.c |
-| A114 / 69 | DialogGetItemText | Address of the pointer-table entry, not its stored text pointer | Bridged in os3k_abi_bridge.c; AS3000 3.01/Neo 3.21 follow-up |
-| A278 / 158 | AppletGetResources | Scratch descriptor/call target; result supplied in D0 | Bridged in os3k_abi_bridge.c; AS3000 3.01/Neo 3.21 typed follow-up |
+| A114 / 69 | DialogGetItemText | Address of the pointer-table entry, not its stored text pointer | Bridged in os3k_abi_bridge.c; AS3000 3.01/Neo 3.15 follow-up |
+| A278 / 158 | AppletGetResources | Scratch descriptor/call target; result supplied in D0 | Bridged in os3k_abi_bridge.c; AS3000 3.01/Neo 3.15 typed follow-up |
 | A1C4 / 113 | FileBindState | Scratch/output-variable address | Bridged in os3k_abi_bridge.c |
 | A1F0 / 124 | FileAccessName | Scratch address or advanced copy-source address | Bridged in os3k_abi_bridge.c |
 | A220 / 136 | ClipboardGetData | File record address, while D0 is record->data | Bridged in os3k_abi_bridge.c |
@@ -97,7 +104,7 @@ happening to match on one branch does not qualify.
 | A39C / 231 | strncpy | Source/scratch pointer, not destination contract | Bridged in os3k_abi_bridge.c |
 | A3A0 / 232 | strrchr | Correct last match or NULL | None |
 | A3A4 / 233 | strstr | Scratch pointer; NULL/empty-substring paths also lack the A0 contract | Bridged in os3k_abi_bridge.c |
-| A41C / 263 | FontDialogCreate | D0-only constructed object pointer | Bridged in os3k_abi_bridge.c; Neo 3.21 follow-up |
+| A41C / 263 | FontDialogCreate | D0-only constructed object pointer | Bridged in os3k_abi_bridge.c; Neo 3.15 follow-up |
 
 There are **20 tracked pointer services = 18 bridged + 2 directly compatible**,
 including Neo FontDialogCreate. Ignoring a libc function's result can conceal
@@ -114,9 +121,9 @@ result.
 
 ### Additional Neo pointer-related services
 
-| Opcode / slot | Observed behavior in Neo 3.21 | Required treatment |
+| Opcode / slot | Observed behavior in Neo 3.15 | Required treatment |
 |---|---|---|
-| A41C / 263 | Returns a constructed UI object pointer, or zero, in D0 | Exposed as FontDialogCreate with a production pointer bridge; Neo 3.21 coverage |
+| A41C / 263 | Returns a constructed UI object pointer, or zero, in D0 | Exposed as FontDialogCreate with a production pointer bridge; Neo 3.15 coverage |
 | A438 / 270 | Forwards strcpy's D0 destination result after copying a ROM-owned string into caller storage | Exposed as void WirelessCopySelectedNetworkId; no pointer result promised or bridge needed |
 
 The original A41C finding is now supported by typed FontDialogCreate probes; see
@@ -168,7 +175,7 @@ separate treatment.
 | Applet globals | `-msep-data` uses A5. Current startup and wrappers preserve it | Ordinary tested calls preserved A5. Timer callback caveat below remains material |
 | Floating point | `-msoft-float`: float in D0, double in D0:D1; no FP0 dependency | Compiler convention measured; no typed scalar floating-return syscall currently declared |
 
-The handler was independently inspected: the Neo 3.21 path at `0x426768` reads
+The handler was independently inspected: the Neo 3.15 path at `0x426768` reads
 the faulting A-line opcode, masks with `0x7FC`, indexes the table at `0x44F15E`,
 drops six stack bytes, and jumps via A0. Thus A0 initially contains the service
 entry address, not an argument/result. A syscall that never writes A0 can return
@@ -178,7 +185,7 @@ of the existing OS3K execution model, not a general user-mode Unix trap ABI.
 ### Serial follow-up: slots 79–87
 
 **No syscall-entry ABI wrapper is required for the nine serial prototypes.**
-The AS3000 3.01 and Neo 3.21 implementations were traced in Ghidra and called
+The AS3000 3.01 and Neo 3.15 implementations were traced in Ghidra and called
 from compiled C using the repository ABI flags. None returns a pointer or an
 aggregate. This follow-up does not separately certify the Neo 3.01
 implementations; their dispatch addresses remain recorded in `slots.tsv`.
@@ -229,7 +236,7 @@ addresses so the test itself remains valid with that foreign A5.
 
 A further disassembly check covers the outer interrupt path, not just the UART
 handler. Startup writes vector RAM[0x110] = 0x4CD28E on AS3000 3.01 and 0x420310
-on Neo 3.21. These complete level-four dispatchers do not write A5. For UART
+on Neo 3.15. These complete level-four dispatchers do not write A5. For UART
 pending bit 2 they load the installed handler from 0x422E / 0x48A6 and call it
 at 0x4CD2DE / 0x420360. The common UART handler likewise does not write A5
 before its RX/TX callback calls. Registration stores the callback pointer
@@ -253,7 +260,7 @@ ABI mismatch, and a return-register wrapper would not repair it.
 ### Localization/power follow-up: slots 88–99
 
 No new ABI wrapper is required for these twelve entries. Ghidra entry/exit
-inspection and compiled-C execution on AS3000 3.01 and Neo 3.21 establish:
+inspection and compiled-C execution on AS3000 3.01 and Neo 3.15 establish:
 
 | Slots | ABI contract |
 |---|---|
@@ -324,7 +331,7 @@ and
 [make-battery-dialog-probe.py](../syscalls/power/make-battery-dialog-probe.py)
 are integrated into the runner. Original ROM measurement loops receive
 controlled GPIO transitions, including calibration normalization (AS3000 3.01
-600; Neo 3.21 2096), while the original curve arithmetic, factory delays,
+600; Neo 3.15 2096), while the original curve arithmetic, factory delays,
 calibration checks and UI execute. The curve helper shifts by 10 on AS3000 3.01
 and 16 on Neo; tests cover both chemistries, unknown type, interval boundaries,
 zero samples and exhaustion. Read-only diagnostic selectors and unsupported
@@ -363,7 +370,7 @@ observations are recorded in the "#91 font-coverage correlation" section of
 rejected on both ROMs.
 
 The subsequent NeoFontTerminal correlation confirms identical #91 bitmaps in
-AS3000 3.01 and Neo 3.21. AS3000 3.01's translated character-controller CGROM/CGRAM path
+AS3000 3.01 and Neo 3.15. AS3000 3.01's translated character-controller CGROM/CGRAM path
 and Neo's software font bitmaps are different rendering mechanisms. Of 73
 rejected bytes, 72 have nonblank default Neo font bitmaps (00 is the generic
 filled-block glyph, and A0 is blank); the custom NeoFontTerminal bitmap has the
@@ -396,7 +403,7 @@ storage must not be exposed as GCC scalar `double` functions without a separate
 analysis/bridge.
 
 Varargs are the real current 64-bit entry point. With original ROM execution on
-**both AS3000 3.01 and Neo 3.21**:
+**both AS3000 3.01 and Neo 3.15**:
 
 | Probe | Observed result | Interpretation |
 |---|---|---|
@@ -505,7 +512,7 @@ memcpy/memset resolve to the same public bridges as explicit application calls.
 ### Current bridge validation — 2026-11-18
 
 After bridge consolidation, the combined runner passed the eighteen-adapter
-QEMU checks and all eleven AS3000 3.01/Neo 3.21 MAME groups. Evidence directory:
+QEMU checks and all eleven AS3000 3.01/Neo 3.15 MAME groups. Evidence directory:
 `/tmp/betawise-abi-research-refresh`. The localization probe now links the
 production bridge module for its compiler-generated memcpy call and explicitly
 retains every Lua-invoked entry when garbage-collecting unused sections.
@@ -526,8 +533,8 @@ firmware, hardware, callback-lifetime, or branch coverage claimed below.
 `rom-inventory.json` records source paths, SHA-256, load bases, table offsets,
 and every table target. These are update packages interpreted at their known
 execution bases, not claimed full flash dumps. The populated counts are AS3000
-3.01=219, Neo 3.01=219, Neo 3.21=264. The old tables end at A3B0; the Neo 3.21
-table ends at A470, with holes A458–A464. The Neo 3.21-only entries must not be
+3.01=219, Neo 3.01=219, Neo 3.15=264. The old tables end at A3B0; the Neo 3.15
+table ends at A470, with holes A458–A464. The Neo 3.15-only entries must not be
 probed on old firmware: its smaller dispatch mask can alias the opcode to
 another service.
 
@@ -548,7 +555,7 @@ production pointer adapters, then verifies the three recorded main-ROM hashes,
 compiles probes with production ABI flags plus `-fno-builtin`, and creates a
 fresh temporary directory for emulator NVRAM/config/logs. It reads private
 firmware without modifying it. It executes **35 pointer cases on each of AS3000
-3.01 and Neo 3.21**, six variadic characterization cases on each, and the
+3.01 and Neo 3.15**, six variadic characterization cases on each, and the
 compiled-C/aggregate Neo probe. It requires success markers and rejects Lua
 errors. Successful final run: `/tmp/abi-audit/final-validation` (five original
 runner groups passed). Captured execution observations are saved in
@@ -559,7 +566,7 @@ The runner now also builds [serial-probe.c](../syscalls/serial/serial-probe.c)
 and fills the two `serial-*-probe.lua.in` templates through
 [make-serial-probe.py](../syscalls/serial/make-serial-probe.py), using the
 current `syscall.c` rather than a possibly stale archive. It runs the serial
-follow-up on AS3000 3.01 and Neo 3.21 and requires its final success marker with
+follow-up on AS3000 3.01 and Neo 3.15 and requires its final success marker with
 no Lua errors. The follow-up full run at `/tmp/os3k-clean/abi-serial-vector`
 passed all seven runner groups, including the original five. Serial observations
 are appended to `results.txt`; compiler artifacts and expanded Lua remain in the
@@ -622,7 +629,7 @@ complete control/expression dialects remain outside that coverage.
 
 ## Slots 282–284 follow-up
 
-Neo 3.21 speech enqueue/control and the cached wireless receive word were
+Neo 3.15 speech enqueue/control and the cached wireless receive word were
 verified with fresh Ghidra traces and typed MAME calls. These scalar-return
 stubs require no D0-to-A0 bridge. Speech callbacks receive inherited A5;
 callback-owner context is not installed. See [speech research](../syscalls/speech/README.md)
@@ -630,7 +637,7 @@ and [wireless status research](../syscalls/wireless/README.md) for exact scope.
 
 ## Slots 237–277 follow-up
 
-Forty-one original Neo 3.21 targets were freshly inspected in Ghidra. Slots
+Forty-one original Neo 3.15 targets were freshly inspected in Ghidra. Slots
 237–246 and 270 are wireless packet/association/transfer services, 247–269 and
 277 belong to font-aware dialogs and inline bitmaps, and 271–276 form a
 restricted markup parser. The new dialog constructor is an additional D0
@@ -677,7 +684,7 @@ image directly; this is a call-boundary test, not applet packaging acceptance.
 | Compiled scalar/pointer arguments | Byte `AB` and word `CDEF` occupy four-byte stack slots; `1122334455667788` uses high then low longword; pointers use four bytes. An assembly observer checks every slot. Native atoi/strlen/BusyLoop and memchr calls check original-ROM results. |
 | Pointer return | GCC pointer results use A0. Native memchr's authoritative result is D0; its A0 is the end of the search range. An intentionally misdeclared raw pointer call returns that wrong end pointer. Production memchr bridge returns the matching byte and NULL correctly. |
 | Compiler aggregates | The selected four-byte integer struct returns in D0; eight-byte two-integer struct in D0:D1; six-byte byte/long struct uses hidden A1 storage (long at offset 2), returning the original buffer in A0. |
-| Neo 3.21 aggregate | Native MarkupGetText uses compatible hidden A1 input and writes six bytes, but returns A0=buffer+4. Compiled raw and public-wrapper calls receive status 12 / offset 0 on the zero-element path. A direct call to the production wrapper also returns A0=buffer, clears the reserved byte, and preserves hidden-output guards. Newer aggregate slots are not invoked on AS3000 or Neo 3.01. |
+| Neo 3.15 aggregate | Native MarkupGetText uses compatible hidden A1 input and writes six bytes, but returns A0=buffer+4. Compiled raw and public-wrapper calls receive status 12 / offset 0 on the zero-element path. A direct call to the production wrapper also returns A0=buffer, clears the reserved byte, and preserves hidden-output guards. Newer aggregate slots are not invoked on AS3000 or Neo 3.01. |
 | Timer callback | A compiled plain callback receives event 1 from the stack and sees deliberately foreign A5=`13572468`. Firmware does not install its owner's data base. A separate assembly trampoline preserves incoming A5, installs the test image's GOT base, forwards the event to compiled C, and restores foreign A5 on return. The C handler reads volatile owner_cookie=`CAFEBABE` through A5/GOT; generated instructions are checked for an actual A5-based memory access. |
 
 All calls check D2–D7 and A2–A6 preservation (including owner A5), return PC,
@@ -698,8 +705,8 @@ GOT memory; only the trampoline case reads the applet global. This does not
 claim arbitrary callbacks may use globals without arranging A5, or certify
 focus-loss, cancellation, reentrancy, or callback lifetime policies.
 
-Result: AS3000 3.01, Neo 3.01, and Neo 3.21 passed scalar/pointer/compiler
-aggregate and both timer-callback boundaries. Neo 3.21 additionally passed the
+Result: AS3000 3.01, Neo 3.01, and Neo 3.15 passed scalar/pointer/compiler
+aggregate and both timer-callback boundaries. Neo 3.15 additionally passed the
 native six-byte aggregate boundary and compiled production normalization path.
 Each ROM uses hash-verified firmware and fresh disposable state. Return waits
 are state predicates with bounded deadlines; no screen interpretation is used.

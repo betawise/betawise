@@ -25,7 +25,7 @@ The #91 bitmap is not active-font coverage; see [localization](../localization/R
 ## Tests and reproduction
 
 The [legacy display group](../coverage/README.md) tests every supported display
-entry on AS3000 3.01 and Neo 3.21. AS assertions read LCD DDRAM; Neo bitmap and
+entry on AS3000 3.01 and Neo 3.15. AS assertions read LCD DDRAM; Neo bitmap and
 raster assertions read the emulated ST7565 display RAM, including capture and
 all six drawing operations. Cursor, text shadow, save/restore, and progress
 paths are exercised. This is directed coverage, not every geometry or font.
@@ -108,7 +108,7 @@ All four have zero at header offset `0x7C` (the minimum AlphaSmart Manager
 version field), and words `0, 1, 2` at `0x88..0x93`. Those values also occur in
 noncallers and do not establish a minimum firmware version.
 
-Fresh Neo 3.21 Ghidra disassembly/decompilation confirmed lower-header-word bit
+Fresh Neo 3.15 Ghidra disassembly/decompilation confirmed lower-header-word bit
 8 checks at `0x41843C` and `0x4184C4`. These checks skip applet-switch paths when
 the bit is set; they do not themselves test the RasterOp dispatch entry or ROM
 version. The full installation/launch meaning of this flag has not been
@@ -125,7 +125,7 @@ The scanner recognizes short/word PC-relative calls, absolute calls, address
 references, and adjacent immediate-delta indexed-PC references. It reports
 candidates rather than treating arbitrary A04C words as calls. Original files
 are read without modification. RasterOp's dispatch slot is zero in the inspected
-AS3000 3.01 and Neo 3.01 images, and populated in the Neo 3.21 image; the shared ROM
+AS3000 3.01 and Neo 3.01 images, and populated in the Neo 3.15 image; the shared ROM
 inventory identifies those exact images.
 
 Cursor RAM portability and syscall-based font discovery are documented in
@@ -194,3 +194,10 @@ it does not query radio availability or distinguish Neo 1 from Neo 2. The old
 Neo 3.01 image already contains an internally used six-mode implementation,
 although its public A04C slot is empty. Availability through that slot is a
 firmware/export question; physical Neo 1 behavior has not been newly qualified.
+
+**Version encoding:** the later pinned image is **System 3.15**, identified as
+`neo_3_15`. Its system applet header at file offset `0x39602` / mapped address
+`0x449602` contains version bytes `03 15 20`. The minor byte is hexadecimal
+`15` but decimal 21; native `%x.%x%c` formatting produces `3.15 `. The
+[ROM catalog](../rom-availability.md) checks the displayed version directly;
+script IDs, fixtures and generated paths use that same version.

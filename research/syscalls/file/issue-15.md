@@ -9,9 +9,9 @@ reconstructed contract is correct.
 
 ## Scope and reproduction
 
-Static inspection covers the hash-verified AS3000 3.01, Neo 3.01, and Neo 3.21
+Static inspection covers the hash-verified AS3000 3.01, Neo 3.01, and Neo 3.15
 images in [rom-inventory.json](../../abi-audit/rom-inventory.json). Live execution
-covers **AS3000 3.01 and Neo 3.21**. Neo 3.01 remains a static comparison;
+covers **AS3000 3.01 and Neo 3.15**. Neo 3.01 remains a static comparison;
 no physical device or exhaustive branch certification is claimed.
 
 From the AlphaSmart workspace root:
@@ -54,7 +54,7 @@ write a canonical **16-bit token** through its third argument. Failure clears
 the pointer/token, but writes a negative status. The public handlers return the
 status local on failure, not the null pointer or cleared token.
 
-Resolver entries: AS `004E366E`, Neo 3.01 `005E5FE2`, Neo 3.21 `0043C3E4`.
+Resolver entries: AS `004E366E`, Neo 3.01 `005E5FE2`, Neo 3.15 `0043C3E4`.
 Their failure stores include `MOVEQ #-7,D0; MOVE.L D0,(A0)` and
 `MOVEQ #-1,D0; MOVE.L D0,(A0)`. Follow the caller's final load from its status
 local through the diagnostic/consistency helper; inspecting only the resolver's
@@ -98,7 +98,7 @@ return is optional and is not required to repair an ABI defect.
 | -1 / unrecognized negative | no dedicated branch; unsigned capacity comparison clamps to capacity |
 
 The issue's **max** for -6 is reversed. At AS `004E195E–004E1972` (Neo 3.01
-`005E42BA–005E42CE`, Neo 3.21 `0043A6BC–0043A6D0`), D0 is logical+40;
+`005E42BA–005E42CE`, Neo 3.15 `0043A6BC–0043A6D0`), D0 is logical+40;
 `CMP.L saved,D0; BLS` goes to the logical+40 assignment. Otherwise saved is
 selected. Live `(logical,saved)=(6,100)` gives 46; `(6,20)` gives 20;
 `(6,46)` gives 46. Both orderings reject the issue's proposed maximum.
@@ -195,14 +195,14 @@ reads their low bytes; this agrees with the repository's `-fshort-enums` build.
 
 The linked A210 closure correctly identifies a difference that the prior header
 comment generalized too broadly. AS3000/Neo 3.01 pass caller count as source
-length and pass an **uninitialized local** as output limit. Neo 3.21 initializes
+length and pass an **uninitialized local** as output limit. Neo 3.15 initializes
 the local from caller count and passes the clipboard logical length as source
-length. The Neo 3.21 handler is four bytes longer. The header now states the
+length. The Neo 3.15 handler is four bytes longer. The header now states the
 version boundary explicitly.
 
 The live fixture has logical clipboard `XYZ`, retained bytes `pq`, requested
 count 5, and a destination guard. With the old local deliberately seeded to 0
-and 2, AS3000 returns 0 and 2; Neo 3.21 returns 3 in both cases. Destination
+and 2, AS3000 returns 0 and 2; Neo 3.15 returns 3 in both cases. Destination
 bytes and the first untouched guard are asserted. Seeding disposable stack RAM
 characterizes a firmware bug; it is not a supported application workaround.
 
@@ -226,6 +226,6 @@ remain exercised but are not counted as extra audited issue entries.
 The original set/clear and mask-2 rejection cases did not distinguish the
 acceptance masks. The [focused live matrix](README.md#file-flag-mask-and-set-value-matrix)
 now exercises all three inventoried ROMs. A1D0 and A1D4 both use `0x0D` on
-AS3000 3.01 and Neo 3.01, but `0x1D` on Neo 3.21. Thus `0x10` alone is accepted
-only on Neo 3.21. Once accepted, all 32 mask bits participate. Set value 1 sets;
+AS3000 3.01 and Neo 3.01, but `0x1D` on Neo 3.15. Thus `0x10` alone is accepted
+only on Neo 3.15. Once accepted, all 32 mask bits participate. Set value 1 sets;
 0 and 2 clear. This corrects the formerly universal `0x0D` header wording.

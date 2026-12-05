@@ -159,7 +159,7 @@ def main():
                    current_us=times[1] * 1e6, speedup=times[0] / times[1])
         summary.append(row)
         print(f'{name:15} {row["baseline_us"]:9.2f} -> {row["current_us"]:9.2f} us  {row["speedup"]:.2f}x')
-    report = dict(scope='Emulated machine time; real Neo 3.21 RasterOp; interrupts masked; clear excluded; no physical-device timing claim',
+    report = dict(scope='Emulated machine time; real Neo 3.15 RasterOp; interrupts masked; clear excluded; no physical-device timing claim',
                   baseline_ref=(None if args.baseline_source else args.baseline_ref),
                   baseline_source=(str(args.baseline_source.resolve()) if args.baseline_source else None),
                   baseline_sha256=hashlib.sha256(baseline).hexdigest(),

@@ -4,7 +4,7 @@
 /** @file os3k_speech.h
  * @brief Queued text-to-speech and system speech controls on newer Neo firmware.
  *
- * These entries exist in the inspected Neo 3.21 ROM, and are outside the
+ * These entries exist in the inspected Neo 3.15 ROM, and are outside the
  * AS3000 3.01 and Neo 3.01 syscall tables. Speech uses shared UART and
  * timer resources and requires the speech peripheral for audible output.
  */

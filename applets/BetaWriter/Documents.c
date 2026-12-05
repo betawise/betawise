@@ -259,7 +259,7 @@ int32_t DocumentsActivate(unsigned slot) {
     bool fresh;
     if(slot >= WRITER_SLOTS) return TEXT_ERROR_FILE;
     if(FileGetUserName(1, NULL)) return WRITER_ERROR_UNSUPPORTED;
-    /* Neo 3.21 FileOpen snapshots every saved length if its new spare
+    /* Neo 3.15 FileOpen snapshots every saved length if its new spare
      * capacity is below 25 KiB (43A8EE). Refuse that destructive path. */
     if(FileGetFreeSpace() < WRITER_CREATE_HEADROOM) return TEXT_ERROR_NO_SPACE;
     id = FileFindByTag(g_slot_keys[slot]);
@@ -459,7 +459,7 @@ int32_t DocumentsDelete(void) {
 
 unsigned DocumentsList(uint16_t ids[127], char names[127][16]) {
     unsigned id, count = 0;
-    /* Neo 3.21 FileCreate caps the entire RAM table at 127 records. Group 0
+    /* Neo 3.15 FileCreate caps the entire RAM table at 127 records. Group 0
      * is the single-user namespace; multi-user startup is rejected above. */
     for(id = 1; id < 128; ++id) {
         uint16_t tag;

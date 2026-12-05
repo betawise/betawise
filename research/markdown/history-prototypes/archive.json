@@ -1,13 +1,13 @@
 {
   "description": "Frozen CoWriter history alternatives retained with the CoWriter reference checkpoint; not active applet allocations",
   "sources": {
-    "CoWriterBetaWise.c": "fd636cb3c8faa3e881cb6d2ca2d7e17b666d51e07a5c7e66ee94871553318dc4",
+    "CoWriterBetaWise.c": "6910d8e499e9d958797a4f49c10826fdf9339e2877fd4f8445da2145fa03bfd3",
     "Editing.inc": "5ef3ac9532725d5d10a5b5129057364c3045dc419d7232d998820c3e68c285e1",
     "FuzzTest.inc": "707953d2c7a77842acff3d372e570939408cf7efdc128c05644869125f3db057",
     "History.inc": "7188c0485e77c2684c3613cdbcf7d865950514643d7e218678e90cff48096bd2",
     "InlineHistory.inc": "e45ae2597905bfafb44323dafac4f325385a20cf7be5f8699318dbb0e57e2c94",
     "Makefile": "1863a0493a632bc00df6a1748e30cf216c8a937314e63b66343115dec3482816",
-    "Markdown.inc": "6165f939ed80118bb558886dd566238f740ee210f7db1c67876eabc8476232ec",
+    "Markdown.inc": "0e91ff2b171af28866ea606760c140e847d2c6dbcf735594ddca8db0b735af72",
     "README.md": "6c6406c0467bf4386c7d87223333446f0069e35cde1111caa8918587f120c3b7"
   }
 }

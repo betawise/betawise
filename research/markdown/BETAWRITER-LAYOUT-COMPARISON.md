@@ -1,7 +1,7 @@
 # AlphaWord versus BetaWriter public layout calls
 
 2026-11-30. A direct comparison using original AlphaWord Plus and the final
-[BetaWriter Markdown build](BETAWRITER-MARKDOWN.md), on the same Neo 3.21 ROM,
+[BetaWriter Markdown build](BETAWRITER-MARKDOWN.md), on the same Neo 3.15 ROM,
 9,000-byte unbroken paragraph followed by visible `**bold**` source, native
 bold controls, and four-face BetaWise Sans Small font. Both source and complete
 264x65 screen/style/caret assertions pass before and after the API measurements.
@@ -35,7 +35,7 @@ shared ROM cost is not a reason to accept that delay as normal typing behavior.
 
 The existing disposable writer harness now has a `layout` case and `--stock`
 selector. It seeds an inactive file through public file APIs, then selects it
-through native keys. Passive reads at the inspected Neo 3.21 routine entries
+through native keys. Passive reads at the inspected Neo 3.15 routine entries
 and the fixture's returning instruction measure emulated elapsed time. Return
 measurement is armed only after routine entry, excluding early instruction
 prefetch. No instruction, exception vector or application hook is patched.

@@ -28,7 +28,7 @@ Local neotools sends the begin request, streams and programs blocks, then sends
 path sends `0x08` to return it to keyboard mode. The applet install path
 contains no file download and reupload sequence. The public
 [Manager transaction analysis](https://github.com/SamDelorean/betawise/blob/os3k/base-analysis/docs/os3k-manager-applet-installation-transaction.md)
-identifies the transaction in AS3000 3.01, NEO 3.01, and NEO 3.21 firmware. The
+identifies the transaction in AS3000 3.01, NEO 3.01, and NEO 3.15 firmware. The
 file-preserving AS3000 3.01 transport path remains to be tested end to end in
 MAME.
 
@@ -56,7 +56,7 @@ commands used by the guest, which the cartridge loader currently bypasses.
 
 ## Coverage follow-up (2026-12-02)
 
-The later [Neo 3.21 Manager runner](../memory-allocation/manager/README.md)
+The later [Neo 3.15 Manager runner](../memory-allocation/manager/README.md)
 executes install, applet readback, removal, and actual warm restart with explicit
 packet-transport and NOR command-lane test adapters. This supersedes the earlier
 "requires a Manager transport" gap for that bounded case; it does not qualify

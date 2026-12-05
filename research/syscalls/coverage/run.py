@@ -53,12 +53,12 @@ for rom in roms:
 
 # Count observed native dispatch loads only after every suite has passed.
 coverage = {slot: [] for slot in symbols}
-coverage_by_rom = {'as3000': set(), 'neo_3_21': set()}
+coverage_by_rom = {'as3000': set(), 'neo_3_15': set()}
 for log in sorted(out.rglob('mame.log')):
     text = log.read_text(errors='replace')
     relative = log.relative_to(out)
     model = 'as3000' if any(part.startswith(('as3000', 'as-'))
-                               for part in relative.parts) else 'neo_3_21'
+                               for part in relative.parts) else 'neo_3_15'
     assert not re.search(r'FAIL (?:ABI|core|extended|text|service)|LUA ERROR', text), str(log)
     for slot in sorted(set(map(int, re.findall(r'^COVER_SYSCALL (\d+)$', text, re.M)))):
         assert slot in symbols, f'Probe dispatched empty/unknown slot {slot}: {log}'
@@ -77,7 +77,7 @@ for rom in roms:
         assert not missing, f"{rom['name']}: unexecuted populated entries {missing}"
 summary = {'defined_syscalls': len(symbols), 'covered_syscalls': len(coverage),
            'empty_slots_checked': len(empty),
-           'per_rom_executed': {name: len(slots) for name, slots in coverage_by_rom.items()}, 'live_roms': ['as3000', 'neo_3_21'],
+           'per_rom_executed': {name: len(slots) for name, slots in coverage_by_rom.items()}, 'live_roms': ['as3000', 'neo_3_15'],
            'table_checked_roms': [r['name'] for r in roms]}
 (out / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
 print(f'PASS all {len(symbols)} syscalls; {len(empty)} empty slots checked. Report: {out / "coverage.tsv"}')

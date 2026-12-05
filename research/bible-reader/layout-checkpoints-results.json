@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "scope": "KJV, original Neo3.21, private MAME sessions, deterministic pixel/font/source assertions; no physical energy measurements",
+  "scope": "KJV, original Neo3.15, private MAME sessions, deterministic pixel/font/source assertions; no physical energy measurements",
   "native_layout_timings": [
     {
       "name": "John3 fresh start",

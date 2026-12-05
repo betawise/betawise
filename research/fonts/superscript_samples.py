@@ -92,7 +92,7 @@ def main():
    rows.append((f'BetaWise {family} {size} ({lines} lines)',cells,private))
   card(rows,OUT/f'betawise-{lines}-lines.png')
  inventory=json.loads((ROOT/'research/abi-audit/rom-inventory.json').read_text())
- record=next(r for r in inventory if r['name']=='neo_3_21');rom=(ROOT.parent/record['path']).read_bytes()
+ record=next(r for r in inventory if r['name']=='neo_3_15');rom=(ROOT.parent/record['path']).read_bytes()
  rows=[]
  for name,ptr in [('System 9px (7 lines)',0x44d592),('System 6x16 (4 lines)',0x44af8e)]:
   cells=binary_font(rom,ptr,record['base']);rows.append((name,cells,fallback(cells)))

@@ -558,7 +558,7 @@
       "matches": [
         "Ghidra/Alphasmart Neo/SmartApplets/os3kneorom.os3kos"
       ],
-      "inventory_name": "neo_3_21"
+      "inventory_name": "neo_3_15"
     },
     {
       "path": "Ghidra/NEOManager3_9_3USPC-extracted/payload/Program Files/AlphaSmart/AlphaSmart Manager 2/SmartApplets/Responder.OS3KApp",

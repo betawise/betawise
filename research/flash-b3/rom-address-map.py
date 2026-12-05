@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WS = ROOT.parent
 inventory = json.loads((ROOT / 'research/abi-audit/rom-inventory.json').read_text())
 result = []
-for name in ('as3000', 'neo_3_01', 'neo_3_21'):
+for name in ('as3000', 'neo_3_01', 'neo_3_15'):
     entry = next(e for e in inventory if e['name'] == name)
     image = (WS / entry['path']).read_bytes()
     assert hashlib.sha256(image).hexdigest() == entry['sha256']
@@ -22,7 +22,7 @@ for name in ('as3000', 'neo_3_01', 'neo_3_21'):
             break
         # Only 2013's rounded transfer contract is qualified here. Older
         # packages include four extra bytes after their logical descriptors.
-        extent = (logical + 1023) & ~1023 if name == 'neo_3_21' else logical
+        extent = (logical + 1023) & ~1023 if name == 'neo_3_15' else logical
         assert cursor + extent <= len(image)
         data = image[cursor:cursor+extent]
         padding = []
@@ -31,7 +31,7 @@ for name in ('as3000', 'neo_3_01', 'neo_3_21'):
             # Raw aligned absolute values are evidence only: absence does not
             # exclude computed addresses, PC-relative references or range CRCs.
             refs = []
-            main_size = 0x60000 if name == 'neo_3_21' else 0x40000
+            main_size = 0x60000 if name == 'neo_3_15' else 0x40000
             for off in range(0, main_size - 3, 2):
                 target = int.from_bytes(image[off:off+4], 'big')
                 if begin <= target < end:

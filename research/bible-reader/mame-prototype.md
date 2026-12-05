@@ -2,7 +2,7 @@
 
 2026-11-20. Built [BibleReader](prototype/README.md), embedding
 the entire 948,662-byte previous-token/arithmetic-coded KJV resource. Ran it
-against private Neo 3.21 firmware in disposable MAME flash/RAM sessions.
+against private Neo 3.15 firmware in disposable MAME flash/RAM sessions.
 
 **Conclusion: the format is usable for a prototype with a seek index. Do not
 use chapter-start decoding for arbitrary verse jumps.** Next-page rendering

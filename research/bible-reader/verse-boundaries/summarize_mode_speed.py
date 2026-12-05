@@ -54,7 +54,7 @@ def main():
             a5_delta=a5-sizes[0]['a5'] if sizes else 0))
     report=dict(status='passed',suites=suites,release_sizes=sizes,
         exact_checkpoints=sum(item['checkpoints'] for item in suites),
-        scope='Neo 3.21, NKJV, 16-pixel reading font. Actual native-operation CPU time from test-only memory taps; excludes keyboard scheduling and small uninstrumented glue. All reported suites pass canonical exact source/font/cursor/LCD checks.',
+        scope='Neo 3.15, NKJV, 16-pixel reading font. Actual native-operation CPU time from test-only memory taps; excludes keyboard scheduling and small uninstrumented glue. All reported suites pass canonical exact source/font/cursor/LCD checks.',
         timing='Phase pairs in profile_modes.py. save_workflow includes native_save; do not sum them. page_work and focus_return sum nonoverlapping calls. Readonly conversion is extra after the same editable layout, followed by an extra redraw.',
         conclusion='Most redraw/arrow/selection CPU work is unchanged. Large paging/focus gains come from reusing valid existing layout state and avoiding editable layout calls, not from read-only mode itself. Editable-cached obtains nearly the same timings while retaining editable native functionality.',
         limitations='Cached editable focus is tested only with retained chapter and unchanged reading-font metrics. A production path must detect changes and fall back to refresh/reflow. Read-only still lacks complete Home/End, arbitrary verse/search positioning and font/format reflow; its measured ROM overhead is not a complete equivalent replacement. No production changes.',

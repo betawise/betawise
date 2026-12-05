@@ -1,5 +1,5 @@
 // Run with -readOnly on a correctly based, big-endian 68000 ROM program.
-// Argument: as3000, neo_3_01, or neo_3_21. Output is disposable research evidence.
+// Argument: as3000, neo_3_01, or neo_3_15. Output is disposable research evidence.
 import ghidra.app.script.GhidraScript;
 import ghidra.app.decompiler.DecompInterface;
 
@@ -11,7 +11,7 @@ public class InspectServices extends GhidraScript {
         switch (args[0]) {
             case "as3000": table = 0x4eac1c; break;
             case "neo_3_01": table = 0x5f1546; break;
-            case "neo_3_21": table = 0x44f15e; break;
+            case "neo_3_15": table = 0x44f15e; break;
             default: throw new IllegalArgumentException("Unknown ROM inventory name");
         }
         DecompInterface decompiler = new DecompInterface();

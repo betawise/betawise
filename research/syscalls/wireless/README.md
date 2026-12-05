@@ -2,7 +2,7 @@
 
 ## Contract and ROM scope
 
-A470/284 points to 0x43F63C in the inspected Neo 3.21 image. The complete body
+A470/284 points to 0x43F63C in the inspected Neo 3.15 image. The complete body
 is `move.w (0x43E).l,D0; rts`: no parameters, a 16-bit result, no clearing or
 other side effects. It is outside the 237-entry AS3000 3.01 and Neo 3.01 tables.
 The prototype is `uint16_t WirelessGetLastReceiveStatus(void)` in
@@ -48,7 +48,7 @@ export patterns and indirect calls are not ruled out.
 
 ## Slots 237–246 and 270: packet, association and transfer services
 
-These were freshly traced in Neo 3.21; all are outside the AS3000 3.01/Neo 3.01
+These were freshly traced in Neo 3.15; all are outside the AS3000 3.01/Neo 3.01
 237-entry dispatch tables. Native scalar returns are narrower than Ghidra's
 initial inferred types in several entries.
 
@@ -127,7 +127,7 @@ python3 betawise/research/syscalls/wireless/run-probe.py /path/on/disk/wireless-
 ```
 
 `InspectNeoTail.java` defaults to every original target in slots 237–277 and
-prints both Ghidra instructions and inferred C. Run against the Neo 3.21 image
+prints both Ghidra instructions and inferred C. Run against the Neo 3.15 image
 mapped at 410000. Inferred void/wide returns were checked against the actual
 register writes and manufacturer uses, not accepted automatically.
 

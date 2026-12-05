@@ -5,7 +5,7 @@ the ABI inventory. Archived firmware source is excluded. Static conclusions
 below are separated from bounded execution of the native startup phase.
 
 Follow-up: [original neotools/native Manager transaction](manager/README.md)
-executes installation, removal and full warm startup on Neo 3.21 using explicit
+executes installation, removal and full warm startup on Neo 3.15 using explicit
 packet-transport and flash-command-lane fixtures. Full USB remains unqualified.
 
 ## Result
@@ -25,7 +25,7 @@ reservation can remain as a lost gap below the newly packed A5 region.
 
 All addresses/offsets below are hexadecimal.
 
-| Item | AS3000 3.01 | Neo 3.01 | Neo 3.21 |
+| Item | AS3000 3.01 | Neo 3.01 | Neo 3.15 |
 |---|---:|---:|---:|
 | Fixed applet-RAM top | `3D800` | `7D800` | `7D800` |
 | Floor global | `354E` | `35A6` | `35DE` |
@@ -51,7 +51,7 @@ The two markers have distinct jobs:
   existing A5 state. Reset flags or firmware reset choices can invalidate
   markers; “warm restart” alone is not a sufficient lifetime specification.
 
-Neo 3.21 examples: `4171F2` checks the directory marker; failure clears from
+Neo 3.15 examples: `4171F2` checks the directory marker; failure clears from
 `1509C` to `7D800` and calls `4130FC` to reconstruct the directory/floor.
 `417236` checks the applet-init marker. Failure clears `[35DE,7D800)` through
 the original memset at `4366C2` (`417244..417260`), then recomputes A5 array
@@ -69,7 +69,7 @@ already cleared its containing arena.
 The native package handler is a multi-step transport transaction, not a public
 allocation syscall. Its RAM changes are deferred in part until startup.
 
-Neo 3.21 selector branches provide concrete examples:
+Neo 3.15 selector branches provide concrete examples:
 
 - Removal clears the applet-init marker at `411086`, adds the removed header's
   RAM size to the existing floor at `4110F8`, and clears that applet's descriptor
@@ -148,7 +148,7 @@ There is a useful, shorter address relationship across all three ROMs:
 |---|---:|---:|
 | AS3000 3.01 | `344E` | `354E` |
 | Neo 3.01 | `34A6` | `35A6` |
-| Neo 3.21 | `34DE` | `35DE` |
+| Neo 3.15 | `34DE` | `35DE` |
 
 Slot 152 (`A260`) is a short leaf routine. It computes
 `mask_array_base + index*4` in A0, then loads the mask into D0 and returns,

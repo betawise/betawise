@@ -9,7 +9,7 @@ The ROM contains a private RAM-applet loader, but no stock USB/Manager command
 that uploads an image to it and starts it has been identified. This is a bounded
 negative result, not proof that no factory/debug transport ever existed.
 
-The strongest protocol audit here is Neo System 3.21 and its accompanying
+The strongest protocol audit here is Neo System 3.15 and its accompanying
 SmallROM. Earlier AS3000 and Neo 3.01 binaries also contain the private loader;
 that does not establish an equivalent USB command on those versions.
 
@@ -18,7 +18,7 @@ that does not establish an equivalent USB command on those versions.
 * `install_applet` in `neotools/applet/manager.py` sends requests `06`, `02`,
   streamed data, `0B`, and `07`. The data buffer is RAM staging for **flash
   installation**, not a RAM applet installation.
-* Neo 3.21's private loader is `418A06`, reached through trailer entry `44FF80`
+* Neo 3.15's private loader is `418A06`, reached through trailer entry `44FF80`
   (also `46FF80`). It expects an image already at RAM `5C000`. It establishes
   stack/vectors, gets the applet ID with message `26` before sending INIT `18`,
   registers its header/A5, and enters the firmware event loop. It is a handoff,
@@ -36,7 +36,7 @@ or a hardware upload procedure. See
 
 ## Protocol audit anchors
 
-All addresses below are Neo 3.21, hexadecimal, not cross-version constants.
+All addresses below are Neo 3.15, hexadecimal, not cross-version constants.
 
 The full Manager handler is `410C82`, with dispatch table at `410D70`:
 
@@ -116,7 +116,7 @@ The source file itself consumes file RAM. Reservation/compaction must account
 for it, refresh any moved file references, and ensure it cannot overlap the
 destination. All validation and copying must finish before handing off. The
 same GET_ID-before-INIT shim and replacement/unload/reset qualifications above
-still apply. Initially target the emulator-qualified Neo 3.21 loader, then
+still apply. Initially target the emulator-qualified Neo 3.15 loader, then
 qualify hardware and other firmware versions explicitly. This runs a transient
 RAM instance; it does not perform persistent flash installation.
 

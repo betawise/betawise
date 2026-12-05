@@ -1,4 +1,4 @@
-/* AlphaWord companion for the verified Neo 3.21 / AlphaWord Plus image.
+/* AlphaWord companion for the verified Neo 3.15 / AlphaWord Plus image.
  * Original BetaWise code is public domain. No heap or document-sized scratch. */
 #include "os3k.h"
 #include <string.h>

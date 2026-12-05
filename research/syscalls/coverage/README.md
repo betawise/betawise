@@ -17,7 +17,7 @@ binaries, NVRAM, snapshots, reports, and documentation are not repository inputs
 There are 264 defined syscalls and 21 empty slots in the current source. The ELF ABI audit accounts for all 264 signatures; QEMU checks direct D0
 pointer returns and the six required A0/A1 aggregate adapters, including
 argument forwarding, NULL/non-NULL pointers and result normalization. MAME checks firmware behavior using the
-original AS3000 3.01 and Neo 3.21 ROMs. The Neo 3.01 image is hash/table checked;
+original AS3000 3.01 and Neo 3.15 ROMs. The Neo 3.01 image is hash/table checked;
 it is not live-tested by this runner. No claim is made about other ROM releases.
 
 A read-only pass-through tap records native dispatch-table loads after each
@@ -56,7 +56,7 @@ Core groups can be run separately:
 
 ```sh
 python3 betawise/research/syscalls/coverage/run-core.py /path/on/disk/core \
-  --group time --rom neo_3_21
+  --group time --rom neo_3_15
 python3 betawise/research/syscalls/coverage/check-docs.py
 ```
 
@@ -88,7 +88,7 @@ when HTML generation is disabled, so the check generates and discards HTML too.
 ## Verified run (2026-11-19)
 
 The complete runner passes: 219/219 populated AS3000 3.01 entries, 264/264 Neo
-3.21 entries, and all 21 declared empty slots. The three original ROM tables
+3.15 entries, and all 21 declared empty slots. The three original ROM tables
 match their hashes/inventories. QEMU startup/relocation checks and eighteen
 production pointer-bridge checks pass; Doxygen syntax and parameter/return
 coverage pass for all 264 public syscall APIs. Additional native held/released

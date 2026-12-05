@@ -33,6 +33,8 @@
  *
  * This is a byte structure, not a host-endian integer. Neo copies the version
  * bytes from the system applet header and supplies a leading zero byte.
+ * Firmware displays major/minor in hexadecimal: minor 0x15 is displayed as
+ * "15", not decimal "21". Its optional revision character follows the minor.
  */
 typedef struct _FirmwareVersion_t {
     uint8_t reserved_zero; /**< Zero prefix byte. */
@@ -45,7 +47,7 @@ typedef struct _FirmwareVersion_t {
  *
  * AS3000 3.01 supports 0x0000, 0x0300, 0x0400, 0x0500, and 0x0600.
  * Other entries require compatible Neo firmware; the selector descriptions
- * below specify the Neo 3.21 interface. Scalar data occupies uint32_t
+ * below specify the Neo 3.15 interface. Scalar data occupies uint32_t
  * storage, including Boolean and byte-valued settings. Pointer queries write
  * into caller-provided pointer storage. Buffers have the stated fixed sizes.
  */
@@ -68,10 +70,10 @@ typedef enum _SysInt_e {
     SYS_INT_GET_WIRELESS_BLOCK = 0x0F00, /**< uint8_t[13] output: copy the opaque ROM block used by 0x0C00. Exactly 13 opaque bytes. Neo only. */
     SYS_INT_GET_FIRMWARE_VERSION = 0x1000, /**< FirmwareVersion_t* output: four version bytes. Requires a valid system applet descriptor. Neo only. */
     SYS_INT_GET_WIRELESS_NETWORK_NAME = 0x2000, /**< char[25] output: copy exactly 25 network-name bytes. No additional NUL is appended. Neo only. */
-    SYS_INT_GET_SCRATCH_BUFFER_PTR = 0x3000, /**< void** output: shared, ROM-owned scratch arena. Query its capacity with SYS_INT_GET_SCRATCH_BUFFER_SIZE. This query does not allocate or grant exclusive ownership; do not free the pointer. Verified on Neo 3.21; unsupported on AS3000 3.01 and Neo 3.01. */
+    SYS_INT_GET_SCRATCH_BUFFER_PTR = 0x3000, /**< void** output: shared, ROM-owned scratch arena. Query its capacity with SYS_INT_GET_SCRATCH_BUFFER_SIZE. This query does not allocate or grant exclusive ownership; do not free the pointer. Verified on Neo 3.15; unsupported on AS3000 3.01 and Neo 3.01. */
     SYS_INT_GET_SMALL_FONT_PTR = 0x4000, /**< FontHeader_t** output: ROM small-font pointer. Neo only. */
-    SYS_INT_GET_SCRATCH_BUFFER_SIZE = 0x5000, /**< uint32_t* output: scratch arena capacity in bytes (8192 on Neo 3.21 firmware). Unsupported on AS3000 3.01 and Neo 3.01. */
-    /** uint32_t* output: 1 on Neo 3.21 firmware. Unsupported on AS3000 3.01
+    SYS_INT_GET_SCRATCH_BUFFER_SIZE = 0x5000, /**< uint32_t* output: scratch arena capacity in bytes (8192 on Neo 3.15 firmware). Unsupported on AS3000 3.01 and Neo 3.01. */
+    /** uint32_t* output: 1 on Neo 3.15 firmware. Unsupported on AS3000 3.01
      * and Neo 3.01 firmware; unsupported queries leave data unchanged.
      * This selector does not enumerate individual extended syscall slots.
      */

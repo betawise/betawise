@@ -77,7 +77,7 @@ static inline __attribute__((always_inline)) uint8_t TextSourceByte(const TextVi
     return *TextSourcePointer(view, position);
 }
 
-/* Neo 3.21 reserved text-byte classes; literal source needs B0 quoting. */
+/* Neo 3.15 reserved text-byte classes; literal source needs B0 quoting. */
 static inline int TextIsWordCharacter(uint8_t character) {
     return (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
            (character >= '0' && character <= '9');

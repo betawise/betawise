@@ -26,7 +26,7 @@ for e in entries:
  cursor=0;maps=[]
  for addr,extent in seg:
   count=min(extent,len(b)-cursor);data=b[cursor:cursor+count]
-  maps.append({'destination_begin':hex(addr),'erase_map_end_exclusive':hex(addr+extent),'stream_source_offset':hex(cursor),'stream_bytes':count,'stream_destination_end_exclusive':hex(addr+count),'device_program_bytes':0 if e['name']=='neo_3_21' and addr==0x5ffc00 else count,'sha256':sha(data),'not_sent_remainder_bytes':extent-count,'device_note':'NEO13 SmallROM 401DDC..401DE4 discards staged count for compatibility segment' if e['name']=='neo_3_21' and addr==0x5ffc00 else 'Count-driven program worker; no zero-tail trimming'})
+  maps.append({'destination_begin':hex(addr),'erase_map_end_exclusive':hex(addr+extent),'stream_source_offset':hex(cursor),'stream_bytes':count,'stream_destination_end_exclusive':hex(addr+count),'device_program_bytes':0 if e['name']=='neo_3_15' and addr==0x5ffc00 else count,'sha256':sha(data),'not_sent_remainder_bytes':extent-count,'device_note':'NEO13 SmallROM 401DDC..401DE4 discards staged count for compatibility segment' if e['name']=='neo_3_15' and addr==0x5ffc00 else 'Count-driven program worker; no zero-tail trimming'})
   cursor+=count
  assert cursor==len(b),'package stream exceeds segment capacity'
  # Streaming does not elide zeros or FF. Track every block's checksum/hash.
@@ -35,7 +35,7 @@ for e in entries:
   block=b[p:p+1024];blocks.append({'offset':p,'bytes':len(block),'sum16':sum(block)&65535,'sha256':sha(block)})
  (out/(e['name']+'-blocks.json')).write_text(json.dumps(blocks,indent=2)+'\n')
  rows.append({'name':e['name'],'package_sha256':sha(b),'package_bytes':len(b),'blocks':len(blocks),'last_block_bytes':len(b)%1024 or 1024,'stream_maps':maps})
-small_cases=[('as3000','Alphasmart 3000','SMALLOS3KROM.OS3KOS',0x402c96,0x402e42),('neo_3_01','Alphasmart 3000','SMALLOS3KNeoROM.OS3KOS',0x402126,0x402304),('neo_3_21','Alphasmart Neo','smallos3kneorom.os3kos',0x401c10,0x4025b8)]
+small_cases=[('as3000','Alphasmart 3000','SMALLOS3KROM.OS3KOS',0x402c96,0x402e42),('neo_3_01','Alphasmart 3000','SMALLOS3KNeoROM.OS3KOS',0x402126,0x402304),('neo_3_15','Alphasmart Neo','smallos3kneorom.os3kos',0x401c10,0x4025b8)]
 small_manifest=[]
 for name,folder,filename,begin,end in small_cases:
  path=WS/'Ghidra'/folder/'SmartApplets'/filename

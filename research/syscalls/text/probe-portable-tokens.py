@@ -148,11 +148,11 @@ def main():
         (roms / name).symlink_to(WORKSPACE / 'Ghidra/Alphasmart Neo/SmartApplets' / name)
     mismatches = []
     for rom in inventory:
-        if rom['name'] not in ('as3000', 'neo_3_21'):
+        if rom['name'] not in ('as3000', 'neo_3_15'):
             continue
         source = WORKSPACE / rom['path']
         assert hashlib.sha256(source.read_bytes()).hexdigest() == rom['sha256']
-        neo = rom['name'] == 'neo_3_21'
+        neo = rom['name'] == 'neo_3_15'
         case = output / rom['name']
         case.mkdir()
         script = case / 'probe.lua'

@@ -35,7 +35,7 @@ def prepare_session(out, firmware, variant, mame, images=None):
     system = (firmware/'os3kneorom.os3kos').read_bytes()
     flash[:len(small)] = small
     if hashlib.sha256(system).hexdigest() != '32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0':
-        raise ValueError('cursor helpers require Neo 3.21 firmware')
+        raise ValueError('cursor helpers require Neo 3.15 firmware')
     source = 0
     for pos in range(0x50, 0x70, 8):
         addr, size = struct.unpack_from('>II', system, pos)

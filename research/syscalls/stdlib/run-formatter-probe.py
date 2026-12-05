@@ -19,7 +19,7 @@ entry = int(next(l.split()[0] for l in symbols.splitlines() if l.endswith(' form
 got = int(next(l.split()[0] for l in symbols.splitlines() if l.endswith(' _GLOBAL_OFFSET_TABLE_')),16)
 counter = int(next(l.split()[0] for l in symbols.splitlines() if l.endswith(' callback_count')),16)
 roms = json.loads((repo/'research/abi-audit/rom-inventory.json').read_text())
-for neo, name, printf, engine in [(False,'as3000',0x4dd412,0x4dd55a),(True,'neo_3_21',0x435f2e,0x436076)]:
+for neo, name, printf, engine in [(False,'as3000',0x4dd412,0x4dd55a),(True,'neo_3_15',0x435f2e,0x436076)]:
     rom = next(r for r in roms if r['name']==name)
     assert hashlib.sha256((workspace/rom['path']).read_bytes()).hexdigest()==rom['sha256']
     folder=out/name

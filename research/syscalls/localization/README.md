@@ -13,7 +13,7 @@ reverse-engineering claims are inferred from the documentation reorganization.
 
 | Finding | Status and evidence |
 |---|---|
-| Lowercase byte mapping | All 256 inputs checked on AS3000 3.01/Neo 3.21. Neo differs at the A6/A7 upper-table entry. Raw byte mapping is recorded below. |
+| Lowercase byte mapping | All 256 inputs checked on AS3000 3.01/Neo 3.15. Neo differs at the A6/A7 upper-table entry. Raw byte mapping is recorded below. |
 | Four matrix layouts and description output | Typed one-byte enum plus adjacent sentinels; 256 matrix inputs per layout; native choices 1–4 and Escape. |
 | Matrix holes | Alternative layouts index with a base-map FF; the observed outputs are not valid key contracts. |
 | #91 exact behavior | Identical fixed 32-byte bitmaps, 183 true / 73 false, all inputs checked. Full bitmap is recorded below. |
@@ -73,7 +73,7 @@ function is not idempotent for every firmware byte. No string is modified.
 
 Syscall 0xA16C. This fixed 256-bit classification is independent of the active
 layout and does not inspect a font descriptor. The tested AS3000 3.01 and July
-Neo 3.21 use byte-identical bitmaps and reject the same 73 byte values.
+Neo 3.15 use byte-identical bitmaps and reject the same 73 byte values.
 It includes ASCII 0x20–0x7E and several control/extended bytes, and
 excludes some bytes handled by ToLowerTextByte(). It is not C isprint(),
 isalpha(), or a Unicode-validity test. The bitmap's broader policy meaning

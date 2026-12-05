@@ -1,10 +1,10 @@
-/* Interactive Neo 3.21 research applet; all drawing/editing is original ROM UI. */
+/* Interactive Neo 3.15 research applet; all drawing/editing is original ROM UI. */
 #include "os3k.h"
 
 APPLET_HEADER_BEGIN
     APPLET_ID(0xFF02)
     APPLET_NAME("Font Dialog Demo")
-    APPLET_INFO("Betawise Neo 3.21 dialog research")
+    APPLET_INFO("Betawise Neo 3.15 dialog research")
     APPLET_VERSION(0, 1, 'a')
     APPLET_LANGUAGE_EN_US
 APPLET_HEADER_END
@@ -98,11 +98,11 @@ void ProcessMessage(Message_e message, uint32_t param, uint32_t* status) {
         FirmwareVersion_t version={0};
         CallSysInt(0, SYS_INT_GET_HW_LEVEL, &hw);
         supported = hw>=2 && CallSysInt(0, SYS_INT_GET_FIRMWARE_VERSION, &version)
-            && version.major==3 && version.minor==21;
+            && version.major==3 && version.minor==0x15;
         demo_dialog=0; demo_index=0; demo_in_layout=0; demo_menu=0;
     } else if(message == MSG_SETFOCUS) {
         if(supported) selector();
-        else { ClearScreen(); PutString("Requires Neo System 3.21"); }
+        else { ClearScreen(); PutString("Requires Neo System 3.15"); }
     } else if(message == MSG_KILLFOCUS) {
         release_dialog();
     } else if(supported && demo_dialog && message == MSG_CHAR) {

@@ -8,7 +8,7 @@ INVENTORY = HERE.parents[1] / 'abi-audit/rom-inventory.json'
 
 def instrument(script, neo, first=None):
     """Log table entries fetched after a fixture takes control of the CPU."""
-    name = 'neo_3_21' if neo else 'as3000'
+    name = 'neo_3_15' if neo else 'as3000'
     rom = next(item for item in json.loads(INVENTORY.read_text()) if item['name'] == name)
     table = rom['base'] + rom['table_offset']
     prefix = (HERE / 'observe.lua.in').read_text()

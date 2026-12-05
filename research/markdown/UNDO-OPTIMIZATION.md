@@ -4,7 +4,7 @@ The newer [local metadata/replay experiments](UNDO-LOCAL-EDITS.md) supersede
 these performance figures and describe the current history format.
 
 2026-11-27. This supersedes the performance measurements in
-[the first prototype report](UNDO-PROTOTYPES.md). The same original Neo 3.21,
+[the first prototype report](UNDO-PROTOTYPES.md). The same original Neo 3.15,
 AlphaWord Plus and four-face Sans font are used. Undo/redo remains experimental;
 the first-prototype compatibility and external-mutation limitations still apply.
 

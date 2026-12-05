@@ -118,4 +118,4 @@ maintaining the typing hook alone cannot record every mutation of the file.
 
 ## Scanner interception follow-up
 
-The [A-line observer proof](scanner-hook/README.md) demonstrates pre/post interception on AS3000 3.01 and Neo 3.21 by dynamically chaining the architectural exception vector. It requires no stored firmware handler address. This supplies a potential logging point for all three native replacement helpers, but the production guards remain until journal transaction and lifecycle integration is qualified.
+The [A-line observer proof](scanner-hook/README.md) demonstrates pre/post interception on AS3000 3.01 and Neo 3.15 by dynamically chaining the architectural exception vector. It requires no stored firmware handler address. This supplies a potential logging point for all three native replacement helpers, but the production guards remain until journal transaction and lifecycle integration is qualified.

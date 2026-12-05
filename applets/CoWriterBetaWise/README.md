@@ -4,7 +4,7 @@
 `research/markdown/history-prototypes`; the normal applet supports journal and
 the history-free control only.
 
-An initial AlphaWord companion for Neo 3.21 and the retained AlphaWord Plus
+An initial AlphaWord companion for Neo 3.15 and the retained AlphaWord Plus
 image. It previews Markdown as you type while **keeping every source marker
 visible**, adds list assistance, English smart punctuation and selection replacement.
 Persistent undo/redo uses the selected journal implementation; see
@@ -111,7 +111,7 @@ supported text subset.
 
 It still locates the live editor through AlphaWord-specific A5 layout. A basic
 image size/entry fingerprint rejects different AlphaWord images; only the
-retained Neo 3.21 / AlphaWord Plus combination is qualified. A complete version
+retained Neo 3.15 / AlphaWord Plus combination is qualified. A complete version
 compatibility layer remains future work. Raw text bytes use Neo-US identities,
 including the Windows-1252 smart punctuation positions; shared fonts provide
 the matching glyphs. End-to-end keyboard Send, Manager transfer, hardware power

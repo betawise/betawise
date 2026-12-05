@@ -4,7 +4,7 @@
 /** @file os3k_serial.h
  * @brief Legacy UART configuration, polling transfers, and interrupt callbacks.
  *
- * These interfaces apply to AS3000 3.01 and Neo 3.21 firmware.
+ * These interfaces apply to AS3000 3.01 and Neo 3.15 firmware.
  * Transfers are binary; neither function appends a NUL. Configuration, callbacks, and interrupt masks are
  * system-wide, so these operations require coordination with other users.
  *
@@ -161,7 +161,7 @@ uint32_t SerialReset(void);
  * Enables receive and transmit and automatic RTS flow control.
  * Errors can leave hardware partially changed; reset/reconfigure after failure.
  * AS3000 3.01 also reads and discards one receive-register sample during setup.
- * AS3000 3.01 selects wired or infrared mode using the same UART. Neo 3.21 firmware
+ * AS3000 3.01 selects wired or infrared mode using the same UART. Neo 3.15 firmware
  * infrared branch instead initializes UART2 to fixed 38400 baud, 8N1, ignoring
  * CTS; it ignores baud_rate and the other configuration groups, even invalid
  * ones. Neo's wired branch configures UART1. See this header's compatibility note.
@@ -185,7 +185,7 @@ int32_t SerialSetBaudRate(uint32_t baud_rate);
 /** @brief Sample transmit status and receive FIFO status without consuming a byte.
  *
  * Reads UART1 on Neo. When unconfigured, AS3000 3.01 writes zero
- * to both outputs, while Neo 3.21 firmware writes 0xFF to both. No pointer may be NULL.
+ * to both outputs, while Neo 3.15 firmware writes 0xFF to both. No pointer may be NULL.
  * @param tx_status Output byte containing SerialTxStatus_e bits.
  * @param rx_status Output byte containing only the upper four SerialRxStatus_e bits.
  */
@@ -213,7 +213,7 @@ void SerialDisableReceiver(void);
 /** @brief Set the UART receiver-enable bit, then consume one receive-register sample.
  *
  * Does not enable the UART as a whole or set configured state.
- * Addresses UART1 on AS3000 3.01 and UART2 on Neo 3.21 firmware. The sampled byte is
+ * Addresses UART1 on AS3000 3.01 and UART2 on Neo 3.15 firmware. The sampled byte is
  * discarded if present; toggling receiver enable can also reset the hardware FIFO.
  */
 void SerialEnableReceiver(void);
@@ -253,7 +253,7 @@ int32_t SerialRead(uint8_t* buffer, uint32_t capacity, uint32_t* received,
  * accumulates until cleared by a NULL callback, configuration, or reset. Hardware
  * interrupt enables are ORed into the existing register. To remove pending
  * transmit enables as well, reset or update the receive callback mask. On the
- * Neo 3.21, notification enables target UART2 but the common handler examines
+ * Neo 3.15, notification enables target UART2 but the common handler examines
  * UART1; successful notification is not guaranteed by this legacy entry.
  * @param buffer Readable length-byte input; may be NULL when length is zero.
  * @param length Number of bytes to queue; no terminator processing.

@@ -1,7 +1,7 @@
 # Vendor-only review of Neo-US glyph identities
 
 Source resources: the five original `neofont{small,medium,large,vlarge,xlarge}.os3kapp`
-files under `Ghidra/Alphasmart Neo/SmartApplets`, plus Neo 3.21 ROM descriptors
+files under `Ghidra/Alphasmart Neo/SmartApplets`, plus Neo 3.15 ROM descriptors
 0x44AF8E (system 6×16) and 0x44E336 (dialog). No community font contributes to
 these conclusions. The 6×8 Terminal recreation is not an independent vendor source.
 
@@ -69,7 +69,7 @@ U+26F6 is a standalone symbol (category So, combining class 0), not a combining
 character. Its Unicode annotation is intersection; it is a visual correspondence
 for the four corners, not a claim about the Neo UI's intended meaning.
 
-Neo 3.21 TranslateKeyToChar at 0x423C7C calls the pending-accent helper at
+Neo 3.15 TranslateKeyToChar at 0x423C7C calls the pending-accent helper at
 0x4244CA. That helper indexes five descriptors through the table at 0x44B66A.
 Their addresses and fallback spacing bytes are:
 

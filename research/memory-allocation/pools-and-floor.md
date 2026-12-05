@@ -7,7 +7,7 @@ from it are excluded. This is research, not a production allocator/API.
 
 No convincing general pool initializer/allocator matching the proposed five
 32-bit fields was identified in the seven available OS packages: AS3000 3.01,
-Neo 3.01, Neo 3.21, their three SmallOS packages, and UpdaterReverter.
+Neo 3.01, Neo 3.15, their three SmallOS packages, and UpdaterReverter.
 This does not establish that such code was removed, or that no private allocator
 exists. Linear disassembly is not a complete recovery of code/data boundaries;
 indirect/global field accesses, alternative arithmetic, reordered fields, and
@@ -20,15 +20,15 @@ looks for 20-byte strides / multiply-by-five, neighborhoods writing offsets
 
 - The main-ROM `lea ...@(20)` hits address a formatting/string cursor or a
   native file's cursor field, not a descriptor-array stride.
-- Five-field neighborhoods in AS3000 `4DA782`, Neo 3.01 `5DCF06`, and Neo 3.21
+- Five-field neighborhoods in AS3000 `4DA782`, Neo 3.01 `5DCF06`, and Neo 3.15
   `42F702` initialize more than five pointers and add different resource
   offsets. They do not initialize a block size and paired block counts.
 - Neo `5D771A` / `429152` mixes byte/word fields with pointers, branches on a
-  mode, and initializes a larger structure. Neo 3.21 `451200` writes hardware
+  mode, and initializes a larger structure. Neo 3.15 `451200` writes hardware
   configuration values including `A0040009` and `80000000`; its neighbors
   issue register configuration calls. Neither has the proposed pool shape.
 - Count-decrement hits concern byte/text consumption, string trimming, bounds
-  iteration, or serial output. Examples: Neo 3.21 `42431C` consumes a byte and
+  iteration, or serial output. Examples: Neo 3.15 `42431C` consumes a byte and
   advances its pointer; `430402` handles text layout; `444490` decrements a
   caller's character pointer. SmallOS hits accompany output to `FFFFF907`.
 
@@ -55,14 +55,14 @@ portable syscall contracts. All values are big-endian; boundary globals contain
 |---|---:|---:|---:|---:|
 | AS3000 3.01 | `354E` | `4E336C` | `4E383C` | `4E3ABC` |
 | Neo 3.01 | `35A6` | `5E5CC8` | `5E61B0` | `5E6430` |
-| Neo 3.21 | `35DE` | `43C0CA` | `43C5B2` | `43C832` |
+| Neo 3.15 | `35DE` | `43C0CA` | `43C5B2` | `43C832` |
 
 Installed applet RAM grows downward; file buffers occupy RAM below this floor.
 The registry reconstruction subtracts each applet header's RAM size (`+08`)
 from its running address, stores the resulting per-applet base, and updates
 the floor. AS3000 starts at `3D800`; the two Neo ROMs start at `7D800`.
 
-For Neo 3.21, reconstruction starts at `4130FC`, subtracts the size at `4131DE`,
+For Neo 3.15, reconstruction starts at `4130FC`, subtracts the size at `4131DE`,
 stores the base in the `355E` array at `4131E8`, and writes `35DE` at `4131EC`.
 The allocator reads that **same floor directly**, for example at `43C13A`,
 `43C1F2`, and `43C2B4`. The checker loads it at `43C842` and verifies file
@@ -130,7 +130,7 @@ A production implementation still needs:
   refresh of all registered file bindings and invalidation of borrowed raw
   data pointers. The experiment's interrupt masking is not a production policy.
 - A policy for installation/removal, registry reconstruction, reset and
-  firmware compatibility. Neo 3.21 installation subtracts from `35DE` at
+  firmware compatibility. Neo 3.15 installation subtracts from `35DE` at
   `41159C`, removal adds at `4110F8`, initialization writes at `4121C0`, and
   reconstruction overwrites it at `413188`/`4131EC`. An unrecorded reservation
   can consequently be reclaimed. Those paths must understand it, or the
@@ -158,7 +158,7 @@ There is a concrete read-only discovery route in all three inventoried ROMs:
 1. Read the line-A exception handler pointer from RAM vector `0x28`.
 2. Validate its dispatcher instructions. It contains `LEA abs.l,A0` at handler
    `+0C`; the long operand at `+0E` gives the syscall table address. The older
-   ROMs mask the opcode with `03FC`; Neo 3.21 uses `07FC`.
+   ROMs mask the opcode with `03FC`; Neo 3.15 uses `07FC`.
 3. Read table entry 107 (`FileGetFreeSpace`, opcode `A1AC`). This yields the
    actual ROM implementation, unlike taking the address of the library stub.
 4. Validate that implementation's known instruction shape. At implementation

@@ -8,7 +8,7 @@ repository inputs.
 ## Notable results
 
 The final 2026-11-19 run observed 264/264 defined syscalls, including 219/219
-populated AS3000 3.01 entries and 264/264 Neo 3.21 entries. All 21 empty slots
+populated AS3000 3.01 entries and 264/264 Neo 3.15 entries. All 21 empty slots
 were checked statically. Neo 3.01 was table/hash checked, not live-tested by
 the complete runner. QEMU adapter/startup and public-API documentation checks
 passed. The compact totals are in coverage-summary.json; coverage.tsv records

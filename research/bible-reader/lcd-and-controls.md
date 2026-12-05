@@ -5,7 +5,7 @@ for the updated repainting renderer and demo.
 
 ## 65 physical rows, a 64-row scrolling ring
 
-The user was correct: the Neo panel is **264×65**. Neo 3.21's system-information
+The user was correct: the Neo panel is **264×65**. Neo 3.15's system-information
 height selector returns 65 (`0x426072: moveq #65,d0; move.l d0,(a4)`);
 width is 264 at `0x42607A`. Existing typed syscall coverage independently asserts
 these returns. MAME's Neo driver had selected a 264×64 screen despite its LCD

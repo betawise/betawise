@@ -16,7 +16,7 @@ and applet ideas are possibilities, not commitments.
 - Extend branch-level and compiled-call checks for the syscall prototypes
   ([slot inventory](research/abi-audit/slots.tsv)).
 - Extend newer typed probes to the Neo 3.01 ROM where calls exist; current
-  follow-ups mostly cover AS3000/Neo 3.21.
+  follow-ups mostly cover AS3000/Neo 3.15.
 
 ### Syscalls
 
@@ -158,7 +158,7 @@ and applet ideas are possibilities, not commitments.
   ROM loader. Use existing file syscalls and qualify Manager binary-file upload;
   no stdio layer or separate USB loader protocol is required initially. Handle
   GET_ID before INIT and qualify replacement/unload/reset and Manager changes.
-  Start with Neo 3.21 emulator coverage, then hardware and other firmware
+  Start with Neo 3.15 emulator coverage, then hardware and other firmware
   ([RAM research](research/memory-allocation/manager/README.md#proposed-debugtool-file-backed-loader)).
 - Consider an editor with undo, screenplay formatting, markdown, or vi/Emacs-style keybindings.
 - Validate the [File Manager prototype](applets/FileManager/README.md) on native

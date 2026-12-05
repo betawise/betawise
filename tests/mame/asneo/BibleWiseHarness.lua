@@ -57,7 +57,7 @@ local h,w,stride=memory:read_u8(face),memory:read_u8(face+1),memory:read_u8(face
  if offsets~=0 then dump(string.format(prefix..'-offsets-%02d.bin',index),offsets,512)end
  dump(string.format(prefix..'-pixels-%02d.bin',index),pixels,needed)
 end
--- Test oracle for the pinned Neo 3.21 fixture only. The applet itself obtains
+-- Test oracle for the pinned Neo 3.15 fixture only. The applet itself obtains
 -- names/indices through syscalls and never reads this RAM table.
 local function applet_header_id(index)
  if index==0 then return 0 end

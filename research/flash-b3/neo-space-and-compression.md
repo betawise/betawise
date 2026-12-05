@@ -5,7 +5,7 @@ AS3000/NEO05 tails missed by an FF-only scan, see [shared library placement](rom
 
 ## Read-only NEO package findings
 
-The July 2013 NEO System 3.21 package contains a substantial erased-value run:
+The July 2013 NEO System 3.15 package contains a substantial erased-value run:
 
 | Runtime range (inclusive) | Bytes | Evidence |
 |---|---:|---|

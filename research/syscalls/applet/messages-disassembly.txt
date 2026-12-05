@@ -1,4 +1,4 @@
-Neo 3.21 static message evidence; no runtime acceptance claim.
+Neo 3.15 static message evidence; no runtime acceptance claim.
 Ghidra/Alphasmart Neo/SmartApplets/os3kneorom.os3kos SHA-256 32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0
 
 Ghidra/Alphasmart Neo/SmartApplets/os3kneorom.os3kos:     file format binary

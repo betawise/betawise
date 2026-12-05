@@ -15,7 +15,7 @@ for p in [fw/'alphawordplus.os3kapp',fw/'neofontsmall.os3kapp']:
 for i,line in enumerate(lines):
  if i:keys.append('Enter')
  keys.extend(c.upper()for c in line)
-source=(HERE/'BibleWiseHarness.lua').read_text();fontdump=source[source.index('local function dump(path'):source.index('-- Test oracle for the pinned Neo 3.21 fixture')]
+source=(HERE/'BibleWiseHarness.lua').read_text();fontdump=source[source.index('local function dump(path'):source.index('-- Test oracle for the pinned Neo 3.15 fixture')]
 script='local lcd_module='+repl.lua(str(HERE/'NeoLCD.lua'))+'\nlocal capture_directory='+repl.lua(str(out))+'\nlocal typed='+repl.lua(keys)+'''\nlocal machine=manager.machine;local cpu=machine.devices[':maincpu'];local memory=cpu.spaces.program;local lcd=dofile(lcd_module);local index=1
 local function key(name)for row=0,15 do for _,f in pairs(machine.ioport.ports[':ROW'..row].fields)do if f.name:sub(1,#name+2)==name..' ['then return f end end end;error(name)end
 '''+fontdump+'''

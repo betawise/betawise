@@ -33,5 +33,5 @@ with (out/'mame.log').open('w')as log:
  run([workspace/'mame/neodiag','asneo','-rompath',out/'roms','-nvram_directory',out/'nvram','-cfg_directory',out/'cfg','-video','none','-sound','none','-nothrottle','-autoboot_delay','0','-autoboot_script',out/'probe.lua','-seconds_to_run','32'],stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=90,cwd=out)
 log=(out/'mame.log').read_text();assert 'PASS native USB dispatcher 4 cases'in log and 'FAIL native USB'not in log,log[-2000:]
 records=[json.loads((out/f'case-{i}.json').read_text()) for i in range(1,5)]
-result={'result':'PASS','cases':4,'records':records,'scope':'original Neo 3.21 dispatcher, custom applet callback, no actual USB transactions', 'callback_sha256':hashlib.sha256(blob).hexdigest(),'log_sha256':hashlib.sha256(log.encode()).hexdigest()}
+result={'result':'PASS','cases':4,'records':records,'scope':'original Neo 3.15 dispatcher, custom applet callback, no actual USB transactions', 'callback_sha256':hashlib.sha256(blob).hexdigest(),'log_sha256':hashlib.sha256(log.encode()).hexdigest()}
 (out/'results.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps(result,indent=2))

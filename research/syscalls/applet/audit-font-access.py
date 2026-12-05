@@ -36,10 +36,10 @@ def main():
             start=targets[slot]-rom['base'];body=bytearray(data[start:start+length])
             body[table_operand:table_operand+4]=b'\0'*4
             bodies[rom['name']][slot]=body.hex()
-    assert all(bodies[name]==bodies['neo_3_21']for name in bodies)
+    assert all(bodies[name]==bodies['neo_3_15']for name in bodies)
     (out/'tables.json').write_text(json.dumps(reports,indent=2)+'\n')
     (out/'matched-header-services.json').write_text(json.dumps(bodies,indent=2)+'\n')
-    neo=next(r for r in roms if r['name']=='neo_3_21');rom=WORKSPACE/neo['path']
+    neo=next(r for r in roms if r['name']=='neo_3_15');rom=WORKSPACE/neo['path']
     ranges=[(0x426768,0x426782),(0x439b00,0x439c60),(0x425f22,0x42616c),
             (0x4222e4,0x422300),(0x4224ac,0x422738),(0x42284e,0x422d56),
             (0x4383c2,0x4383e4),(0x427a22,0x427a70),(0x4298ae,0x429982)]
@@ -92,7 +92,7 @@ def main():
                 env=dict(os.environ,SDL_VIDEODRIVER='dummy'),timeout=120)
         assert 'PASS header result registers 9 cases' in (probe/'mame.log').read_text()
     print('PASS pinned tables; lookup/name bodies match across three ROMs after table-base normalization')
-    print('Neo 3.21:',reports[-1]['populated'],'populated entries;',reports[-1]['unnamed_populated'],'unnamed')
+    print('Neo 3.15:',reports[-1]['populated'],'populated entries;',reports[-1]['unnamed_populated'],'unnamed')
     print('Evidence:',out)
 
 

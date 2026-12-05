@@ -1,6 +1,6 @@
 # Directional search: full, compact, scan and zero metadata
 
-Measured 2026-11-23 on pinned Neo 3.21 MAME, KJV, eight-bit phrase Huffman.
+Measured 2026-11-23 on pinned Neo 3.15 MAME, KJV, eight-bit phrase Huffman.
 No wider-table or selective verse acceleration. All four variants have identical
 Bible compressed bytes and query semantics. The reader now searches from its
 reading cursor and stops at one occurrence; it does not populate an exhaustive

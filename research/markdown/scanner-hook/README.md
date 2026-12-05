@@ -1,7 +1,7 @@
 # Firmware-independent scanner interception: observer proof
 
 2026-11-27. **A pre/post interception point is demonstrated on AS3000 3.01 and
-Neo 3.21. This does not yet record undo or enable native replacement tools.**
+Neo 3.15. This does not yet record undo or enable native replacement tools.**
 
 ## Mechanism
 

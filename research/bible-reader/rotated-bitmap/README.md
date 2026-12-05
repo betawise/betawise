@@ -31,7 +31,7 @@ scroll or mirror settings and is not a general replacement for DrawBitmap.
 The test sidebar first clears its full background through RasterOp, then draws
 each glyph directly. No production display routine is changed.
 
-The original Neo 3.21 A048 target is 0x4205DE. It checks bounds, adds the firmware
+The original Neo 3.15 A048 target is 0x4205DE. It checks bounds, adds the firmware
 roll byte at 0x48C1, and splits at controller column 132. Left/right helpers are
 0x4206F4 and 0x420986. The left helper programs page/column and E0 read-modify-write
 mode, reads a dummy byte and real byte (0x42077E), masks/merges and writes.

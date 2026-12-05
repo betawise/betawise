@@ -62,7 +62,7 @@ The host test checks split escape sequences, defaults/clamping, partial erases,
 malformed sequences, cursor reports, raw fallback streams, key sequences,
 Ctrl+Space/NUL, fgets bounds, and focus/reset input behavior. The ROM probe
 executes the production parser and renderer after original-ROM boot in MAME,
-using disposable RAM/NVRAM and hash-checked AS3000 3.01/Neo 3.21 images. It checks
+using disposable RAM/NVRAM and hash-checked AS3000 3.01/Neo 3.15 images. It checks
 cursor invariants, position reports through getc, erase, and scroll-then-erase;
 snapshots are retained as diagnostics. Neo screen acceptance now uses the
 maintained exact-pixel reader and the `terminal` scenario below, rather than
@@ -74,7 +74,7 @@ The DebugTool memory check joins hex columns across rows: adding library state
 can move the scratch buffer so an edited sequence spans two display rows.
 
 Validated 2026-11-19: host contracts PASS; production ROM integration PASS on
-AS3000 3.01 and Neo 3.21 (RAM/control-flow checks); AS3000 MicroPython core and
+AS3000 3.01 and Neo 3.15 (RAM/control-flow checks); AS3000 MicroPython core and
 extra REPL suites PASS including terminal-output assertions; DebugTool memory
 suite PASS. All four MicroPython profiles, DebugTool, File Manager, and unchanged
 Logo build successfully. The extra REPL script finishes at frame 21426 on the

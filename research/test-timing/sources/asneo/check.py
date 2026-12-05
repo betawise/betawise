@@ -52,7 +52,7 @@ def main():
             small = (args.firmware/'smallos3kneorom.os3kos').read_bytes()
             system = (args.firmware/'os3kneorom.os3kos').read_bytes()
             flash[:len(small)] = small
-            assert hashlib.sha256(system).hexdigest() == '32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0', 'capture helper requires Neo 3.21 firmware'
+            assert hashlib.sha256(system).hexdigest() == '32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0', 'capture helper requires Neo 3.15 firmware'
             assert system[6:24] == b'System 3 Neo      ', 'unexpected system package'
             source = 0
             for pos in range(0x50, 0x70, 8):

@@ -9,7 +9,7 @@ python3 betawise/tests/mame/errno/check.py
 
 The first uses mock getter residue to check uncached lookup. The second runs the production C helper
 and unchanged A-line stub against hash-checked AS3000 3.01, Neo 3.01 and
-Neo 3.21 ROMs, each with Linux and default ELF compiler output. The test
+Neo 3.15 ROMs, each with Linux and default ELF compiler output. The test
 executes ordinary, unrelaxed reference fallbacks from private RAM images.
 It needs the local MAME binaries/ROM inventory, both cross toolchains,
 qemu-m68k and pyelftools. --elf-prefix selects a different patched compiler build.

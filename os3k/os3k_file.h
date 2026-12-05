@@ -221,7 +221,7 @@ void FileClose(void);
 
 /** @brief Set or clear file flag bits.
  * A mask is accepted when it intersects 0x0D (AS3000 3.01 / Neo 3.01)
- * or 0x1D (Neo 3.21). The entire 32-bit mask is then applied, including
+ * or 0x1D (Neo 3.15). The entire 32-bit mask is then applied, including
  * other bits. Unmasked bits are unchanged.
  * @param file_id File ID.
  * @param mask Mask containing at least one bit from the ROM acceptance mask.
@@ -233,7 +233,7 @@ void FileClose(void);
 int32_t FileUpdateFlags(uint16_t file_id, uint32_t mask, uint8_t set);
 
 /** @brief Test whether any masked file flag is set.
- * Acceptance uses 0x0D on AS3000 3.01 / Neo 3.01, or 0x1D on Neo 3.21:
+ * Acceptance uses 0x0D on AS3000 3.01 / Neo 3.01, or 0x1D on Neo 3.15:
  * (mask & acceptance_mask) must be nonzero. The entire 32-bit mask is then
  * tested, including other bits. This call does not change the flags.
  * @param file_id File ID.
@@ -355,7 +355,7 @@ int32_t ClipboardSet(const void* source, uint32_t byte_count, uint8_t format);
 
 /** @brief Read clipboard data into a caller buffer.
  * AS3000 3.01 and Neo 3.01 plain mode use an uninitialized, stack-dependent
- * output limit and scan byte_count source bytes. Neo 3.21 instead limits output
+ * output limit and scan byte_count source bytes. Neo 3.15 instead limits output
  * to byte_count and scans the clipboard logical length. Use raw mode for bounded
  * copies on the older ROMs.
  * @param destination Writable destination buffer.

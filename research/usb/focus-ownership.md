@@ -1,10 +1,10 @@
 # Neo USB interrupt callback and focus ownership
 
-This follow-up narrows the earlier [ownership investigation](ownership.md). A disposable m68k prototype now passes callback replacement, interrupt-driven mass-storage reads, and focus/kill-focus restoration in MAME. These are Neo 3.21 findings, not a cross-ROM API contract or physical-device qualification.
+This follow-up narrows the earlier [ownership investigation](ownership.md). A disposable m68k prototype now passes callback replacement, interrupt-driven mass-storage reads, and focus/kill-focus restoration in MAME. These are Neo 3.15 findings, not a cross-ROM API contract or physical-device qualification.
 
 ## Callback mechanism
 
-| Neo 3.21 address | Observed contract |
+| Neo 3.15 address | Observed contract |
 |---|---|
 | `420006` | Maps a recognized source mask to a callback-table index. `00100000` maps to index 7. |
 | `420104(mask, fn)` | Registers a callback only in an empty slot; returns zero on success, `-203` if already occupied. |
@@ -59,7 +59,7 @@ The earlier mass-storage and Linux VHCI runs target AS3000/PDIUSBD11. The focus-
 
 A follow-up static trace of AS3000 3.01 (`.research-work/usb-ownership/evidence/as3000.dis`) finds the equivalent mechanism:
 
-| Item | AS3000 3.01 | Neo 3.21 |
+| Item | AS3000 3.01 | Neo 3.15 |
 |---|---|---|
 | Callback table base | `4222` | `489a` |
 | Mask `00100000` table index | 1 | 7 |

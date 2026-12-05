@@ -1,7 +1,7 @@
 # Preallocated chapter output and native clipboard copy
 
 Research against BibleWise commit `2c57992`, using the same SDK/compiler and
-pinned Neo 3.21 firmware as the accepted reader. The combined design is now
+pinned Neo 3.15 firmware as the accepted reader. The combined design is now
 the production default; the frozen `reference/` retains the old implementations.
 Generated images, records, raw LCD samples, source/font assertions, allocation
 traces and timing results live under ignored `build/`. `summarize.py` regenerates

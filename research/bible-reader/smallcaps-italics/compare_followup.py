@@ -84,7 +84,7 @@ def main():
     evidence_hashes = json.loads((args.evidence/'final-source-hashes.json').read_text())
     for name, digest in evidence_hashes.items():
         assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==digest, ('source changed',name)
-    result = dict(scope='Research only. Neo 3.21, Century Schoolbook Tiny main comparison; Times Tiny selection/copy/visibility interactions. Alias remains default.',
+    result = dict(scope='Research only. Neo 3.15, Century Schoolbook Tiny main comparison; Times Tiny selection/copy/visibility interactions. Alias remains default.',
                   timing_scope='Guest emulated time from before source-anchor capture/busy/font setup through final redraw; excludes the test-only offset reconstruction probe.',
                   release_sizes=release_sizes(), toggle_summary=summary, suites=suites,
                   total_passed_checkpoints=sum(item['checkpoints'] for item in suites),

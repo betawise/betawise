@@ -73,10 +73,10 @@ def main():
                     stubs[pos] = SERVICES[slot]
                 pos += 2
         calls = references(raw, stubs)
-        # An absolute call to these pinned Neo 3.21 internals would be a
+        # An absolute call to these pinned Neo 3.15 internals would be a
         # compatibility concern, not a new API. No heuristic pointer inference.
-        internals = references(raw, {0x421cf4: 'Neo321 font/cursor raster helper',
-                                   0x4221f4: 'Neo321 pixel cursor helper'})
+        internals = references(raw, {0x421cf4: 'Neo315 font/cursor raster helper',
+                                   0x4221f4: 'Neo315 pixel cursor helper'})
         record = dict(entry, cursor_editor_references=calls, fixed_internal_references=internals)
         report.append(record)
         if entry['name'] in ('AlphaWord Plus', 'Calculator', 'Inspiration(R) Outliner'):

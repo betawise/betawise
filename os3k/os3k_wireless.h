@@ -4,7 +4,7 @@
 /** @file os3k_wireless.h
  * @brief Wireless packets, association, transfers, and receive status on newer Neo.
  *
- * Contracts cover the inspected Neo 3.21 ROM. These entries are outside
+ * Contracts cover the inspected Neo 3.15 ROM. These entries are outside
  * the AS3000 3.01 and Neo 3.01 syscall tables.
  */
 #include <stdint.h>
@@ -12,7 +12,7 @@
 
 /** @brief Read the cached wireless receive status.
  *
- * Available in the inspected Neo 3.21 ROM; outside the AS3000 3.01 and November
+ * Available in the inspected Neo 3.15 ROM; outside the AS3000 3.01 and November
  * Neo 3.01 tables. This reads the cached word without clearing it. Successful
  * receive processing stores 0xFF00 OR the byte at offset 7 of the received
  * packet. The getter does not report whether new data has arrived since the

@@ -20,7 +20,7 @@ for row in json.loads((ROOT / 'betawise/research/abi-audit/rom-inventory.json').
     handler = read32(ram, 0x28)
     h = handler-row['base']
     # Validate this dispatcher shape before interpreting its operands.
-    mask = bytes.fromhex('000003fc' if row['name'] != 'neo_3_21' else '000007fc')
+    mask = bytes.fromhex('000003fc' if row['name'] != 'neo_3_15' else '000007fc')
     assert rom[h:h+14] == bytes.fromhex('206f000230100280') + mask + bytes.fromhex('41f9')
     assert rom[h+18:h+26] == bytes.fromhex('d1c05c8f20504ed0')
     table = read32(rom, h+14)

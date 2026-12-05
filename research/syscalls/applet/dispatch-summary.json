@@ -85,7 +85,7 @@
       "indirect_register_call_candidate_count": 800
     },
     {
-      "name": "neo_3_21",
+      "name": "neo_3_15",
       "path": "Ghidra/Alphasmart Neo/SmartApplets/os3kneorom.os3kos",
       "base": 4259840,
       "sha256": "32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0",

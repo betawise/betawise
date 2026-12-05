@@ -22,7 +22,7 @@ def erased_runs(data, base, minimum=256):
 
 inventory = json.loads((ROOT / 'research/abi-audit/rom-inventory.json').read_text())
 result = []
-for version in ('neo_3_01', 'neo_3_21'):
+for version in ('neo_3_01', 'neo_3_15'):
     entry = next(item for item in inventory if item['name'] == version)
     image = (WORKSPACE / entry['path']).read_bytes()
     assert hashlib.sha256(image).hexdigest() == entry['sha256']

@@ -2,7 +2,7 @@
 
 ## Finding
 
-Neo 3.21 separates its USB endpoint transport from memory-buffer command
+Neo 3.15 separates its USB endpoint transport from memory-buffer command
 processing. A wireless bridge can plausibly reuse that processing rather than
 reimplementing the command set. This is a verified entry-point experiment, not
 a functioning wireless tunnel or a complete file-operation compatibility claim.
@@ -99,6 +99,6 @@ python3 betawise/research/wireless-server/check-usb-dispatch.py /tmp/neo-usb-buf
 ```
 
 The output includes the generated Lua fixture, MAME log, SHA-256 and result JSON.
-Source ROM identity is checked against the maintained `neo_3_21` inventory.
+Source ROM identity is checked against the maintained `neo_3_15` inventory.
 Selected stock instructions are recorded in `usb-dispatch-instructions.txt`.
 No screenshots or model inference are used for validation.

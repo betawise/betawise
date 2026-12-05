@@ -38,7 +38,7 @@ def mame(name,neo,script,marker,seconds=12):
  text=(folder/'mame.log').read_text()
  assert marker in text and 'LUA ERROR' not in text and 'FAIL ABI' not in text,name+': inspect '+str(folder/'mame.log')
  print('PASS',name)
-for neo,name in [(False,'as3000'),(True,'neo_3_21')]:
+for neo,name in [(False,'as3000'),(True,'neo_3_15')]:
  mame(name,neo,name+'.lua','PASS ABI pointer probe 35 cases')
  mame(name+'-varargs',neo,'varargs.lua','DONE variadic characterization')
  text=(out/(name+'-varargs')/'mame.log').read_text()

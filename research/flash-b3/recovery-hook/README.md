@@ -24,7 +24,7 @@ The no-erase normal-firmware proposal at this address must not be deployed.
 |---|---|---|---|
 | AS3000 System 3.01 | JMP 4C7390 at 4C0086 | Byte at 4C0089: 4C -> 48 | 487390, inside applet space |
 | NEO System 3.01 (2005) | JMP 5C6BD0 at 5C0086 | Byte at 5C0089: 5C -> 58 | 586BD0, inside applet space |
-| NEO System 3.21 (2013), SmallROM candidate | JSR 46FF98 at 40143E | Byte at 401443: 98 -> 18 | 46FF18, manufacturer-supplied FF space in main system firmware |
+| NEO System 3.15 (2013), SmallROM candidate | JSR 46FF98 at 40143E | Byte at 401443: 98 -> 18 | 46FF18, manufacturer-supplied FF space in main system firmware |
 
 The AS3000 and NEO05 targets illustrate a direct jump into a reserved recovery
 block without needing a normal-ROM code cave. They are not necessarily the

@@ -34,7 +34,7 @@ semantics are deliberately unchanged pending this review. No new boxes were adde
 
 ## Original vendor evidence
 
-The pinned NEO 3.21 firmware, original AlphaWord Plus, Small USA spell checker
+The pinned NEO 3.15 firmware, original AlphaWord Plus, Small USA spell checker
 and Small USA thesaurus were installed in disposable flash/RAM. The reproducible
 capture/verification program is [vendor_ui.py](vendor_ui.py). Four full 264x65
 screens match explicit expected text and original vendor font glyphs with zero

@@ -1,6 +1,6 @@
 # Why native insertion slows down
 
-Investigated 2026-11-23 in original Neo 3.21 ROM. SHA-256 of
+Investigated 2026-11-23 in original Neo 3.15 ROM. SHA-256 of
 `Ghidra/Alphasmart Neo/SmartApplets/os3kneorom.os3kos`:
 `32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0`.
 Addresses below are specific to this image, not portable SDK entry points.
@@ -99,7 +99,7 @@ Raw append **without** cache preparation was tested and rejected: source caret
 rows and exact bitmaps diverged, despite the Lua harness completing key delivery.
 Native movement relies on cached wrap markers ahead of the caret.
 
-This is a **research-only Neo 3.21 coupling**, not a new stable SDK API. Its
+This is a **research-only Neo 3.15 coupling**, not a new stable SDK API. Its
 minimal instruction signature check does not establish compatibility with other
 ROMs. The helper may change encoded length for long unbreakable words or token
 normalization; the prototype rejects a length change because copied descriptor

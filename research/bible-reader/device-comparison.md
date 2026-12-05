@@ -1,6 +1,6 @@
 # KJV Neo layout and codec comparison
 
-All results below use original Neo 3.21 firmware in MAME, disposable flash/RAM,
+All results below use original Neo 3.15 firmware in MAME, disposable flash/RAM,
 and deterministic source/font bitmap comparisons. These are emulated CPU/device
 timings, not physical battery measurements. Default publishing remains the native
 Huffman reader; codec alternatives and the streaming layout are prototypes.

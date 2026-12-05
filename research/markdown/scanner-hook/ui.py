@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Disposable original AlphaWord key replay; RAM-only coverage oracle, no UI claims.
-The observer is address independent. Fixture discovery uses Neo 3.21 test offsets.
+The observer is address independent. Fixture discovery uses Neo 3.15 test offsets.
 """
 from pathlib import Path
 import argparse,subprocess,json,os,shutil,hashlib

@@ -1,7 +1,7 @@
 # Native Enter and viewport experiment
 
 The `scroll-cost` Writer harness case compares stock AlphaWord and BetaWriter
-on disposable Neo 3.21 sessions, using a 9,000-character ASCII paragraph and
+on disposable Neo 3.15 sessions, using a 9,000-character ASCII paragraph and
 the verified Sans font profile. Each passes ten independently specified text,
 bitmap, caret and viewport checkpoints. No screenshots or model inference are
 used as an oracle. Raw records remain disposable test output.
@@ -40,7 +40,7 @@ between scanning and Enter adds another 30.4 ms and is unnecessary.
 This is a test-only prototype, not enabled in the applet. There is no dedicated
 documented set-viewport API: although scanning uses public calls, updating the
 descriptor includes ROM-managed opaque state. The tested mapping is verified
-on Neo 3.21. Mixed fonts, selections, changing line metrics, other firmware and
+on Neo 3.15. Mixed fonts, selections, changing line metrics, other firmware and
 other edit contexts need validation before automatic use. No private routine
 is called or patched by the proposed applet approach.
 

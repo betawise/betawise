@@ -37,7 +37,7 @@ without layout or changing the native caret's screen geometry. Ordinary append
 continues to use the existing no-parse fast path. Reset invalidates the prospective
 view as well as the lexical cache.
 
-This is validated against Neo 3.21, not a blanket compatibility claim for other
+This is validated against Neo 3.15, not a blanket compatibility claim for other
 ROMs or arbitrary native embedded/protected content. Those documents retain the
 existing rejection policy.
 
@@ -64,7 +64,7 @@ The 9,000-character single-paragraph case types `**bold**`, checks all source
 styles, the exact visible panel, source caret and independent native cursor
 state, then appends an ordinary character and asserts no additional parsing.
 Passive observers count character callbacks entering the three public full-layout
-APIs at Neo 3.21 addresses 428366, 429818 and 4298AE. `markdown-large` now fails
+APIs at Neo 3.15 addresses 428366, 429818 and 4298AE. `markdown-large` now fails
 if that count is nonzero; the addresses are test instrumentation, not app code.
 
 The initial prototype reduced the worst Markdown character callback from

@@ -1,6 +1,6 @@
 # Linked forms and AlphaWord service shortcuts
 
-Original-code follow-up, 2026-11-21. Scope: the AlphaWord and Neo 3.21 hashes in
+Original-code follow-up, 2026-11-21. Scope: the AlphaWord and Neo 3.15 hashes in
 `images.json`. Manufacturer binaries are not patched. Instruction addresses
 below are offsets in `alphawordplus.os3kapp.bin`, excluding its OS3KApp header.
 

@@ -17,7 +17,7 @@ run([str(repo/'toolchain/build/install/bin/m68k-elf-gcc'),*flags,'-c',repo/'os3k
 for r in json.loads((repo/'research/abi-audit/rom-inventory.json').read_text()):
  assert hashlib.sha256((workspace/r['path']).read_bytes()).hexdigest()==r['sha256'],r['name']+' ROM hash differs'
  if r['name']=='neo_3_01':continue
- neo=r['name']=='neo_3_21';folder=out/r['name'];folder.mkdir(exist_ok=True)
+ neo=r['name']=='neo_3_15';folder=out/r['name'];folder.mkdir(exist_ok=True)
  code=0x70400 if neo else 0x38400;data=0x71000 if neo else 0x39000
  run([str(repo/'toolchain/build/install/bin/m68k-elf-gcc'),*flags,f'-DPROBE_DATA={data}','-c',here/'typed-probe.c','-o',folder/'typed.o'])
  (folder/'link.ld').write_text(f'SECTIONS {{ . = {code}; .text : {{ *(.text*) *(.rodata*) }} . = ALIGN(4); .got : {{ _GLOBAL_OFFSET_TABLE_ = .; *(.got*) }} .data : {{ *(.data*) }} .bss : {{ *(.bss*) }} }}')

@@ -1,7 +1,7 @@
 # AlphaWord Plus feature parity and replacement assessment
 
 Reviewed 2026-11-30. Target: the US AlphaWord Plus **3.4** image distributed
-with NEO Manager 3.9.3, on the retained Neo 3.21 ROM. A replacement should retain
+with NEO Manager 3.9.3, on the retained Neo 3.15 ROM. A replacement should retain
 the ROM `TextEditor`; a custom editing/layout engine is outside this proposal.
 
 **Conclusion:** full AlphaWord parity is a considerably larger application
@@ -164,7 +164,7 @@ not independent HID, IrDA, radio or printer-language implementations. Calling
 TextEditorTransferInit and forwarding the matching message families can reuse
 the ROM's conversion/progress state machine.
 
-Print fallback is particularly concrete: Neo 3.21 SystemHandleEvents at 418794,
+Print fallback is particularly concrete: Neo 3.15 SystemHandleEvents at 418794,
 mask 1, calls wired print 416156, then IR 43CD1C if no wired printer is used,
 then RF 43D828. Print callbacks request source data through 60001/6000D and
 report wait/continue/key/close conditions. The USB opener at 416A44 searches

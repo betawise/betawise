@@ -2,7 +2,7 @@
 
 Run `python3 betawise/research/bible-reader/soft-hyphen/check.py` from the
 workspace root on fresh output storage. It builds a separate disposable probe
-applet, not a BibleWise option. The six cases use the original Neo 3.21 editor
+applet, not a BibleWise option. The six cases use the original Neo 3.15 editor
 and fixed ROM 6x16 font, widths 254 and 72 pixels, and explicit expected text.
 The production Bible representation is unchanged.
 

@@ -44,7 +44,7 @@ included even when it runs between keys. These are not measured energy figures.
 | Custom, LCD roll | 0.044 s | 6.002 s | 4.077 s | 20.20 | 3,834 | 0 | 723/57 |
 
 **Private viewport row:** reading-only performance is accepted; the final
-long-selection fixture fails. This is a Neo 3.21 research experiment, not a
+long-selection fixture fails. This is a Neo 3.15 research experiment, not a
 feature-complete reader.
 
 **Background row:** decoding is allowed to finish after the first screen and

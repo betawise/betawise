@@ -1,6 +1,6 @@
 # Shared-service client identity and native per-slot file state
 
-Binary inspection, 2026-11-23. This follow-up uses the original Neo 3.21
+Binary inspection, 2026-11-23. This follow-up uses the original Neo 3.15
 instruction listing, not archived firmware source. No new runtime test or
 F-line handler implementation is claimed.
 
@@ -19,7 +19,7 @@ struct NativeAppletFiles {
 };
 ```
 
-Instruction evidence in Neo 3.21:
+Instruction evidence in Neo 3.15:
 
 - 439D7C..439D90 initializes pointer/count to zero, index to FF, ID to zero.
   439DFE..439E18 invalidates index/ID on the retained-directory startup path.
@@ -42,7 +42,7 @@ Instruction evidence in Neo 3.21:
 The full cached ID is not necessarily an applet-local file number: file
 resolution also accounts for native user/group encoding. No field is spare.
 Older resolver fixtures use 0F42 for AS3000 and 0FD2 for Neo 3.01; this new
-field trace specifically qualifies Neo 3.21 and does not claim a fresh
+field trace specifically qualifies Neo 3.15 and does not claim a fresh
 three-ROM execution.
 
 ## F-line caller identity
@@ -55,7 +55,7 @@ SDK caller without passing a handle or slot on every call. Require a unique,
 nonzero registered base; reject unknown or ambiguous matches. Applets with
 no distinct A5 allocation need an explicit identity alternative.
 
-Neo 3.21 AppletSendMessage at 439C60 saves 35E2 at 439C72, writes the target
+Neo 3.15 AppletSendMessage at 439C60 saves 35E2 at 439C72, writes the target
 slot at 439CB6, switches A5 via 410094, invokes the callback at 439CF2, restores
 A5 and restores 35E2 at 439D00. Thus 35E2 is a useful candidate/check for
 normal dispatched calls, but it is target identity after crossing a message

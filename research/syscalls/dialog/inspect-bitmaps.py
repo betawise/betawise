@@ -3,7 +3,7 @@
 from pathlib import Path
 import hashlib,json,struct
 here=Path(__file__).resolve().parent;repo=here.parents[2];workspace=repo.parent
-r=next(r for r in json.loads((repo/'research/abi-audit/rom-inventory.json').read_text())if r['name']=='neo_3_21')
+r=next(r for r in json.loads((repo/'research/abi-audit/rom-inventory.json').read_text())if r['name']=='neo_3_15')
 b=(workspace/r['path']).read_bytes();assert hashlib.sha256(b).hexdigest()==r['sha256']
 for name,address in [('signal',0x44e51c),('scroll both',0x44e374),('scroll up',0x44e384),('scroll down',0x44e394)]:
  width,height,pointer=struct.unpack_from('>HHI',b,address-r['base'])

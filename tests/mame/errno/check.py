@@ -111,7 +111,7 @@ def main():
             for name,prefix in [('linux','m68k-linux-gnu-'),('elf',a.elf_prefix)]:
                 probe=build(work/name,prefix,image,report);probe['name']=name;probes.append(probe)
             system=(WS/row['path']).read_bytes();getter=row['targets'][203];off=getter-row['base'];cell=int.from_bytes(system[off+2:off+6],'big')
-            table=row['base']+row['table_offset'];mask='000007fc' if row['name']=='neo_3_21' else '000003fc'
+            table=row['base']+row['table_offset'];mask='000007fc' if row['name']=='neo_3_15' else '000003fc'
             signature=bytes.fromhex('206f000230100280'+mask+'41f9')+table.to_bytes(4,'big')+bytes.fromhex('d1c05c8f20504ed0')
             handler=row['base']+system.index(signature)
             definitions=dict(image=image,stack=stack,report=report,park=park,table=table,getter=getter,cell=cell,handler=handler)

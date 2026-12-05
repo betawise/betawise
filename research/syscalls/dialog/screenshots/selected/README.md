@@ -7,7 +7,7 @@ correctly. These revised captures and selection checks do not establish correct
 end-to-end interaction. Retain them as investigation evidence, not accepted
 reference behavior. See the [research status](../../README.md).
 
-Generated with original Neo 3.21 ROM drawing routines. Generic body text was
+Generated with original Neo 3.15 ROM drawing routines. Generic body text was
 removed from the overlapping header/input area of layouts 5/6. Kind-4 choice
 inputs use `@A @B @C`, with B selected by the native key handler. Kind-5 inputs
 are left unconfigured rather than treating an ordinary prompt as a choice mask.

@@ -71,7 +71,7 @@ def main():
         variant['a5_saved']=baseline['a5']-variant['a5']
         variant['rom_added']=variant['rom']-baseline['rom']
     suites=[read_suite(name)for name in SUITES]
-    result=dict(scope='Research only; production remains three A5 tables. Neo 3.21, Century Schoolbook Tiny. Lookup figures are reconstruction/index-read CPU time, not whole key-to-screen latency.',
+    result=dict(scope='Research only; production remains three A5 tables. Neo 3.15, Century Schoolbook Tiny. Lookup figures are reconstruction/index-read CPU time, not whole key-to-screen latency.',
         sdk_hash=sizes['sdk_hash'],release_sizes=sizes['variants'],suites=suites,
         total_passed_checkpoints=sum(s['checkpoints']for s in suites),
         file_index=dict(location='Opaque B8 records at tail of the same chapter file',entry_bytes=6,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build reproducible localization/power syscall probes for AS3000 3.01 and Neo 3.21."""
+"""Build reproducible localization/power syscall probes for AS3000 3.01 and Neo 3.15."""
 from pathlib import Path
 import subprocess,sys
 here=Path(__file__).resolve().parent

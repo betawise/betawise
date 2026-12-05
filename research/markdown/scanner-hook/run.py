@@ -8,7 +8,7 @@ architectural vector 10 and stable public syscall opcodes.
 from pathlib import Path
 import argparse,subprocess,sys,os,json,hashlib
 here=Path(__file__).resolve().parent;repo=here.parents[2];root=repo.parent
-p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--persistent',action='store_true');p.add_argument('--rom',choices=['all','as3000','neo_3_21'],default='all');a=p.parse_args();out=a.output.resolve();out.mkdir(exist_ok=False,parents=True)
+p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--persistent',action='store_true');p.add_argument('--rom',choices=['all','as3000','neo_3_15'],default='all');a=p.parse_args();out=a.output.resolve();out.mkdir(exist_ok=False,parents=True)
 text=repo/'research/syscalls/text'
 flags=['-m68000','-msoft-float','-msep-data','-fomit-frame-pointer','-fshort-enums','-fno-store-merging','-Os','-fno-builtin','-ffunction-sections','-fdata-sections',f'-I{repo/"os3k"}']
 def run(args,**kw):subprocess.run(list(map(str,args)),check=True,**kw)
@@ -21,7 +21,7 @@ summary=[]
 for r in json.loads((repo/'research/abi-audit/rom-inventory.json').read_text()):
  assert hashlib.sha256((root/r['path']).read_bytes()).hexdigest()==r['sha256']
  if r['name']=='neo_3_01' or a.rom!='all' and r['name']!=a.rom:continue
- neo=r['name']=='neo_3_21';parent=out/r['name'];parent.mkdir();code=0x70400 if neo else 0x36400;data=0x74000 if neo else 0x38000;observer=(0x50000 if neo else 0x28000) if a.persistent else (0x6e000 if neo else 0x34000);state=observer+syms['observer_state']
+ neo=r['name']=='neo_3_15';parent=out/r['name'];parent.mkdir();code=0x70400 if neo else 0x36400;data=0x74000 if neo else 0x38000;observer=(0x50000 if neo else 0x28000) if a.persistent else (0x6e000 if neo else 0x34000);state=observer+syms['observer_state']
  run(['m68k-linux-gnu-gcc',*flags,*(['-DPROBE_NEO']if neo else []),f'-DPROBE_DATA={data}','-c',text/'typed-probe.c','-o',parent/'typed.o'])
  (parent/'link.ld').write_text(f'SECTIONS {{ . = {code}; .text : {{ *(.text*) *(.rodata*) }} . = ALIGN(4); .got : {{ _GLOBAL_OFFSET_TABLE_ = .; *(.got*) }} .data : {{ *(.data*) }} .bss : {{ *(.bss*) }} }}')
  run(['m68k-linux-gnu-ld','--gc-sections','-e','typed_probe','-u','typed_form_probe','-T',parent/'link.ld',parent/'typed.o',out/'stubs.o',out/'bridge.o','-o',parent/'typed.elf']);run(['m68k-linux-gnu-objcopy','-O','binary',parent/'typed.elf',parent/'typed.bin'])

@@ -22,7 +22,7 @@ assert blob[0x9680:0x9686] == bytes.fromhex('203c00000492')
 manifest = {'vendor_sha256': hashlib.sha256(blob).hexdigest(), 'runs': []}
 for r in roms:
     name = r['name']
-    if name not in ('as3000', 'neo_3_01', 'neo_3_21'):
+    if name not in ('as3000', 'neo_3_01', 'neo_3_15'):
         continue
     work = out / name
     work.mkdir()

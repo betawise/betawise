@@ -9,7 +9,7 @@ Source identities and SHA-256 hashes are in
 [the vendor inventory](../abi-audit/vendor-image-inventory.json). Offsets below
 are image-relative, from the original USA Thesaurus and SpellCheck binaries.
 Native verification executes the original applet instructions under the Neo ROM
-3.21 dispatcher, using disposable RAM and emulator configuration. This qualifies
+3.15 dispatcher, using disposable RAM and emulator configuration. This qualifies
 the service path, not each applet's UI or historical AS3000 ROM compatibility.
 The nine final runs passed 160 API cases. See
 [the captured run summary](results-summary.json).
@@ -286,7 +286,7 @@ format. Lexical overlap alone would not establish common serialization or
 interchangeability; this decoder does not decode CW blobs or infer their data
 provenance.
 
-With `--native`, fresh disposable Neo 3.21 runs execute each of the six original
+With `--native`, fresh disposable Neo 3.15 runs execute each of the six original
 provider images through the native dispatcher. The host independently compares
 lookup counts, group-stream offsets, word IDs, class bytes, copied headwords,
 and complete NUL-delimited related-word lists for the small queries. The

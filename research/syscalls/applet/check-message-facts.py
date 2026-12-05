@@ -28,7 +28,7 @@ for family,text in expected.items():
     address=target+6+int.from_bytes(b[target+2:target+6],'big',signed=True)
     assert b[address:].split(b'\0',1)[0].decode('ascii')==text,(family,hex(address))
 roms=json.loads((HERE.parents[1]/'abi-audit/rom-inventory.json').read_text())
-neo=next(e for e in roms if e['name']=='neo_3_21')
+neo=next(e for e in roms if e['name']=='neo_3_15')
 b=(ROOT/neo['path']).read_bytes();base=neo['base']
 assert hashlib.sha256(b).hexdigest()==neo['sha256']
 for code,text in [(0x2e,b'Low Battery.'),(0xbc,b'Making AlphaHub connection...')]:

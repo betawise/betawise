@@ -10,7 +10,7 @@ OUT=HERE/'build/dialog-fonts'
 def main():
  parser=argparse.ArgumentParser(description=__doc__);parser.add_argument("--mame",action="store_true");args=parser.parse_args()
  OUT.mkdir(parents=True,exist_ok=True)
- r=next(x for x in json.loads((REPO/'research/abi-audit/rom-inventory.json').read_text())if x['name']=='neo_3_21')
+ r=next(x for x in json.loads((REPO/'research/abi-audit/rom-inventory.json').read_text())if x['name']=='neo_3_15')
  path=WORKSPACE/r['path'];rom=path.read_bytes();base=r['base']
  assert hashlib.sha256(rom).hexdigest()==r['sha256']
  mapping={int(l.split()[0],0):int(l.split()[1],0) for l in (REPO/'os3k/charsets/neo-us.txt').read_text().splitlines() if l and not l.startswith('#') and l.split()[1]!='UNMAPPED'}

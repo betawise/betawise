@@ -42,7 +42,7 @@ not borrow the clipboard. Journal undo is still a later milestone.
 ## Native prerequisite investigation
 
 `python3 betawise/research/syscalls/text/probe-portable-tokens.py OUTPUT`
-checks hash-pinned original AS3000 3.01 and Neo 3.21 ROMs using disposable RAM.
+checks hash-pinned original AS3000 3.01 and Neo 3.15 ROMs using disposable RAM.
 Each passed 169 assertions over 55 native calls. AS3000 supports B0 quoted
 literals, B1/B2 hidden/protected regions and opaque BF packets, including the
 61-/64-byte framing used by the selected CoWriter journal. It does not implement

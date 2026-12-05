@@ -21,7 +21,7 @@ def prepare(session, firmware, emulator):
     small = (firmware / 'smallos3kneorom.os3kos').read_bytes()
     system = (firmware / 'os3kneorom.os3kos').read_bytes()
     if hashlib.sha256(system).hexdigest() != SYSTEM_SHA:
-        raise ValueError('This demo requires the characterized Neo 3.21 image')
+        raise ValueError('This demo requires the characterized Neo 3.15 image')
     flash = bytearray(b'\xff' * 0x400000)
     flash[:len(small)] = small
     source = 0

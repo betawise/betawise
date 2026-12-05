@@ -37,7 +37,7 @@ It does not enable profiles or establish access isolation.
 
 No recognized immediate/indexed reference to `A250` (FilePromptMasterPassword)
 was found. Neither image contains an aligned absolute pointer to the known
-AS3000/Neo 3.01/Neo 3.21 toggle or selector routine addresses from the
+AS3000/Neo 3.01/Neo 3.15 toggle or selector routine addresses from the
 [multi-user investigation](../multi-user/README.md). This search and the menu
 inspection do **not** rule out every computed/indirect route. The analyzed
 SystemHandleEvents callers forward keyboard-settings/slow-keys/two-button-on

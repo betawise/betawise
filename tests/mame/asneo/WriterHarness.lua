@@ -1,4 +1,4 @@
--- Native-key writer acceptance, Neo 3.21. Only test code reads ROM globals.
+-- Native-key writer acceptance, Neo 3.15. Only test code reads ROM globals.
 local machine=manager.machine
 local cpu=machine.devices[':maincpu'];local m=cpu.spaces.program
 local lcd=dofile(lcd_module)
@@ -139,7 +139,7 @@ fixture_begin=function(check)
  local folder=m:read_u32(0xfd2+8*ai);local count=m:read_u8(0xfd6+8*ai)
  local function add(op,args,expected,label)fixture_ops[#fixture_ops+1]={op,args,expected,label}end
  local function put(a,text)for i=1,#text do m:write_u8(a+i-1,text:byte(i))end;m:write_u8(a+#text,0)end
- -- Test-only initial state in disposable Neo 3.21 RAM, as in the native
+ -- Test-only initial state in disposable Neo 3.15 RAM, as in the native
  -- master-password syscall harness. Production uses only the public prompt.
  if f.master_password then assert(#f.master_password<=6);put(0x118a3,f.master_password)end
  local function measure_calls(addresses)

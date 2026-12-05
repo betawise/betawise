@@ -28,7 +28,7 @@ def run(stem, marker, prepare=None, template=None):
                 for filename in ('os3kneorom.os3kos', 'smallos3kneorom.os3kos'):
                     (rompath / filename).symlink_to(loader / filename)
                 if old:
-                    # Older flat package uses a different flash map from Neo 3.21.
+                    # Older flat package uses a different flash map from Neo 3.15.
                     system = firmware.read_bytes()
                     small = (firmware.parent / 'SMALLOS3KNeoROM.OS3KOS').read_bytes()
                     flash = bytearray(b'\xff' * 0x400000)

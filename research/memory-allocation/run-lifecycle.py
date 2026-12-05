@@ -18,7 +18,7 @@ roms = json.loads((ROOT / 'research/abi-audit/rom-inventory.json').read_text())
 manifest = {'purpose': 'bounded native startup clear/repack and mask-register probe', 'runs': []}
 for r in roms:
     name = r['name']
-    if name not in ('as3000', 'neo_3_01', 'neo_3_21'):
+    if name not in ('as3000', 'neo_3_01', 'neo_3_15'):
         continue
     work = out / name
     work.mkdir()
@@ -74,7 +74,7 @@ for r in roms:
     layout = {
         'as3000': (0x1042,0x4558,0x354e,0x3446,0x3442,0x344a,0xd82,0xe02,0x34ce,0x3568,0x4c74b6,0x4c765e,0x3d800),
         'neo_3_01': (0x109a,0x69c0,0x35a6,0x349e,0x349a,0x34a2,0xdda,0xe5a,0x3526,0x35c0,0x5c6d08,0x5c6eb0,0x7d800),
-        'neo_3_21': (0x10d2,0x1509c,0x35de,0x34d6,0x34d2,0x34da,0xe0a,0xe92,0x355e,0x35f8,0x417224,0x4173cc,0x7d800),
+        'neo_3_15': (0x10d2,0x1509c,0x35de,0x34d6,0x34d2,0x34da,0xe0a,0xe92,0x355e,0x35f8,0x417224,0x4173cc,0x7d800),
     }[name]
     definitions = dict(a5=0x9000, stack=0x10000, stub=0x11000, data=0x12000, ram_size=ram_size,
         mask_query=r['targets'][152], **dict(zip(('first','payload','floor_addr','last_addr','current_addr',

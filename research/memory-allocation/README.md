@@ -24,7 +24,7 @@ qualifies public create/delete compaction and its low-memory clipboard/snapshot 
 ## Conclusion for stdio and general malloc
 
 There **is** an established vendor pattern for small, one-time allocations:
-suballocate the Neo 3.21 firmware's shared **8192-byte scratch arena**. It is
+suballocate the Neo 3.15 firmware's shared **8192-byte scratch arena**. It is
 real and executable, not just an interpretation of a pointer-return syscall.
 However, it has no system-managed allocation records, free, ownership, or
 cross-focus preservation. It therefore does not solve the requirement for
@@ -40,11 +40,11 @@ indirect allocator exists anywhere in proprietary code.
 
 | Mechanism | Established memory source | Allocation/lifetime limits |
 |---|---|---|
-| CallSysInt `3000` / `5000` | Neo 3.21 fixed scratch area, `0x5DBE..0x7DBD`, 8192 bytes | Borrowed shared arena; applet-local bump allocators; no lease/free/owner tracking. Unsupported on AS3000 3.01 and Neo 3.01. |
+| CallSysInt `3000` / `5000` | Neo 3.15 fixed scratch area, `0x5DBE..0x7DBD`, 8192 bytes | Borrowed shared arena; applet-local bump allocators; no lease/free/owner tracking. Unsupported on AS3000 3.01 and Neo 3.01. |
 | Vendor local allocator | Slices of the area above | Byte-count allocation until full; reset on reacquisition; not a second firmware heap. |
 | USB, Hub, print and IrDA message buffers | Firmware-provided input/output buffers in transport callbacks | Use the request's capacity and callback contract; borrowed transport storage, not allocation grants. |
 | Wireless packet/transfer buffers | Fixed firmware packet and manager state | Shared with transport state machines; packet-length limits are not heap allocation sizes. |
-| FontDialogCreate / Destroy | Neo 3.21 twenty-object pool; 1504 bytes per private object | Allocates a defined dialog object, not arbitrary bytes. Firmware uses its headers/regions and retains current-object references. Do not repurpose as malloc storage. |
+| FontDialogCreate / Destroy | Neo 3.15 twenty-object pool; 1504 bytes per private object | Allocates a defined dialog object, not arbitrary bytes. Firmware uses its headers/regions and retains current-object references. Do not repurpose as malloc storage. |
 | TimerStart / Cancel | Five shared timer slots | Allocates timer state, not a caller-owned data block. |
 | FileCreate / file capacity | Firmware-managed file RAM, at least 512 bytes initially | Actual dynamic byte storage, but buffers can relocate; use refreshed bindings or offsets. Not a stable raw-pointer heap. |
 | ClipboardResize | Global clipboard's file buffer | Resizable shared clipboard state; relocation and other clipboard users make it unsuitable for private persistent handles. |
@@ -55,7 +55,7 @@ indirect allocator exists anywhere in proprietary code.
 An earlier chat's source-derived pool claim was mistakenly carried into this
 audit and has been withdrawn. It is not an allocation candidate or evidence for
 the supported ROMs. The twenty-object dialog pool above is independently
-identified in the Neo 3.21 binary.
+identified in the Neo 3.15 binary.
 
 ## Scratch query: static and runtime evidence
 
@@ -68,10 +68,10 @@ output unchanged, so callers must initialize/check it.
 |---|---|---|
 | AS3000 3.01 | `0x4D0EEE` | Both false; sentinel and adjacent canary retained. |
 | Neo 3.01 | `0x5D4ECC` | Both false; sentinel and adjacent canary retained. |
-| Neo 3.21 | `0x425F42` | Both true; pointer `0x5DBE`, capacity `0x2000`; adjacent canary retained. |
+| Neo 3.15 | `0x425F42` | Both true; pointer `0x5DBE`, capacity `0x2000`; adjacent canary retained. |
 
 Neo 3.01's dispatcher rotates the selector word and rejects values above 6;
-it has no `3000/5000` branch. Neo 3.21's sparse selector table has both:
+it has no `3000/5000` branch. Neo 3.15's sparse selector table has both:
 `0x426142` writes immediate pointer `0x5DBE`; `0x42614A` writes immediate
 capacity `0x2000`. These are plain constant queries, not allocation routines.
 
@@ -88,7 +88,7 @@ MathFacts file offsets:
 
 Fresh execution assertions:
 
-1. Original helper initialization succeeds on Neo 3.21 and yields NULL/zero
+1. Original helper initialization succeeds on Neo 3.15 and yields NULL/zero
    on the two older ROMs.
 2. Requests of 1024, 4096, and 3072 bytes return consecutive slices totaling
    exactly 8192. The next one-byte request returns NULL without advancing.
@@ -105,7 +105,7 @@ The existing applet-dispatch transcript independently places the reset helper
 in MathFacts Offline's `MSG_SETFOCUS` arm, after a firmware-version check for
 at least 3.09. The routine initializes its local offset again rather than
 resuming a persistent allocation ledger. We have only executed availability on
-3.01 and 3.21; the vendor's 3.09 guard does not certify every intermediate ROM.
+3.01 and 3.15; the vendor's 3.09 guard does not certify every intermediate ROM.
 
 ## Vendor call census
 
@@ -178,7 +178,7 @@ font decoding, pixel acceptance or model inference is involved.
 logs, and raw/compressed RAM hashes. Committed compressed RAM captures and
 per-ROM logs retain the returned state. Those earlier helper tests do not qualify radio hardware, USB ownership,
 UI dialogs, or a production allocator. The later supported-interface matrix
-below separately tests actual Neo 3.21 foreground changes.
+below separately tests actual Neo 3.15 foreground changes.
 
 For a temporary foreground micro-heap on suitable Neo firmware, the arena is
 a concrete candidate and vendor precedent. The native focus test below demonstrates reuse by a second foreground applet.
@@ -199,14 +199,14 @@ The new runner builds a small applet with **current SDK crt0 and public headers*
 using repository build rules and `ROM_REFERENCES=0` to retain portable public
 A-line boundaries. It does not introduce a heap API. The regular probe uses
 valid disposable file records and two independent applet RAM contexts. An
-additional cold-booted Neo 3.21 test installs the fixture twice under distinct
+additional cold-booted Neo 3.15 test installs the fixture twice under distinct
 IDs and switches foreground using native Applets/Down/Up/Enter keys. No screen
 interpretation, screenshots, or model inference is used.
 
 ```sh
 # Public-call matrix on all three inventoried ROMs
 python3 betawise/research/memory-allocation/modern-lifetime.py
-# Also actual keyboard-driven Neo 3.21 foreground switches
+# Also actual keyboard-driven Neo 3.15 foreground switches
 python3 betawise/research/memory-allocation/modern-lifetime.py --native-focus
 # Also rerun and independently verify the older scratch, startup, file and Manager tests
 python3 betawise/research/memory-allocation/modern-lifetime.py --campaign
@@ -216,11 +216,11 @@ python3 betawise/research/memory-allocation/modern-lifetime.py --campaign
 
 | Modern interface | What callers actually obtain / release | Tested lifetime or limitation |
 |---|---|---|
-| `CallSysInt(0, SYS_INT_GET_SCRATCH_BUFFER_PTR/SIZE, ...)` | Borrowed shared arena; no allocation token, owner, or free call | Only Neo 3.21 supports these queries in the inventory. Both applets receive 5DBE / 8192; B overwrites A's bytes across an actual foreground switch. Older ROMs report unsupported. |
+| `CallSysInt(0, SYS_INT_GET_SCRATCH_BUFFER_PTR/SIZE, ...)` | Borrowed shared arena; no allocation token, owner, or free call | Only Neo 3.15 supports these queries in the inventory. Both applets receive 5DBE / 8192; B overwrites A's bytes across an actual foreground switch. Older ROMs report unsupported. |
 | `FileCreate`, `FileOpen`, `FileSetCurrentLength`, `FileDelete` | Real firmware-managed byte storage, identified by file ID | Movable buffers; create/delete compaction preserves saved extents when space is sufficient. Close does not delete storage. Re-query or retain valid bindings/offsets instead of stale pointer copies. |
 | `FileBindState` | Retained caller output addresses, not newly allocated memory | Pointer/length/capacity/position variables must stay alive until successful unbind/rebind. Seek, ordinary length changes and allocator movement refresh them; four NULL outputs unbind. |
 | `ClipboardResize`, `ClipboardGetData/Capacity`, `ClipboardClear` | Global resizable file buffer, shared by all applets | Grow/shrink/clear are executable public operations. Growth relocates neighboring file buffers. Not private heap storage; clipboard length mirrors can lag mutation (see below). |
-| `FontDialogCreate` / `FontDialogDestroy` | Typed ROM dialog object from a shared pool | Neo 3.21: 20 distinct objects, then NULL. Cross-context destroy/reuse succeeds. No applet-owner enforcement. Destroy does not promise to clear the active-dialog reference; retire that use before destruction. Not arbitrary-byte malloc. |
+| `FontDialogCreate` / `FontDialogDestroy` | Typed ROM dialog object from a shared pool | Neo 3.15: 20 distinct objects, then NULL. Cross-context destroy/reuse succeeds. No applet-owner enforcement. Destroy does not promise to clear the active-dialog reference; retire that use before destruction. Not arbitrary-byte malloc. |
 | `TimerStart` / `TimerCancel` | One of five shared timer slots, plus a token | Exhaustion, cancellation and reuse pass on all three ROMs. A handle created in A can be cancelled in B; no applet ownership isolation. Flag/callback storage belongs to the caller and must outlive the armed timer. |
 | Applet header `ramUsage`, `Os3kEntry`, focus/init messages | Installed applet-owned A5 arena; SDK data/BSS initialization | No runtime request for an extra independent A5 block. Private state survives ordinary focus changes. Plain INIT reinitializes data/BSS; native package-change startup can clear/repack it. |
 | Resource/name/dialog text pointers, display saves/shadow, transport callback buffers | Borrowed existing firmware/provider/caller storage | Their specific contracts apply. These calls are not grants of new independently owned blocks; resource parsing/writing does not allocate destination space. Transport lifetime is not inferred from a pointer result. |
@@ -257,11 +257,11 @@ does not turn it into a firmware heap service.
   the notification flag/guards. This masked-interrupt pool test does not replace
   the separate callback-expiry/A5 tests or claim every native focus path leaves
   asynchronous activity running.
-- Neo 3.21 supplies 20 independent typed dialog slots; the 21st allocation
+- Neo 3.15 supplies 20 independent typed dialog slots; the 21st allocation
   fails. Freeing one from another A5 context permits reuse of that exact slot.
   Objects are not activated or drawn as a UI acceptance test.
 
-**Actual foreground, Neo 3.21:** the native directory and A5 assignments come
+**Actual foreground, Neo 3.15:** the native directory and A5 assignments come
 from cold boot with AlphaWord and two current-SDK fixture applets. Physical
 key pulses select A, type `a`, select B, type `b`, and return to A. Both bases
 and every private payload byte remain unchanged, focus counts become 2/1,
@@ -281,7 +281,7 @@ not arbitrary waits for screen settling.
 - Public preserving file compaction: all three ROMs; payloads, saved extents,
   registered mirrors and independent heap guard pass. Snapshot changes restore
   semantics as documented in the file research.
-- Original neotools/Manager warm restart, install and remove: Neo 3.21;
+- Original neotools/Manager warm restart, install and remove: Neo 3.15;
   ordinary warm restart retains A5 state, whereas package-change restart clears
   and reinitializes it. The private floor reservation can remain as an orphaned
   gap after its record is erased. This is **not** a supported heap allocation.

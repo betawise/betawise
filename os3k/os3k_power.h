@@ -5,7 +5,7 @@
  * @brief Idle CPU suspension and automatic power-off policy.
  *
  * The flags, active timeout, and saved user timeout are global.
- * The interfaces below apply to AS3000 3.01 and Neo 3.21 firmware.
+ * The interfaces below apply to AS3000 3.01 and Neo 3.15 firmware.
  */
 
 #include <stdbool.h>
@@ -113,7 +113,7 @@ typedef enum _BatteryDiagnostic_e {
  * Battery measurement/display
  * paths treat zero as unsupported and nonzero as supported. This is a numeric
  * revision code, not a canonical bool or a Neo 2/wireless detector.
- * @return Cached unsigned revision byte (AS3000 3.01 0–7, Neo 3.21 0x10).
+ * @return Cached unsigned revision byte (AS3000 3.01 0–7, Neo 3.15 0x10).
  */
 uint8_t GetHardwareRevision(void);
 

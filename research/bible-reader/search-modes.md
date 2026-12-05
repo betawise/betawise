@@ -49,7 +49,7 @@ a separate resume verse preserves correct continuation after such a result.
 
 ## Backend timing: Full versus Compact
 
-KJV, pinned Neo 3.21 MAME, native frontend, original eight-bit Huffman lookup,
+KJV, pinned Neo 3.15 MAME, native frontend, original eight-bit Huffman lookup,
 no selective verse accelerator. **Seconds, Next / Previous**, from word zero of
 each stated verse. Every case includes fresh query/index/pruning initialization
 and a cold decoder; no drawing, user typing or idle scheduling. ∅ means the range

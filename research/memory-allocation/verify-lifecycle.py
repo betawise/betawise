@@ -11,7 +11,7 @@ manifest = json.loads((HERE / 'manifest.json').read_text())
 layouts = {
     'as3000': (0x3d800,0x354e,0x34ce,0xd82,0x3568),
     'neo_3_01': (0x7d800,0x35a6,0x3526,0xdda,0x35c0),
-    'neo_3_21': (0x7d800,0x35de,0x355e,0xe0a,0x35f8),
+    'neo_3_15': (0x7d800,0x35de,0x355e,0xe0a,0x35f8),
 }
 assert {row['rom'] for row in manifest['runs']} == set(layouts)
 for row in manifest['runs']:
