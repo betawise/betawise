@@ -145,7 +145,8 @@ However, the complete applet build failed: MicroPython hit an internal compiler
 error in `gc_setup_area`, and UCBLogo encountered incompatible newlib
 `stdin`/`stdout`/`stderr` macros. This is **partial toolchain compatibility**,
 not a verified native Windows build; use the Debian/Ubuntu toolchain for the
-complete build.
+complete build. These historical Windows results predate the explicit
+`-mno-strict-align` flag below; the full native toolchain has not been requalified.
 
 To experiment with another toolchain, override the prefix, for example:
 
@@ -155,6 +156,14 @@ make CROSS_COMPILE=m68k-elf-
 
 The build also needs a Unix-style shell, Make, Python 3, and host utilities.
 Changing the prefix alone does not provide a native Windows build environment.
+
+Target C builds explicitly use `-mno-strict-align` so ELF compilers use the same
+alignment policy as the Linux m68k target. This also avoids the GCC 13/16
+argument-expansion ICEs observed with `-malign-int`. It does not emulate unaligned
+accesses: word and longword pointers must still be even on the 68000. Keep
+`-fno-store-merging`, and validate a new compiler with the ABI and runtime tests.
+The [v0.3 alignment audit](tests/release-audit/v0.3/README.md) records the compiler
+comparisons and the separate RGB565 odd-buffer limitation.
 
 ### SDK notes
 

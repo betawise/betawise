@@ -14,6 +14,7 @@ check:
 	python3 test_render_scans.py
 	python3 test_full_search.py
 	python3 test_chain_layout.py
+	python3 test_layout_bookkeeping.py
 	python3 test_linker_layout.py
 	python3 test_pc_islands.py
 	python3 test_archive_order.py
@@ -26,6 +27,10 @@ check:
 	python3 test_rtl_extensions.py
 	python3 ../rtl-corpus/test_semantics.py
 	python3 ../rtl-corpus/test_executable.py
+	python3 ../real-builds/test_backend.py
+	python3 ../real-builds/test_preprocessor.py
+	python3 ../real-builds/test_inputs.py
+	python3 ../real-builds/test_acceptance_control.py
 	python3 ../rtl-corpus/run.py
 	python3 ../rtl-corpus/run.py --profile o2
 	python3 operand-folding.py
@@ -47,3 +52,19 @@ check-rtl-executable:
 	python3 ../rtl-corpus/run.py
 	python3 ../rtl-corpus/run.py --profile o2
 	python3 ../rtl-corpus/executable.py
+
+.PHONY: check-godbolt-real-builds
+check-godbolt-real-builds:
+	python3 ../real-builds/test_backend.py
+	python3 ../real-builds/test_preprocessor.py
+	python3 ../real-builds/test_inputs.py
+	python3 ../real-builds/test_acceptance_control.py
+	python3 ../real-builds/run.py
+
+.PHONY: check-godbolt-interpreters
+check-godbolt-interpreters:
+	python3 ../real-builds/test_backend.py
+	python3 ../real-builds/test_preprocessor.py
+	python3 ../real-builds/test_inputs.py
+	python3 ../real-builds/test_acceptance_control.py
+	python3 ../real-builds/interpreters.py

@@ -32,7 +32,7 @@ $(PORT_CONFIG_STAMP): mpconfigport.h Makefile variant.mk
 	$(Q)$(TOUCH) $@
 
 CFLAGS += -DMICROPY_CONFIG_ROM_LEVEL=$(ROM_LEVEL)
-CFLAGS += -I../../os3k -I. -I$(TOP) -I$(BUILD) -m68000 -msoft-float -malign-int -msep-data -fomit-frame-pointer
+CFLAGS += -I../../os3k -I. -I$(TOP) -I$(BUILD) -m68000 -msoft-float -malign-int -mno-strict-align -msep-data -fomit-frame-pointer
 # OS3K supplies libc calls directly, without glibc fortify wrappers.
 CFLAGS += -U_FORTIFY_SOURCE
 CFLAGS += -fno-store-merging -Os -DNDEBUG -ffunction-sections -fdata-sections

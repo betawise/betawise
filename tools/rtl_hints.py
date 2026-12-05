@@ -114,23 +114,44 @@ _TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[()\[\]]|[^\s()\[\]]+')
 
 
 def tree(text):
+    """Read one RTL expression, keeping vectors distinct and failing closed.
+
+    Regex is only the lexer; nesting and delimiter validation are structural.
+    Atoms retain their spelling (including modes/flags and quoted strings), so
+    this does not change the semantic rules or optimization eligibility.
+    """
     stack = []
+    closers = []
     result = None
-    for token in _TOKEN.findall(text):
+    tokens = _TOKEN.findall(text)
+    if len(tokens) > 1000000:
+        raise Unsupported("tree-token-budget")
+    for token in tokens:
         if token in {"(", "["}:
+            if len(stack) >= 256:
+                raise Unsupported("tree-depth-budget")
             node = [] if token == "(" else ["vector"]
             if stack:
                 stack[-1].append(node)
+            elif result is not None or token != "(":
+                raise Unsupported("bad-tree")
             else:
                 result = node
             stack.append(node)
+            closers.append(")" if token == "(" else "]")
         elif token in {")", "]"}:
-            if not stack:
+            if not stack or token != closers.pop():
                 raise Unsupported("bad-tree")
             stack.pop()
         elif stack:
+            if '"' in token and not (
+                token.startswith('"') and token.endswith('"') and len(token) >= 2
+            ):
+                raise Unsupported("bad-string")
             stack[-1].append(token)
-    if stack or not isinstance(result, list):
+        else:
+            raise Unsupported("bad-tree")
+    if stack or not isinstance(result, list) or not result:
         raise Unsupported("bad-tree")
     return result
 

@@ -9,7 +9,9 @@ LD = $(CROSS_COMPILE)ld
 AR = $(CROSS_COMPILE)ar
 OBJCOPY = $(CROSS_COMPILE)objcopy
 ASFLAGS = --pcrel -m68000
-CFLAGS = -m68000 -msoft-float -msep-data -fomit-frame-pointer -fshort-enums
+CFLAGS = -m68000 -msoft-float -mno-strict-align -msep-data -fomit-frame-pointer -fshort-enums
+# Match the Linux m68k target's alignment policy on ELF toolchains too.
+# Callers must still align typed word/longword pointers to even addresses.
 # Prevent GCC from merging byte stores into an unaligned word store.
 CFLAGS += -fno-store-merging
 # Linux headers must not replace firmware string calls with glibc *_chk helpers.

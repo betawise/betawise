@@ -66,6 +66,38 @@ class Hints(unittest.TestCase):
                 adapter.render(record, set(), {site['label']})
                 self.assertIsNone(asm_liveness.REPORTS[record['object']][0]['scratch'])
 
+    def test_structural_reader_rejects_malformed_input(self):
+        for text in ['(reg:SI 0]', '[reg:SI 0)', '(reg:SI 0) junk',
+                     '(reg:SI 0) (reg:SI 1)', 'junk (reg:SI 0)',
+                     '(reg:SI "unterminated)', '(parallel [(use (reg:SI 0)))]',
+                     '(' * 257 + ')' * 257]:
+            with self.subTest(text=text[:80]):
+                with self.assertRaises(rtl_hints.Unsupported):
+                    rtl_hints.tree(text)
+
+    def test_structural_reader_preserves_atoms_and_vectors(self):
+        node = rtl_hints.tree(
+            '(parallel [(set (reg/v:SI 0 [orig:33 x]) '
+            '(symbol_ref:SI "a(b)[c]")) (use (reg:SI 8 %a0))])')
+        self.assertEqual(rtl_hints.head(node), 'parallel')
+        self.assertEqual(node[1][0], 'vector')
+        self.assertEqual(node[1][1][1][0], 'reg/v:SI')
+        self.assertEqual(node[1][1][2][1], '"a(b)[c]"')
+
+    def test_reviewed_register_effects(self):
+        # Expectations are architectural masks, independent of captured output.
+        cases = [
+            ('(set (reg:SI 0 %d0) (reg:SI 8 %a0))', 1 << 8, 1),
+            ('(set (reg:QI 0 %d0) (reg:QI 1 %d1))', 3, 1),
+            ('(set (reg:DI 0 %d0) (reg:DI 2 %d2))', 12, 3),
+            ('(set (mem:SI (reg:SI 8 %a0)) (reg:SI 0 %d0))', 257, 0),
+            ('(parallel [(set (reg:SI 0 %d0) (reg:SI 1 %d1)) '
+             '(clobber (reg:SI 8 %a0))])', 2, 257),
+        ]
+        for text, uses, defs in cases:
+            with self.subTest(text=text):
+                self.assertEqual(rtl_hints.effects(rtl_hints.tree(text)), (uses, defs))
+
     def test_opaque_functions_rejected(self):
         for text in ['(asm_operands "x")', '(asm_input "x")',
                      '(set (pc) (reg:SI 8 %a0))']:

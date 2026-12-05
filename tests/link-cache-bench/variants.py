@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil
 import subprocess
 
-STAGES = ['1-assembly', '2-elf', '3-got', '4-scorer', '5-render-elf', '6-cleanup-scans']
+STAGES = ['1-assembly', '2-elf', '3-got', '4-scorer', '5-render-elf', '6-cleanup-scans', '7-provider', '8-cluster', '9-refine']
 STEPS = Path(__file__).resolve().parent/'steps'
 
 

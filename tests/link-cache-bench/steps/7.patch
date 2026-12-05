@@ -1,0 +1,46 @@
+--- a/object_order.py
++++ b/object_order.py
+@@ -1,5 +1,6 @@
+ """Section-placement helpers. Linker input and archive order stay unchanged."""
+ 
++from bisect import bisect_right
+ from pathlib import Path
+ import linker_layout
+ from elf_reader import Image, R_68K_PC16, R_68K_GOT16O
+@@ -87,6 +88,24 @@
+                 raise ValueError("Odd syscall entry: " + name)
+ 
+ 
++def _owner_lookup(intervals):
++    """Index disjoint half-open ranges; preserve first-match overlap semantics."""
++    ordered = sorted(intervals)
++    if any(left[1] > right[0] for left, right in zip(ordered, ordered[1:])):
++        return lambda address: next(
++            (key for start, end, key in intervals if start <= address < end), None
++        )
++    starts = [start for start, _, _ in ordered]
++
++    def owner(address):
++        index = bisect_right(starts, address) - 1
++        if index >= 0 and address < ordered[index][1]:
++            return ordered[index][2]
++        return None
++
++    return owner
++
++
+ def describe(image, map_file, groups, records, order):
+     image = Image(image)
+     values = read_symbols(image)
+@@ -102,10 +121,7 @@
+     labels = {site["label"] for record, _, _ in records for site in record["sites"]}
+     sites = {value + 2 for name, value in values.items() if name in labels}
+ 
+-    def owner(address):
+-        return next(
+-            (key for start, end, key in intervals if start <= address < end), None
+-        )
++    owner = _owner_lookup(intervals)
+ 
+     edges = {}
+     for rel in Image(image).relocations:

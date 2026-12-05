@@ -112,3 +112,44 @@ Compare candidate/binary hashes across modes; use the resulting
 `extra-spans.deep.json` for replay. Nested span rows overlap and split-scorer
 per-call timers add overhead; use `score_breakdown.py` for untraced loop-level
 calibration. The normal worker gives process/child CPU and wall baselines.
+
+The provider/clustering/refinement bookkeeping comparison uses cumulative
+source steps `7-provider`, `8-cluster`, and `9-refine`. Stage/build fresh inputs
+with the commands above, then run:
+
+```sh
+python3 tests/link-cache-bench/bookkeeping.py
+```
+
+It compares production step `6-cleanup-scans` with each cumulative speedup on
+all produced applet/font images. A balanced Latin square varies implementation
+position and adjacency by image; all four runs use identical canonical inputs,
+fixed search settings and fresh output paths. Candidate order hashes, candidate
+statuses/sizes/applet hashes, selected orders, final ELF and applet bytes must
+match the baseline. Wall and combined self/child CPU times are recorded in
+`build/bookkeeping.json`. The existing cleanup command removes all outputs.
+`tests/qemu/test_layout_bookkeeping.py` separately compares every refinement
+proposal against the frozen baseline on deterministic synthetic graphs, tests
+exact rational heap ties, and checks provider range boundaries and overlaps.
+
+Use `--fresh` to discard partial timing outputs before repeating the entire
+suite. `--summary tests/link-cache-bench/RESULTS.md` records a brief result;
+adding `--clean` removes the generated corpus after a successful comparison.
+
+For a repeated component check, retain the corpus until this finishes:
+
+```sh
+python3 tests/link-cache-bench/bookkeeping_components.py \
+  tests/link-cache-bench/build/stages/6-cleanup-scans \
+  tests/link-cache-bench/build/stages/9-refine \
+  tests/link-cache-bench/build/bookkeeping/11/6-cleanup-scans/output.elf \
+  tests/link-cache-bench/build/components.json
+```
+
+Index 11 is MicroPython extra in the 33-image corpus; choose its matching path
+if the available image set changes. The check alternates original/optimized
+implementations three times in one process, using the same ELF-derived model
+and native scorer. It verifies provider answers, chains, refined orders and
+reports, and records median process CPU times. This isolates component costs;
+it does not replace full-corpus timing. Summarize briefly, then use the normal
+Makefile cleanup command to remove all generated inputs and measurements.

@@ -121,7 +121,9 @@ recording canonical assembly, and stores qualified register facts with each
 site. Missing, opaque or unsupported hints retain the assembly proof. Flag
 cleanup continues to use physical instruction effects, never RTL flags.
 The textual reader is currently qualified for GCC 12; other versions still
-build using assembly proofs. `OS3K_RTL_HINTS=0` disables capture and consumption;
+build using assembly proofs. The offline corpus in
+`tests/rtl-corpus` verifies final-RTL/`-dP` reader parity on the listed GCC
+13–16 releases without changing that production eligibility gate. `OS3K_RTL_HINTS=0` disables capture and consumption;
 changing it rebuilds compiler records. Unsupported dump options retry ordinary
 compilation. Canonical GOT objects remain usable without adapter processing.
 
@@ -346,6 +348,12 @@ construction avoids rebuilding/filtering the same large graph per call target.
 The final checked link, provider comparison and hop validation still apply.
 The adapter also reuses one final ELF metadata snapshot within a checked link
 attempt, discarding it before any subsequent linker or objcopy write.
+
+An opt-in Godbolt-backed HelloWorld/font production-build and local acceptance
+matrix lives in `tests/real-builds`. It preserves this driver’s GCC-version gate:
+GCC 13–16 capture RTL but retain assembly-proof-only optimization eligibility.
+See `tests/real-builds/README.md` for cache-only replay and explicit fetching.
+
 
 ## Canonical linker layout
 
@@ -641,3 +649,9 @@ packing is potentially larger but changes representation and needs more care.
 The prototypes were not applied to production. Component/model timings do not
 claim full-corpus savings. The diagnostic scripts reproduce the investigation;
 generated snapshots, captures, binaries, raw profiles and logs were removed.
+
+Provider lookup now indexes disjoint group intervals, retaining the original
+first-match scan for overlaps. Chain clustering reuses internal edges and exact
+unnormalized ratios; refinement rebuilds positions only after accepted moves.
+The fixed-policy 33-image comparison and repeated component checks are summarized
+in `tests/link-cache-bench/RESULTS.md`, with reproducible source steps 7–9.

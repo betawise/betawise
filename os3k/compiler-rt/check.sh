@@ -17,7 +17,7 @@ _start:
     .section .note.GNU-stack,"",@progbits
 ASM
 
-"${cross}gcc" -m68000 -msoft-float -msep-data -ffreestanding -Os \
+"${cross}gcc" -m68000 -msoft-float -mno-strict-align -msep-data -ffreestanding -Os \
     -ffunction-sections -fdata-sections -nostdlib -static -Wl,--gc-sections \
     "$build/start.S" "$here/smoke.c" "$here/../build/libos3k.a" \
     -o "$build/smoke.elf"

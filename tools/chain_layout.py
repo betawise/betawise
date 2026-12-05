@@ -6,9 +6,29 @@ use of an unprotected target. These are proposal scores: final checked
 links, including islands and real GOT storage, decide the winner.
 """
 from collections import Counter, defaultdict
-from fractions import Fraction
 import heapq
 import time
+
+
+class _Ratio:
+    """Exact heap priority without normalizing or allocating Fraction objects.
+
+    Only ratios with positive denominators are compared with one another.
+    Cross products preserve equality, so heap tuples still break ties by ID.
+    """
+    __slots__ = ('numerator', 'denominator')
+
+    def __init__(self, numerator, denominator):
+        if denominator <= 0:
+            raise ValueError('ratio denominator must be positive')
+        self.numerator = numerator
+        self.denominator = denominator
+
+    def __eq__(self, other):
+        return self.numerator * other.denominator == other.numerator * self.denominator
+
+    def __lt__(self, other):
+        return self.numerator * other.denominator < other.numerator * self.denominator
 
 
 def cluster(model, limit=30000):
@@ -42,7 +62,7 @@ def cluster(model, limit=30000):
                     and memberships[a][t]+memberships[b][t]==len(users[t])
                     for t in memberships[a].keys() & memberships[b].keys())
         # RAM first, then code savings per byte occupied, then stable IDs.
-        heapq.heappush(heap,(-hard,-slots*4,-Fraction(2*count,sizes[a]+sizes[b]),a,b,count))
+        heapq.heappush(heap,(-hard,-slots*4,_Ratio(-2*count,sizes[a]+sizes[b]),a,b,count))
     for a in sorted(edges):
         for b in sorted(edges[a]):
             if a<b:push(a,b)
@@ -52,12 +72,17 @@ def cluster(model, limit=30000):
         if a not in chains or b not in chains or edges[a][b]!=count:continue
         # IDs are never reused: a newly merged chain gets a fresh identity.
         # Pick orientation by total internal call distance, with stable ties.
+        # All orientations contain these same members. Filter once per merge,
+        # retaining source order and duplicate edges in both sums.
+        members=set(chains[a]) | set(chains[b])
+        local_calls=[c for c in model.calls if c['a'] in members and c['b'] in members]
+        local_hard=[row for row in model.hard if row[0] in members and row[1] in members]
         def distance(order):
             pos={};cursor=0
             for node in order:pos[node]=cursor;cursor+=model.strides[node]
             return sum(abs(pos[c['b']]+c['toff']-pos[c['a']]-c['off'])
-                       for c in model.calls if c['a'] in pos and c['b'] in pos) + sum(
-                       100*abs(pos[b]+toff-pos[a]-off) for a,b,off,toff in model.hard if a in pos and b in pos)
+                       for c in local_calls) + sum(
+                       100*abs(pos[b]+toff-pos[a]-off) for a,b,off,toff in local_hard)
         options=[x+y for x in (chains[a],chains[a][::-1]) for y in (chains[b],chains[b][::-1])]
         options += [x+y for x in (chains[b],chains[b][::-1]) for y in (chains[a],chains[a][::-1])]
         merged=min(options,key=lambda order:(distance(order),order))
@@ -85,10 +110,12 @@ def refine(model, start, scorer, rounds=3):
     lexicographic hard-constraint/RAM/ROM model, with a bounded iteration count.
     """
     order=list(start);score=scorer(order);evaluations=0;accepted=0
+    positions=None
     for _ in range(rounds):
         changed=False
         for node in range(1,len(order)):
-            positions={key:i for i,key in enumerate(order)}
+            if positions is None:
+                positions={key:i for i,key in enumerate(order)}
             at=positions[node];best=order;best_score=score
             # Include strongest neighbors, avoiding unbounded hub fanout.
             peers=sorted(model.adj[node],key=lambda x:(-model.adj[node][x],x))[:12]
@@ -103,6 +130,7 @@ def refine(model, start, scorer, rounds=3):
                 if value<best_score:best,best_score=candidate,value
             if best_score<score:
                 order,score=best,best_score;accepted+=1;changed=True
+                positions=None
         if not changed:break
     return order,dict(evaluations=evaluations,accepted_moves=accepted,model_score=score)
 

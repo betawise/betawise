@@ -251,7 +251,8 @@ finish:
         if name == 'table-count': command.append('--undefined=extra_pointer')
         run(command,directory/'build.log')
         package = json.loads(Path(str(elf)+'.package.json').read_text())
-        expected = [4] if name == 'table-count' else []
+        expected = ([adapter.Image(elf).values['extra_pointer'] - 0x80000000]
+                    if name == 'table-count' else [])
         assert adapter.fixup_module().fixups(elf) == expected
         assert package['total_link_calls'] > 2
         if name == 'table-count': assert package['sizing_retry']

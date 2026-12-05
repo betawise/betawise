@@ -8,7 +8,7 @@ build=$(mktemp -d)
 trap 'rm -rf -- "$build"' EXIT
 
 link() {
-    "${cross}gcc" -Os -g0 -m68000 -msep-data -fomit-frame-pointer \
+    "${cross}gcc" -Os -g0 -m68000 -mno-strict-align -msep-data -fomit-frame-pointer \
         -ffreestanding -fdata-sections -ffunction-sections -DQEMU_TEST \
         -static -nostdlib -Wl,-Ttest.lds,--build-id=none,--emit-relocs \
         -Wl,--defsym,__reloc_size__="$1" crt0.S test.c externs.c -o "$build/test.elf"
@@ -64,10 +64,10 @@ done
 # Stub out firmware-dependent C services so QEMU can drive the message ABI.
 os3k=$(realpath ../../os3k)
 make --no-print-directory -s -C "$os3k" build/version.h
-"${cross}gcc" -Os -m68000 -msep-data -fomit-frame-pointer -fshort-enums \
+"${cross}gcc" -Os -m68000 -mno-strict-align -msep-data -fomit-frame-pointer -fshort-enums \
     -ffreestanding -ffunction-sections -fdata-sections -DOS3K_QEMU_SMOKE \
     -I"$build" -I"$os3k" -c test.c -o "$build/test.o"
-"${cross}gcc" -Os -m68000 -msep-data -c externs.c -o "$build/externs.o"
+"${cross}gcc" -Os -m68000 -mno-strict-align -msep-data -c externs.c -o "$build/externs.o"
 "${cross}gcc" -m68000 -c "$os3k/crt0.S" -o "$build/crt0.o"
 make -C "$build" -f "$os3k/../Makefile.common" CROSS_COMPILE="$cross" \
     OS3K_LIB= 'OBJ=test.o externs.o crt0.o' smoke.OS3KApp
