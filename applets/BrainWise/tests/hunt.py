@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Independent Number Hunt arithmetic, board, controls and pixel acceptance."""
 import sys
+AS3000='--as3000' in sys.argv
+COUNT=12 if AS3000 else 18
 sys.argv.append('--dialog')
 import check as base
 from reference import expression,hunt_reference
@@ -32,8 +34,9 @@ def run(lib):
     arena=(C.c_uint8*912)();C.memset(arena,0xa5,912)
     storage=C.cast(C.byref(arena,8),C.POINTER(C.c_uint8))
     g=base.Game();h=Hunt();boards=0
-    def cells():return [dict(expression=h.cells[i].expression.decode(),answer=h.cells[i].answer,width=h.cells[i].width,height=h.cells[i].height) for i in range(18)]
+    def cells():return [dict(expression=h.cells[i].expression.decode(),answer=h.cells[i].answer,width=h.cells[i].width,height=h.cells[i].height) for i in range(COUNT)]
     def assert_screen():
+        if AS3000:return
         lib.bw_hunt_draw(C.byref(h),C.byref(g))
         state={k:getattr(g,k) for k in ['score','mode','lives']}
         hs={k:getattr(h,k) for k in ['target','cursor','eaten']}
@@ -52,6 +55,7 @@ def run(lib):
                 for c in original:
                     assert value(expression(c['expression']))==c['answer']
                     assert c['width']<=33 and c['height']<=19
+                    if AS3000:assert len(c['expression'])<=7
                 if seed==1:assert_screen()
                 first=next(i for i,c in enumerate(original) if c['answer']==h.target)
                 h.cursor=first
@@ -61,14 +65,14 @@ def run(lib):
                     assert h.eaten==1<<first
                     old=(h.seed,h.eaten,h.target,h.cursor,h.round)
                     lib.bw_hunt_cache(C.byref(h),C.byref(g),None);assert not h.cells
-                    C.memset(storage,0x5a,504)
+                    C.memset(storage,0x5a,COUNT*28)
                     lib.bw_hunt_cache(C.byref(h),C.byref(g),storage)
                     assert cells()==original and old==(h.seed,h.eaten,h.target,h.cursor,h.round)
-                assert list(arena[:8])==[0xa5]*8 and list(arena[8+504:])==[0xa5]*(912-8-504)
+                assert list(arena[:8])==[0xa5]*8 and list(arena[8+COUNT*28:])==[0xa5]*(912-8-COUNT*28)
     h.cursor=0;lib.bw_hunt_move(C.byref(h),C.byref(g),-1,0);assert h.cursor==0
     lib.bw_hunt_move(C.byref(h),C.byref(g),0,-1);assert h.cursor==0
     lib.bw_hunt_move(C.byref(h),C.byref(g),1,0);assert h.cursor==1
-    lib.bw_hunt_move(C.byref(h),C.byref(g),0,1);assert h.cursor==7
+    lib.bw_hunt_move(C.byref(h),C.byref(g),0,1);assert h.cursor==(5 if AS3000 else 7)
     g.mode=2;old=h.cursor;lib.bw_hunt_move(C.byref(h),C.byref(g),1,0);assert h.cursor==old
     hits=g.hits;lib.bw_hunt_collect(C.byref(h),C.byref(g));assert g.hits==hits;assert_screen()
     g.mode=1;lib.bw_hunt_start(C.byref(h),C.byref(g),storage)
@@ -80,8 +84,8 @@ def run(lib):
     for lives in [2,1,0]:
         lib.bw_hunt_collect(C.byref(h),C.byref(g));assert g.lives==lives
     assert g.mode==3 and g.misses==3;assert_screen()
-    print(f'PASS Number Hunt: {boards} boards / 3780 independently evaluated cells, grid bounds, scoring, round completion, loss, pause, cache reconstruction and exact pixels')
+    print(f'PASS Number Hunt {"AS3000 model" if AS3000 else "Neo"}: {boards} boards / {boards*COUNT} independently evaluated cells, grid bounds, scoring, round completion, loss, pause and cache reconstruction'+('' if AS3000 else ', exact pixels'))
 with tempfile.TemporaryDirectory(prefix='hunt-host-') as tmp:
     so=Path(tmp)/'hunt.so'
-    subprocess.run(['cc','-std=c99','-Wall','-Wextra','-Werror','-fPIC','-shared','-O2','-I'+str(base.APP),'-I'+str(base.APP.parents[1]/'os3k'),'-DBW_DIALOG_CACHE=1','-DBW_CACHE_BITMAPS=0',*[str(base.APP/n) for n in ['MathDefense.c','MathExpression.c','Pixels.c','MathDefenseDisplay.c','PracticeMenu.c','NumberHunt.c','tests/LCD.c']],'-o',str(so)],check=True)
+    subprocess.run(['cc','-std=c99','-Wall','-Wextra','-Werror','-fPIC','-shared','-O2','-I'+str(base.APP),'-I'+str(base.APP.parents[1]/'os3k'),'-DBW_DIALOG_CACHE=1','-DBW_CACHE_BITMAPS=0','-DBW_AS3000='+str(int(AS3000)),*[str(base.APP/n) for n in ['MathDefense.c','MathExpression.c','Pixels.c','MathDefenseDisplay.c','PracticeMenu.c','NumberHunt.c','tests/LCD.c']],'-o',str(so)],check=True)
     run(base.library(so))

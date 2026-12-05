@@ -3,6 +3,9 @@
 #include "MathExpression.h"
 typedef enum { BW_ADD, BW_SUB, BW_MULT, BW_DIV, BW_FRACTIONS, BW_POWERS, BW_MIXED, BW_TOPICS } BWTopic;
 typedef enum { BW_MENU, BW_PLAY, BW_PAUSE, BW_OVER } BWMode;
+#ifndef BW_AS3000
+#define BW_AS3000 0
+#endif
 #define BW_ENEMY_WIDTH 48
 #define BW_ENEMY_HEIGHT 24
 #define BW_ENEMY_BYTES (BW_ENEMY_WIDTH * (BW_ENEMY_HEIGHT / 8))

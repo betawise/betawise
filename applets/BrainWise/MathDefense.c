@@ -111,7 +111,7 @@ void bw_game_init(BWGame *g,uint32_t seed){
 void bw_game_start(BWGame *g){
  unsigned i;g->mode=BW_PLAY;g->lives=3;g->score=g->hits=g->misses=0;
  g->elapsed=g->motion=g->spawn=g->lock=0;g->beam_ms=0;g->input_length=0;g->input[0]=0;
- g->lanes=g->topic>=BW_DIV?3:4;
+ g->lanes=BW_AS3000?3:g->topic>=BW_DIV?3:4;
  for(i=0;i<BW_MAX_ENEMIES;++i)g->enemies[i].active=0;
  spawn(g,0);
 }

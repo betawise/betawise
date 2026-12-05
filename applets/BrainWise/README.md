@@ -3,7 +3,7 @@
 Native Neo learning games: Math Defense and Number Hunt. Choose what to practice;
 there is no required course sequence. The applet owns its infix renderer for
 now. No vendor code, TeX engine, host service or additional font applet is used.
-Applet ID: `0xA1B2` in Betawise's assigned block. Neo only; not AS3000.
+Applet ID: `0xA1B2` in Betawise's assigned block. Neo graphics and a separate AS3000 text build.
 
 ## Math Defense
 
@@ -110,10 +110,10 @@ pixel geometry:
 
 | `SPRITES` | Movement | Static RAM |
 | --- | --- | ---: |
-| `dialog` (default) | Cache sprites in borrowed ordinary-dialog tables | 416 bytes |
-| `cached` | Redraw applet-owned spawn-time cached bitmaps | 976 bytes |
-| `expression` | Parse/layout/rasterize each sprite into stack storage | 400 bytes |
-| `screen` | Capture each old sprite from the LCD into stack storage and move it | 400 bytes |
+| `dialog` (default) | Cache sprites in borrowed ordinary-dialog tables | 432 bytes |
+| `cached` | Redraw applet-owned spawn-time cached bitmaps | 992 bytes |
+| `expression` | Parse/layout/rasterize each sprite into stack storage | 416 bytes |
+| `screen` | Capture each old sprite from the LCD into stack storage and move it | 416 bytes |
 
 Dialog mode stores four 48x24 bitmap slots (576 bytes) in the SDK's borrowed
 896-byte ordinary-dialog table span. Only four pointers (16 bytes) live in A5;
@@ -152,7 +152,9 @@ make -C applets/BrainWise check
 python3 applets/BrainWise/tests/native.py
 ```
 
-Default output: `applets/BrainWise/build/BrainWise.OS3KApp`. Alternatives go in
+Default Neo output: `applets/BrainWise/build/BrainWise.OS3KApp`.
+For AS3000 use `make -C applets/BrainWise PLATFORM=as3000`, producing
+`build/as3000/BrainWise.OS3KApp`. Alternatives go in
 `build/cached`, `build/expression` or `build/screen`; these share the applet ID, so install only
 one at a time. The normal applet directory
 build discovers BrainWise automatically. The host check exercises all four backends and covers exact rational
@@ -182,6 +184,42 @@ To export actual, validated emulator LCD pixels for the practice menu and
 populated four-lane addition and three-lane powers/fractions games, use `tests/native.py --screenshots DIR`.
 Exports include native 264x65 PNGs and nearest-neighbor 4x enlargements; these
 come from captured LCD RAM, not from the expected reference images.
+
+## AS3000 text build
+
+AS3000's native DrawBitmap entry is a no-op, so its separate build uses the
+40x4 character display through ordinary ROM text calls. It has no Neo-required
+header flag. Install only the image for your device; the two variants share
+applet ID A1B2. The published default remains the Neo build.
+
+Both games share practice choices, scoring and arithmetic. Defense has three
+text lanes below a status row. Number Hunt uses a 4x3 board; expressions are
+limited to seven characters inside nine-character bracketed cells. Fractions
+and powers use their infix spelling, including nested powers and parentheses.
+Menu navigation and game controls are the same as the Neo build.
+
+Defense disables idle sleep while timed play is active, preserving and
+restoring the firmware's previous sleep policy on pause or focus loss. Static
+Hunt boards can sleep normally. Last-rendered text occupies 160 bytes at the
+tail of borrowed foreground storage, separate from Hunt's 336 bytes of cell
+records. Focus/refresh reacquires the area, reconstructs records and forces a
+redraw. No whole-screen text cache is added to A5. Current applet RAM: 416 bytes.
+
+```sh
+make -C applets/BrainWise PLATFORM=as3000
+python3 applets/BrainWise/tests/as3000.py
+```
+
+Validation on original AS3000 System 3.01: 29 native-key checkpoints pass exact
+independently composed DDRAM text, three identical samples, cursor geometry,
+production cursor hiding and controller display/cursor/blink/shift flags.
+The AS3000 model sweep additionally verifies 210 boards / 2,520 cells across
+all 21 topic/level combinations, including the seven-character fit limit.
+Native coverage includes three moving power/fraction lanes, auto-zap, pause/resume,
+12-cell Hunt navigation, correct/wrong choices, loss/retry, Applets return,
+refresh after cache replacement, and switching back to Defense. Tests use
+fresh disposable flash/RAM and delete raw records by default. Physical device
+performance and other AS3000 firmware images have not been qualified.
 
 ## MathFacts ROM investigation
 
@@ -227,7 +265,7 @@ released on return. A test-only full cache overwrite followed by production
 MSG_REFRESH verifies recovery. It does not certify every vendor screen or
 arbitrary asynchronous firmware operations.
 
-Default applet RAM is 416 bytes versus 976 for owned sprite caches: a net saving
+With both games, default Neo applet RAM is 432 bytes versus 992 for owned sprite caches: a net saving
 of 560 bytes after adding four pointers. Bounded stack workspace is additional.
 Custom glyph tables remain 534 bytes in flash plus the seven-byte heart icon.
 No full-screen bitmap is moved onto the stack.
@@ -236,6 +274,7 @@ Physical-device gameplay and multiplayer have not been qualified.
 
 ## Source organization and performance
 
+- `AS3000Display.c/.h`: character presentation and borrowed text cache.
 - `NumberHunt.c/.h`: deterministic grid generation, collection and rendering.
 - `PracticeMenu.c/.h`: small-font launcher, selectors and operation previews.
 - `MathDefense.c/.h`: question generation, targeting and game state.

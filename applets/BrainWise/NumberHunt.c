@@ -13,7 +13,8 @@ void bw_hunt_cache(BWHunt *h,const BWGame *g,uint8_t *storage){
   BWEnemy e={0};BWHuntCell *cell=&h->cells[i];unsigned attempt;
   /* Retry deterministic candidates until the expression fits one grid cell. */
   for(attempt=0;attempt<256;++attempt){if(!bw_generate(&generator,&e))continue;
-   if(e.width<=33&&e.height<=19&&strlen(e.expression)<sizeof(cell->expression))break;
+   if(e.width<=33&&e.height<=19&&strlen(e.expression)<sizeof(cell->expression)&&
+      (!BW_AS3000||strlen(e.expression)<=7))break;
   }
   if(attempt==256){
    static const char examples[][8]={"2+2","3-1","2*2","4/2","2/2","2^2","2+2"};

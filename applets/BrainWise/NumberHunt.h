@@ -1,7 +1,7 @@
 #ifndef BRAINWISE_NUMBER_HUNT_H
 #define BRAINWISE_NUMBER_HUNT_H
 #include "MathDefense.h"
-enum { BW_HUNT_COLS=6, BW_HUNT_ROWS=3, BW_HUNT_CELLS=18 };
+enum { BW_HUNT_COLS=BW_AS3000?4:6, BW_HUNT_ROWS=3, BW_HUNT_CELLS=BW_HUNT_COLS*BW_HUNT_ROWS };
 typedef struct {
  char expression[24];
  uint16_t answer;
