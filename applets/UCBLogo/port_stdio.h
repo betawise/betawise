@@ -1,4 +1,14 @@
 #include <stdio.h>
+/* The port uses its own stream handles, including with Newlib headers. */
+#undef stdin
+#undef stdout
+#undef stderr
+#undef feof
+#undef ferror
+#undef clearerr
+#undef getc
+#undef putc
+extern FILE *stdin, *stdout, *stderr;
 char *neo_fgets(char *, int, FILE *);
 int neo_fputc(int, FILE *);
 int neo_fputs(const char *, FILE *);

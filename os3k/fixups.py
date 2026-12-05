@@ -40,7 +40,10 @@ def fixups(image):
         if kind != R_68K_32:
             continue
         address = rel.offset
-        if HEADER_FIELDS.get(address) == symbol.name or symbol.section == "SHN_ABS":
+        # Bare-metal GAS may resolve a global entry alias to section+offset.
+        # Accept the exact header value, independently of the relocation name.
+        header_name = HEADER_FIELDS.get(address)
+        if (header_name and rel.target == values[header_name]) or symbol.section == "SHN_ABS":
             continue
         offset = address - RAM_BASE
         if not got_size <= offset <= image_size - 4 or offset % 2:

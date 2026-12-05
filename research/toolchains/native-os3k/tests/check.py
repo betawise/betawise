@@ -61,6 +61,22 @@ def symbols(image):
     return {s.name: s['st_value'] for s in image.get_section_by_name('.symtab').iter_symbols()}
 
 
+BUILTINS = 'libgcc'
+CRT_ARCHIVE = None
+MATH = False
+
+
+def runtime_libraries():
+    names=['libm.a','libos3k-support.a'] if MATH else []
+    if BUILTINS=='libgcc': names.append('libgcc.a')
+    result=[run([PREFIX+'gcc','-print-file-name='+name]).stdout.decode().strip() for name in names]
+    if BUILTINS=='compiler-rt':
+        if CRT_ARCHIVE is None or not CRT_ARCHIVE.is_file():
+            raise RuntimeError('compiler-rt tests require --compiler-rt-archive')
+        result.append(str(CRT_ARCHIVE.resolve()))
+    return result
+
+
 class NativeLink(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='os3k-native-')
@@ -71,7 +87,7 @@ class NativeLink(unittest.TestCase):
         source = self.out / 'test.s'
         source.write_text(HEADER + text)
         obj, output = self.out / 'test.o', self.out / 'test.elf'
-        run(['m68k-linux-gnu-as', '-m68000', source, '-o', obj])
+        run([PREFIX+'as', '-m68000', source, '-o', obj])
         options = ['--os3k'] if native else []
         if relax:
             options += ['--os3k-relax-rom']
@@ -721,10 +737,12 @@ target: .space 2
         for mode in ('-msep-data', '-fPIC'):
             for name, compiler in [('stock', 'm68k-linux-gnu-gcc'), ('patched', PREFIX+'gcc')]:
                 out = self.out / (name+'.s')
-                run([compiler, '-m68000', '-Os', '-fomit-frame-pointer', mode,
+                run([compiler, *(['-mno-os3k-relax'] if name == 'patched' else []), '-msoft-float', '-mno-strict-align',
+                     *(['-mno-sep-data'] if mode == '-fPIC' else []),
+                     '-m68000', '-Os', '-fomit-frame-pointer', mode,
                      '-S', src, '-o', out])
                 text = '\n'.join(line for line in out.read_text().splitlines()
-                                  if '.ident' not in line)
+                                  if '.ident' not in line and '.note.GNU-stack' not in line)
                 assemblies[name, mode] = text
         self.assertEqual(assemblies['stock', '-fPIC'], assemblies['patched', '-fPIC'])
         self.assertIn('move.l %a5,-(%sp)', assemblies['stock', '-msep-data'])
@@ -744,10 +762,74 @@ target: .space 2
     def test_speed_placement_rebasing_on_m68000(self):
         self.exercise_crt(far=True,gap=80000,speed_placement=True)
 
+    def test_header_entry_alias(self):
+        output,_=self.link('.text\n.globl handler,Os3kEntry\nhandler: rts\n.set Os3kEntry,handler\n')
+        self.assertEqual(fixups(output),[])
+        # An entry with a different value must not become a header exception.
+        source=self.out/'bad-header.s'
+        source.write_text(HEADER.replace('.long Os3kEntry','.long Os3kEntry+2')+
+                          '.text\n.globl Os3kEntry\nOs3kEntry: rts\n')
+        obj=self.out/'bad-header.o'
+        run([PREFIX+'as','-m68000',source,'-o',obj])
+        result=run([PREFIX+'ld','--os3k','--gc-sections','--emit-relocs','-static',
+                    '-T',HERE/'os3k-native.lds',obj,'-o',self.out/'bad.elf'],success=False)
+        self.assertNotEqual(result.returncode,0)
+
+    def test_elf_compiler_defaults(self):
+        if 'm68k-elf-' not in PREFIX:
+            self.skipTest('ELF defaults only')
+        src=self.out/'defaults.c'
+        src.write_text("""
+#ifndef __OS3K_RELAX__
+#error Missing OS3K relaxation default
+#endif
+#ifdef __linux__
+#error Bare-metal compiler must not define Linux
+#endif
+#ifdef __HAVE_68881__
+#error Hardware floating point is not an SDK default
+#endif
+_Static_assert(sizeof(enum { small=1 })==1,"short enum ABI");
+_Static_assert(__builtin_types_compatible_p(__SIZE_TYPE__,unsigned int),"size type ABI");
+extern int object;
+int load(void) { return object; }
+""")
+        out=self.out/'defaults.s'
+        run([PREFIX+'gcc','-Os','-S',src,'-o',out])
+        self.assertIn('.os3k.groups',out.read_text())
+        macros=run([PREFIX+'gcc','-mno-os3k-relax','-dM','-E','-x','c','/dev/null']).stdout.decode()
+        self.assertNotIn('#define __OS3K_RELAX__',macros)
+
+    def test_nontrig_math_does_not_link_trig(self):
+        if not MATH:
+            self.skipTest('shared math is explicitly disabled')
+        if 'm68k-elf-' not in PREFIX:
+            self.skipTest('standalone runtime only')
+        source=self.out/'nontrig.c'
+        source.write_text('extern double sqrt(double);\nvolatile double input=4, result;\n'
+                          'void Os3kEntry(void) { result=sqrt(input); }\n')
+        obj=self.out/'nontrig.o'
+        run([PREFIX+'gcc','-Os','-ffunction-sections','-fdata-sections','-c',source,'-o',obj])
+        libraries=runtime_libraries()
+        output,_=self.link('',extra=[obj,'--start-group',*libraries,'--end-group'])
+        names=symbols(elf(output))
+        self.assertIn('sqrt',names)
+        self.assertFalse(any('rem_pio2' in name or name in ('sin','cos','sinf','cosf',
+                             '__kernel_sin','__kernel_cos') for name in names))
+        self.assertNotIn('_impure_ptr',names)
+        self.assertNotIn('impure_data',names)
+        self.assertNotIn('os3k_math_signgam',names)
+        self.assertEqual(fixups(output),[])
+
+    def test_elf_runtime_libraries(self):
+        if 'm68k-elf-' not in PREFIX:
+            self.skipTest('ELF runtime build only')
+        self.exercise_crt(far=True,gap=80000,runtime=True)
+
     def test_native_crt_with_ordinary_got_reference(self):
         self.exercise_crt(far=True,gap=80000,legacy_got=True)
 
-    def exercise_crt(self, *, far=False, optimization='-Os', frame='-fomit-frame-pointer', gap=40000, speed_placement=False, legacy_got=False):
+    def exercise_crt(self, *, far=False, optimization='-Os', frame='-fomit-frame-pointer', gap=40000, speed_placement=False, legacy_got=False, runtime=False):
         # Execute the actual SDK CRT and freshly compiled C at two independent
         # flash/RAM placements. No firmware services or saved sessions involved.
         code = self.out / 'applet.c'
@@ -880,6 +962,17 @@ int BwProcessMessage(int msg, unsigned param, unsigned *status) {
     return 0;
 }
 """)
+        runtime_objects = []
+        if runtime:
+            smoke = self.out/'runtime-smoke.c'
+            smoke.write_text((HERE/'tests/runtime-smoke.c').read_text())
+            smoke_obj = self.out/'runtime-smoke.o'
+            run([PREFIX+'gcc','-Os','-ffunction-sections','-fdata-sections',
+                 *(['-DOS3K_TEST_LIBM'] if MATH else []),
+                 *(['-DOS3K_TEST_LIBGCC'] if BUILTINS == 'libgcc' else []),'-c',smoke,'-o',smoke_obj])
+            runtime_objects = [smoke_obj, '--start-group'] + runtime_libraries() + ['--end-group']
+            code.write_text(code.read_text().replace('int BwProcessMessage(', 'extern int runtime_smoke(void);\nint BwProcessMessage(').replace(
+                '    if (msg != 24', '    int runtime_result=runtime_smoke(); if (runtime_result) return 40+runtime_result;\n    if (msg != 24'))
         flag_source, flag_obj = self.out / 'flags.s', self.out / 'flags.o'
         lines = ['.text', '.globl native_flags', 'native_flags:',
                  ' lea 0(%pc),%a1',
@@ -904,7 +997,7 @@ int BwProcessMessage(int msg, unsigned param, unsigned *status) {
              frame, '-ffunction-sections', '-fdata-sections', '-mos3k-relax',
              '-c', code, '-o', obj])
         run(['m68k-linux-gnu-gcc', '-m68000', '-c', HERE / 'crt0-native.S', '-o', crt])
-        extra = [obj, crt, flag_obj]
+        extra = [obj, crt, flag_obj] + runtime_objects
         if speed_placement: extra += ['--os3k-speed-placement']
         if far:
             padding, padding_obj = self.out/'padding.s', self.out/'padding.o'
@@ -915,9 +1008,19 @@ int BwProcessMessage(int msg, unsigned param, unsigned *status) {
         for relax in (False, True):
             with self.subTest(relax=relax):
                 output, _ = self.link('', extra=extra, relax=relax)
-                self.assertEqual(len(fixups(output)), 7)
+                self.assertGreaterEqual(len(fixups(output)), 7) if runtime else self.assertEqual(len(fixups(output)), 7)
                 image = elf(output)
                 v = symbols(image)
+                if runtime:
+                    self.assertNotIn('_impure_ptr',v)
+                    self.assertNotIn('impure_data',v)
+                    states={sym.name:sym['st_size'] for sym in image.get_section_by_name('.symtab').iter_symbols()}
+                    if MATH:
+                        self.assertEqual(states['os3k_math_errno'],4)
+                        self.assertEqual(states['os3k_math_signgam'],4)
+                    else:
+                        self.assertNotIn('os3k_math_errno',states)
+                        self.assertNotIn('os3k_math_signgam',states)
                 flat = self.out / 'applet.bin'
                 run(['m68k-linux-gnu-objcopy', '-O', 'binary', output, flat])
                 driver = self.out / 'driver.s'
@@ -939,7 +1042,7 @@ _start:
  bne fail
  moveq #0,%d1
  bra exit
-fail: moveq #1,%d1
+fail: move.l %d0,%d1
 exit: moveq #1,%d0
  trap #0
 test:
@@ -986,7 +1089,7 @@ status: .space 4
         source = self.out / 'ordinary.s'
         source.write_text('.text\n.globl _start\n_start: move.l data@GOT(%a5),%a0\n rts\n.data\ndata: .long 123\n')
         obj = self.out / 'ordinary.o'
-        run(['m68k-linux-gnu-as', '-m68000', source, '-o', obj])
+        run([PREFIX+'as', '-m68000', source, '-o', obj])
         binaries = []
         for name, linker in [('stock', 'm68k-linux-gnu-ld'), ('patched', PREFIX + 'ld')]:
             output, flat = self.out / (name+'.elf'), self.out / (name+'.bin')
@@ -999,6 +1102,12 @@ status: .space 4
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--prefix', required=True)
+    parser.add_argument('--builtins',choices=['libgcc','compiler-rt'],default='libgcc')
+    parser.add_argument('--compiler-rt-archive',type=Path)
+    parser.add_argument('--math',action='store_true',help='exercise the explicitly installed shared libm')
     args, rest = parser.parse_known_args()
     PREFIX = args.prefix
+    BUILTINS = args.builtins
+    MATH = args.math
+    CRT_ARCHIVE = args.compiler_rt_archive
     unittest.main(argv=[sys.argv[0], *rest], verbosity=2)

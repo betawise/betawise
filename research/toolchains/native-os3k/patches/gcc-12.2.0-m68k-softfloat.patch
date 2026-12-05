@@ -1,0 +1,339 @@
+# Backport upstream libgcc m68k soft-float fixes without changing the compiler ABI.
+# e0c1476d5d7c450b1b16a40364cea4e91237ea93 (2023-11-10)
+# 0115ef57efa9966fa7f448185dd5c741f58d4fac (2025-01-07)
+--- a/libgcc/config/m68k/fpgnulib.c
++++ b/libgcc/config/m68k/fpgnulib.c
+@@ -54,6 +54,7 @@
+ #define SIGNBIT		0x80000000L
+ #define HIDDEN		(1L << 23L)
+ #define SIGN(fp)	((fp) & SIGNBIT)
++#define EXPMASK		0xFFL
+ #define EXP(fp)		(((fp) >> 23L) & 0xFF)
+ #define MANT(fp)	(((fp) & 0x7FFFFFL) | HIDDEN)
+ #define PACK(s,e,m)	((s) | ((e) << 23L) | (m))
+@@ -263,6 +264,9 @@
+       mant &= ~HIDDEN;
+     }
+   exp = exp - EXCESS + EXCESSD;
++  /* Handle inf and NaN */
++  if (exp == EXPMASK - EXCESS + EXCESSD)
++    exp = EXPDMASK;
+   dl.l.upper |= exp << 20;
+   dl.l.upper |= mant >> 3;
+   dl.l.lower = mant << 29;
+@@ -296,40 +300,52 @@
+   /* shift double mantissa 6 bits so we can round */
+   sticky |= mant & ((1 << 6) - 1);
+   mant >>= 6;
+-
+-  /* Check for underflow and denormals.  */
+-  if (exp <= 0)
+-    {
+-      if (exp < -24)
+-	{
+-	  sticky |= mant;
++  if (exp == EXPDMASK - EXCESSD + EXCESS)
++    {
++      exp = EXPMASK;
++      mant = mant >> 1 | (mant & 1) | !!sticky;
++    }
++  else
++    {
++      /* Check for underflow and denormals.  */
++      if (exp <= 0)
++	{
++	  if (exp < -24)
++	    {
++	      sticky |= mant;
++	      mant = 0;
++	    }
++	  else
++	    {
++	      sticky |= mant & ((1 << (1 - exp)) - 1);
++	      mant >>= 1 - exp;
++	    }
++	  exp = 0;
++	}
++
++      /* now round */
++      shift = 1;
++      if ((mant & 1) && (sticky || (mant & 2)))
++	{
++	  int rounding = exp ? 2 : 1;
++
++	  mant += 1;
++
++	  /* did the round overflow? */
++	  if (mant >= (HIDDEN << rounding))
++	    {
++	      exp++;
++	      shift = rounding;
++	    }
++	}
++      /* shift down */
++      mant >>= shift;
++      if (exp >= EXPMASK)
++	{
++	  exp = EXPMASK;
+ 	  mant = 0;
+ 	}
+-      else
+-	{
+-	  sticky |= mant & ((1 << (1 - exp)) - 1);
+-	  mant >>= 1 - exp;
+-	}
+-      exp = 0;
+-    }
+-  
+-  /* now round */
+-  shift = 1;
+-  if ((mant & 1) && (sticky || (mant & 2)))
+-    {
+-      int rounding = exp ? 2 : 1;
+-
+-      mant += 1;
+-
+-      /* did the round overflow? */
+-      if (mant >= (HIDDEN << rounding))
+-	{
+-	  exp++;
+-	  shift = rounding;
+-	}
+-    }
+-  /* shift down */
+-  mant >>= shift;
++    }
+ 
+   mant &= ~HIDDEN;
+ 
+@@ -434,10 +450,37 @@
+     }
+ 
+   exp = EXPD (dl) - EXCESSD + EXCESSX;
++
++  dl.l.upper &= MANTDMASK;
++
++  /* Recover from a denorm. */
++  if (exp == -EXCESSD + EXCESSX)
++    {
++      exp++;
++      while ((dl.l.upper & HIDDEND) == 0)
++	{
++	  exp--;
++	  dl.l.upper = (dl.l.upper << 1) | (dl.l.lower >> 31);
++	  dl.l.lower = dl.l.lower << 1;
++	}
++    }
++
++  /* Handle inf and NaN */
++  else if (exp == EXPDMASK - EXCESSD + EXCESSX)
++    {
++      exp = EXPXMASK;
++      /* Add hidden one bit for NaN */
++      if (dl.l.upper != 0 || dl.l.lower != 0)
++        dl.l.upper |= HIDDEND;
++    }
++  else
++    {
++      dl.l.upper |= HIDDEND;
++    }
++
+   ldl.l.upper |= exp << 16;
+-  ldl.l.middle = HIDDENX;
+   /* 31-20: # mantissa bits in ldl.l.middle - # mantissa bits in dl.l.upper */
+-  ldl.l.middle |= (dl.l.upper & MANTDMASK) << (31 - 20);
++  ldl.l.middle = dl.l.upper << (31 - 20);
+   /* 1+20: explicit-integer-bit + # mantissa bits in dl.l.upper */
+   ldl.l.middle |= dl.l.lower >> (1 + 20);
+   /* 32 - 21: # bits of dl.l.lower in ldl.l.middle */
+@@ -466,9 +509,38 @@
+     }
+ 
+   exp = EXPX (ldl) - EXCESSX + EXCESSD;
+-  /* ??? quick and dirty: keep `exp' sane */
+-  if (exp >= EXPDMASK)
+-    exp = EXPDMASK - 1;
++  /* Check for underflow and denormals. */
++  if (exp <= 0)
++    {
++      long shift = 1 - exp;
++      if (shift > 52)
++	{
++	  ldl.l.middle = 0;
++	  ldl.l.lower = 0;
++	}
++      else if (shift >= 32)
++	{
++	  ldl.l.lower = (ldl.l.middle) >> (shift - 32);
++          ldl.l.middle = 0;
++	}
++      else
++	{
++	  ldl.l.lower = (ldl.l.middle << (32 - shift)) | (ldl.l.lower >> shift);
++          ldl.l.middle = ldl.l.middle >> shift;
++	}
++      exp = 0;
++    }
++  else if (exp == EXPXMASK - EXCESSX + EXCESSD)
++    {
++      exp = EXPDMASK;
++      ldl.l.middle |= ldl.l.lower;
++    }
++  else if (exp >= EXPDMASK)
++    {
++      exp = EXPDMASK;
++      ldl.l.middle = 0;
++      ldl.l.lower = 0;
++    }
+   dl.l.upper |= exp << (32 - (EXPDBITS + 1));
+   /* +1-1: add one for sign bit, but take one off for explicit-integer-bit */
+   dl.l.upper |= (ldl.l.middle & MANTXMASK) >> (EXPDBITS + 1 - 1);
+@@ -513,10 +585,31 @@
+ 
+ /* convert a long double to an int */
+ long
+-__fixxfsi (long double ld)
+-{
+-  long foo = __fixdfsi ((double) ld);
+-  return foo;
++__fixxfsi (long double a)
++{
++  union long_double_long ldl;
++  long exp;
++
++  ldl.ld = a;
++
++  exp = EXPX (ldl);
++  if (exp == 0 && ldl.l.middle == 0 && ldl.l.lower == 0)
++    return 0;
++
++  exp = exp - EXCESSX - 32;
++
++  if (exp >= 0)
++    {
++      /* Return largest integer.  */
++      return SIGNX (ldl) ? 0x80000000L : 0x7fffffffL;
++    }
++
++  if (exp <= -32)
++    return 0;
++
++  ldl.l.middle >>= -exp;
++
++  return SIGNX (ldl) ? -ldl.l.middle : ldl.l.middle;
+ }
+ 
+ /* The remaining provide crude math support by working in double precision.  */
+--- a/libgcc/config/m68k/lb1sf68.S
++++ b/libgcc/config/m68k/lb1sf68.S
+@@ -682,7 +682,7 @@
+ 	.globl	SYM (_fpCCR)
+ 	.globl  $_exception_handler
+ 
+-QUIET_NaN      = 0xffffffff
++QUIET_NaN      = 0x7fffffff
+ 
+ D_MAX_EXP      = 0x07ff
+ D_BIAS         = 1022
+@@ -738,7 +738,7 @@
+ 
+ Ld$infty:
+ Ld$overflow:
+-| Return a properly signed INFINITY and set the exception flags 
++| Return a properly signed INFINITY and set the exception flags
+ 	movel	IMM (0x7ff00000),d0
+ 	movel	IMM (0),d1
+ 	orl	d7,d0
+@@ -747,9 +747,10 @@
+ 	PICJUMP	$_exception_handler
+ 
+ Ld$underflow:
+-| Return 0 and set the exception flags 
++| Return a properly signed 0 and set the exception flags
+ 	movel	IMM (0),d0
+ 	movel	d0,d1
++	orl	d7,d0
+ 	movew	IMM (INEXACT_RESULT+UNDERFLOW),d7
+ 	moveq	IMM (DOUBLE_FLOAT),d6
+ 	PICJUMP	$_exception_handler
+@@ -758,6 +759,7 @@
+ | Return a quiet NaN and set the exception flags
+ 	movel	IMM (QUIET_NaN),d0
+ 	movel	d0,d1
++	bset	IMM (31),d1
+ 	movew	IMM (INEXACT_RESULT+INVALID_OPERATION),d7
+ 	moveq	IMM (DOUBLE_FLOAT),d6
+ 	PICJUMP	$_exception_handler
+@@ -1430,6 +1432,8 @@
+ 	bge	2f			|
+ 	movel	d0,d0           	| check for zero, since we don't  '
+ 	bne	Ladddf$ret		| want to return -0 by mistake
++	movel	d1,d1			|
++	bne	Ladddf$ret		|
+ 	bclr	IMM (31),d7		|
+ 	bra	Ladddf$ret		|
+ 2:
+@@ -2127,6 +2131,7 @@
+ | If d2 == 0x7ff00000 we have to check d3.
+ 	tstl	d3		|
+ 	bne	Ld$inop		| if d3 <> 0, b is NaN
++	movel	a0,d7		| put a's sign
+ 	bra	Ld$underflow	| else b is +/-INFINITY, so signal underflow
+ 
+ Ldivdf$a$nf:
+@@ -2137,8 +2142,7 @@
+ | If a is INFINITY we have to check b
+ 	cmpl	d7,d2		| compare b with INFINITY 
+ 	bge	Ld$inop		| if b is NaN or INFINITY return NaN
+-	tstl	d3		|
+-	bne	Ld$inop		| 
++	movl	a0,d7		| restore sign bit to d7
+ 	bra	Ld$overflow	| else return overflow
+ 
+ | If a number is denormalized we put an exponent of 1 but do not put the 
+@@ -2233,6 +2237,7 @@
+ #endif
+ 	beq	2f		| if not loop back
+ 	bra	1b              |
++	movel	a0,d7		| get back sign bit into d7
+ 	bra	Ld$underflow	| safety check, shouldn't execute '
+ 2:	orl	d6,d2		| this is a trick so we don't lose  '
+ 	orl	d7,d3		| the bits which were flushed right
+@@ -2595,7 +2600,7 @@
+ 	.globl	SYM (_fpCCR)
+ 	.globl  $_exception_handler
+ 
+-QUIET_NaN    = 0xffffffff
++QUIET_NaN    = 0x7fffffff
+ SIGNL_NaN    = 0x7f800001
+ INFINITY     = 0x7f800000
+ 
+@@ -2653,7 +2658,7 @@
+ 
+ Lf$infty:
+ Lf$overflow:
+-| Return a properly signed INFINITY and set the exception flags 
++| Return a properly signed INFINITY and set the exception flags
+ 	movel	IMM (INFINITY),d0
+ 	orl	d7,d0
+ 	moveq	IMM (INEXACT_RESULT+OVERFLOW),d7
+@@ -2661,8 +2666,9 @@
+ 	PICJUMP	$_exception_handler
+ 
+ Lf$underflow:
+-| Return 0 and set the exception flags 
++| Return a properly signed 0 and set the exception flags
+ 	moveq	IMM (0),d0
++	orl	d7,d0
+ 	moveq	IMM (INEXACT_RESULT+UNDERFLOW),d7
+ 	moveq	IMM (SINGLE_FLOAT),d6
+ 	PICJUMP	$_exception_handler
+@@ -2983,7 +2989,7 @@
+ #else
+ 	cmpl	IMM (0xff),d2
+ #endif
+-	bhi	1f
++	bge	1f
+ 	bclr	IMM (FLT_MANT_DIG-1),d0
+ #ifndef __mcoldfire__
+ 	lslw	IMM (7),d2

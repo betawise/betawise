@@ -1,3 +1,4 @@
+#include "port_stdio.h"
 #include "logo.h"
 #include "globals.h"
 #include <stdint.h>

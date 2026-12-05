@@ -92,3 +92,35 @@ Reproduce with [README.md](README.md): rebuild, run `tests/check.py`, compare
 `tests/compare_shared_bases.py` provides an optional temporary-object diagnostic
 ablation; it is not part of native production linking. Generated images, logs and
 RAM samples are disposable. Size policy is not a measured throughput guarantee.
+
+## A-line inlining estimate: not useful
+
+December 4, 2026: sources frozen at `e595fb8f2209`, with MicroPython upstream
+`0fd6c573ea815774668bbb16b8e197c8822368b2` and private snapshots of the available
+native GCC/ld binaries, independent of the concurrent compiler rebuild.
+
+| Image | Baseline ROM | All eligible normal calls: growth | Selective normal calls: saving | Selective including tails: saving |
+| --- | ---: | ---: | ---: | ---: |
+| BetaWriter production Neo | 57,748 | 474 | 2 | 28 |
+| MicroPython minimal | 113,224 | 88 | 4 | 28 |
+| MicroPython core | 157,152 | 80 | 10 | 34 |
+| MicroPython basic | 159,824 | 88 | 6 | 30 |
+| MicroPython extra | 213,516 | 72 | 16 | 40 |
+
+These are fixed-layout estimates, not transformed/relinked image sizes. Most
+calls already occupy two or four bytes. The small selective savings do not
+justify implementing this optimization; retain the existing syscall stubs.
+
+Reproduction: archive the source revision and pinned MicroPython upstream into
+a disposable tree; use `compare.py`'s native relative/placement overlay to build
+the SDK, production Neo BetaWriter and all four MicroPython levels. Freeze the
+compiler/linker binaries before building. Read final ELF `R_68K_NONE` group
+sites and decode branch, relative call/address and restore-only tail sequences
+against named two-byte entries from `os3k/syscall.c`. Replace eligible normal
+calls with six bytes (`PEA return(PC)` plus A-line), and tails with two bytes,
+preserving epilogues. Selective policy chooses only shorter replacements.
+Credit two bytes per stub only when every reference is replaced; retain cached
+register targets and address-taken entries. Do not credit placement cascades,
+register allocation or frame changes. All retained stubs were accounted for;
+baseline flat sizes, independent fixup tables and frozen tool hashes passed.
+Temporary builds, binaries, counting script and raw records were discarded.

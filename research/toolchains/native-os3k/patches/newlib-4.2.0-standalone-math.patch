@@ -1,0 +1,83 @@
+--- a/newlib/libm/common/fdlibm.h
++++ b/newlib/libm/common/fdlibm.h
+@@ -16,6 +16,14 @@
+ #include <sys/types.h>
+ #include <machine/ieeefp.h>
+ #include "math_config.h"
++
++/* OS3K has one math context per applet, without Newlib's libc state. */
++#ifdef __OS3K__
++extern int *__signgam (void);
++#define _LIBM_SIGNGAM (*__signgam ())
++#else
++#define _LIBM_SIGNGAM _REENT_SIGNGAM (_REENT)
++#endif
+ 
+ /* Most routines need to check whether a float is finite, infinite, or not a
+    number, and many need to know whether the result of an operation will
+--- a/newlib/libm/mathfp/er_gamma.c
++++ b/newlib/libm/mathfp/er_gamma.c
+@@ -33,5 +33,5 @@
+ 
+ double gamma(double x)
+ {
+-  return gamma_r(x, &(_REENT_SIGNGAM(_REENT)));
++  return gamma_r(x, &(_LIBM_SIGNGAM));
+ }
+--- a/newlib/libm/mathfp/er_lgamma.c
++++ b/newlib/libm/mathfp/er_lgamma.c
+@@ -401,5 +401,5 @@
+ double
+ lgamma(double x)
+ {
+-  return lgamma_r(x, &(_REENT_SIGNGAM(_REENT)));
++  return lgamma_r(x, &(_LIBM_SIGNGAM));
+ }
+--- a/newlib/libm/mathfp/erf_lgamma.c
++++ b/newlib/libm/mathfp/erf_lgamma.c
+@@ -247,5 +247,5 @@
+ 
+ float lgammaf(float x)
+ {
+-  return lgammaf_r(x, &(_REENT_SIGNGAM(_REENT)));
++  return lgammaf_r(x, &(_LIBM_SIGNGAM));
+ }
+--- a/newlib/libm/mathfp/erf_gamma.c
++++ b/newlib/libm/mathfp/erf_gamma.c
+@@ -35,5 +35,5 @@
+ 
+ float gammaf(float x)
+ {
+-  return gammaf_r(x, &(_REENT_SIGNGAM(_REENT)));
++  return gammaf_r(x, &(_LIBM_SIGNGAM));
+ }
+--- a/newlib/libm/math/w_lgamma.c
++++ b/newlib/libm/math/w_lgamma.c
+@@ -32,10 +32,10 @@
+ #endif
+ {
+ #ifdef _IEEE_LIBM
+-	return __ieee754_lgamma_r(x,&(_REENT_SIGNGAM(_REENT)));
++	return __ieee754_lgamma_r(x,&(_LIBM_SIGNGAM));
+ #else
+         double y;
+-        y = __ieee754_lgamma_r(x,&(_REENT_SIGNGAM(_REENT)));
++        y = __ieee754_lgamma_r(x,&(_LIBM_SIGNGAM));
+         if(_LIB_VERSION == _IEEE_) return y;
+         if(!finite(y)&&finite(x)) {
+ 	    /* lgamma(finite) overflow */
+--- a/newlib/libm/math/wf_lgamma.c
++++ b/newlib/libm/math/wf_lgamma.c
+@@ -26,10 +26,10 @@
+ #endif
+ {
+ #ifdef _IEEE_LIBM
+-	return __ieee754_lgammaf_r(x,&(_REENT_SIGNGAM(_REENT)));
++	return __ieee754_lgammaf_r(x,&(_LIBM_SIGNGAM));
+ #else
+         float y;
+-        y = __ieee754_lgammaf_r(x,&(_REENT_SIGNGAM(_REENT)));
++        y = __ieee754_lgammaf_r(x,&(_LIBM_SIGNGAM));
+         if(_LIB_VERSION == _IEEE_) return y;
+         if(!finitef(y)&&finitef(x)) {
+ 	    /* lgammaf(finite) overflow */

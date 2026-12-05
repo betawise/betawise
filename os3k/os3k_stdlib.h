@@ -123,13 +123,19 @@ typedef void FILE;
 /** @brief Secondary ROM output stream token. */
 #define stderr  ((FILE*)2)
 
-/** @brief Read the ROM's error number without clearing it.
- * @return The current ROM error number.
+/** @brief Locate the writable firmware errno cell without applet RAM state.
+ *
+ * Qualified on AS3000 3.01, Neo 3.01 and Neo 3.21. Extracts the address
+ * from the known getter instruction layout on each call; no pointer is
+ * cached. Firmware calls and callbacks share this cell with the application.
  */
-int _OS3K_errno(void);
+int *_OS3K_errno_location(void);
 
-/** @brief Read the ROM's error number. This expression is read-only. */
-#define errno (_OS3K_errno())
+/** @brief Read or assign the firmware's shared error number. */
+#ifdef errno
+#undef errno
+#endif
+#define errno (*_OS3K_errno_location())
 
 /** @brief Read one translated keyboard character through the ROM.
  * @return Character code.
