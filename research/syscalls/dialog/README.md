@@ -256,3 +256,9 @@ documentation is discarded.
 The [research demo applet](demo/README.md) includes source, build rules, a
 layout selector, local checks and a disposable MAME launcher.
 See the [revised selected-state screenshots](screenshots/selected/font-dialogs.png).
+
+## Borrowable storage follow-up (2026-12-05)
+
+See [the hash-pinned storage audit](storage.md) for the 960-byte ordinary
+dialog table block on both Neo ROMs, secondary-A0 pointer discovery, global
+font-dialog pool ownership, and the old-ROM internal implementation search.

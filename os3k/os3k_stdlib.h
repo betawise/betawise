@@ -4,7 +4,7 @@
 #include "os3k_keyboard.h"
 
 /** @file os3k_stdlib.h
- * @brief Firmware string helpers, standard-library functions, and stream I/O.
+ * @brief Firmware string helpers, temporary workspace, standard library and I/O.
  */
 
 #include <stdbool.h>
@@ -113,6 +113,38 @@ void _OS3K_FormatInt32(int32_t value, uint32_t radix, char* buffer);
  * @return True when formatted, false when the radix was rejected.
  */
 bool FormatInt32(int32_t value, uint32_t radix, char* buffer);
+
+/** @brief Borrow 896 bytes of shared firmware storage for foreground work.
+ *
+ * May be retained between callbacks while the applet remains foreground and
+ * no operation reuses the ordinary dialog item tables. This is disposable
+ * storage: the bytes are not preserved across applet switches, native dialogs,
+ * or firmware UI that uses those tables (including the Applets/font choosers).
+ * Even during one activation, invoking such UI ends the contents' lifetime.
+ * System-key dialogs can open before the applet sees a key, without any
+ * MSG_KILLFOCUS. For example, APPLET_FLAG_ALLOW_FONT_DIALOG enables the Neo
+ * Ctrl+Shift+Command+F font chooser. Other enabled system keys that open UI
+ * can likewise reuse these tables. Merely remaining foreground is insufficient;
+ * handle the resulting refresh/return path and rebuild even after cancellation.
+ * Suspend use before those operations; reacquire and rebuild after returning,
+ * and on MSG_SETFOCUS or MSG_REFRESH. Invalidate retained pointers on
+ * MSG_KILLFOCUS. A numerically unchanged address does not preserve contents.
+ * Do not use for state that must survive focus loss, asynchronous callbacks
+ * that can outlive foreground use, or strings needed by a native dialog.
+ * There is no reservation, ownership tracking, free operation or malloc lifetime.
+ *
+ * Acquisition resets the ordinary dialog builder, temporarily adds one item
+ * to obtain its table address through secondary A0, then resets it again.
+ * This discards any previously built ordinary dialog without drawing UI and
+ * leaves its item count zero. The span excludes markers, control and exit keys.
+ * Keep that count zero while arbitrary bytes occupy the item tables; rebuild
+ * a real dialog before drawing one. Acquiring again also invalidates contents
+ * previously obtained through this helper, including from the same applet.
+ * Verified on AS3000 3.01 and Neo 3.01/3.15; no applet RAM is allocated.
+ * @param capacity Required output receiving 896 bytes.
+ * @return Shared, word-aligned foreground workspace.
+ */
+void *BorrowForegroundStorage(size_t *capacity);
 
 /** @brief Opaque stream token. The ROM encodes stream numbers as pointers. */
 typedef void FILE;
