@@ -1,0 +1,836 @@
+--- a/gcc/config/m68k/m68k.cc
++++ b/gcc/config/m68k/m68k.cc
+@@ -195,6 +195,9 @@
+ static bool m68k_modes_tieable_p (machine_mode, machine_mode);
+ static machine_mode m68k_promote_function_mode (const_tree, machine_mode,
+ 						int *, const_tree, int);
++static void m68k_os3k_file_start (void);
++static void m68k_os3k_reorg (void);
++static void m68k_os3k_function_prologue (FILE *);
+ static void m68k_asm_final_postscan_insn (FILE *, rtx_insn *insn, rtx [], int);
+ 
+ /* Initialize the GCC target structure.  */
+@@ -232,6 +235,12 @@
+ #undef TARGET_ASM_CAN_OUTPUT_MI_THUNK
+ #define TARGET_ASM_CAN_OUTPUT_MI_THUNK hook_bool_const_tree_hwi_hwi_const_tree_true
+ 
++#undef TARGET_ASM_FILE_START
++#define TARGET_ASM_FILE_START m68k_os3k_file_start
++#undef TARGET_MACHINE_DEPENDENT_REORG
++#define TARGET_MACHINE_DEPENDENT_REORG m68k_os3k_reorg
++#undef TARGET_ASM_FUNCTION_PROLOGUE
++#define TARGET_ASM_FUNCTION_PROLOGUE m68k_os3k_function_prologue
+ #undef TARGET_ASM_FILE_START_APP_OFF
+ #define TARGET_ASM_FILE_START_APP_OFF true
+ 
+@@ -500,6 +509,7 @@
+   const struct m68k_target_selection *entry;
+   unsigned long target_mask;
+ 
++
+   if (OPTION_SET_P (m68k_arch_option))
+     m68k_arch_entry = &all_isas[m68k_arch_option];
+ 
+@@ -684,6 +694,11 @@
+     }
+ 
+   SUBTARGET_OVERRIDE_OPTIONS;
++
++  if (m68k_os3k_relax && (!TARGET_SEP_DATA || TARGET_COLDFIRE
++                          || TARGET_68020 || TARGET_PCREL))
++    error ("%<-mos3k-relax%> requires m68000 separate-data mode");
++
+ 
+   /* Setup scheduling options.  */
+   if (TUNE_CFV1)
+@@ -2640,8 +2655,17 @@
+     {
+       gcc_assert (reg);
+ 
+-      pic_ref = m68k_wrap_symbol_into_got_ref (orig, RELOC_GOT, reg);
+-      pic_ref = m68k_move_to_reg (pic_ref, orig, reg);
++      if (m68k_os3k_relax)
++        {
++          rtx_insn *insn = emit_insn (gen_os3k_address (reg, orig));
++          set_unique_reg_note (insn, REG_EQUAL, orig);
++          pic_ref = reg;
++        }
++      else
++        {
++          pic_ref = m68k_wrap_symbol_into_got_ref (orig, RELOC_GOT, reg);
++          pic_ref = m68k_move_to_reg (pic_ref, orig, reg);
++        }
+     }
+   else if (GET_CODE (orig) == CONST)
+     {
+@@ -7155,3 +7179,382 @@
+ }
+ 
+ #include "gt-m68k.h"
++
++/* Native OS3K groups use ordinary GAS and ELF relocations.  Local branch
++   metadata is required because GAS may resolve those displacements itself. */
++static void
++m68k_os3k_file_start (void)
++{
++  default_file_start ();
++  if (!m68k_os3k_relax) return;
++  fputs (R"OS3K(
++.macro os3k_br op,target
++.Los3kb\@: \op \target
++.Los3ke\@:
++.pushsection .os3k.edges
++.long .Los3kb\@,.Los3ke\@,\target,.Los3kb\@+2
++.long 0
++.popsection
++.endm
++.macro os3k_db op,reg,target
++.Los3kd\@: \op \reg,\target
++.Los3kf\@:
++.pushsection .os3k.edges
++.long .Los3kd\@,.Los3kf\@,\target,.Los3kd\@+2
++.long 0
++.popsection
++.endm
++)OS3K", asm_out_file);
++}
++
++void
++m68k_os3k_output_opcode (FILE *file, const char **p)
++{
++  if (!m68k_os3k_relax) return;
++  const char *q = *p;
++  /* GAS resolves local switch-table PC-index displacements.  Another address
++     group can sit between the load and table, so retain a standard relocation
++     for ld's shrinking pass.  The byte field is at +3, based on PC at +2. */
++  rtx set = current_output_insn ? single_set (current_output_insn) : NULL_RTX;
++  if (set && strncmp (q, "move", 4) == 0
++      && REG_P (SET_DEST (set)) && MEM_P (SET_SRC (set)))
++    {
++      struct m68k_address address;
++      if (m68k_decompose_address (GET_MODE (SET_SRC (set)),
++                                 XEXP (SET_SRC (set), 0), true, &address)
++          && !address.base && address.index && address.offset
++          && GET_CODE (address.offset) == LABEL_REF)
++        {
++          fputs (".reloc .+3,R_68K_PC8,", file);
++          output_addr_const (file, address.offset);
++          fputs ("+1\n\t", file);
++        }
++    }
++  size_t n = 0;
++  while (q[n] >= 'a' && q[n] <= 'z') ++n;
++  if (n < 3 || (q[n] != ' ' && q[n] != '\t')) return;
++  bool branch = (n == 3 && q[0] == 'j'
++                 && strstr ("ra ne eq cc cs hi ls ge lt gt le pl mi vc vs ",
++                            (std::string (q + 1, 2) + " ").c_str ()) != NULL);
++  bool db = n == 4 && q[0] == 'd' && q[1] == 'b';
++  if (!branch && !db) return;
++  fprintf (file, "%s %.*s,", db ? "os3k_db" : "os3k_br", (int) n, q);
++  *p += n;
++  while (**p == ' ' || **p == '\t') ++*p;
++}
++
++void
++m68k_os3k_output_case (FILE *file, int value, int base)
++{
++  static unsigned int serial;
++  unsigned int id = serial++;
++  if (m68k_os3k_relax) fprintf (file, ".Los3kt%u:\n", id);
++  asm_fprintf (file, TARGET_LONG_JUMP_TABLE_OFFSETS
++               ? "\t.long %LL%d-%LL%d\n" : "\t.word %LL%d-%LL%d\n", value, base);
++  if (m68k_os3k_relax)
++    {
++      fprintf (file, "\t.pushsection .os3k.edges\n\t.long .Los3kt%u,.Los3kt%u+%d,",
++               id, id, TARGET_LONG_JUMP_TABLE_OFFSETS ? 4 : 2);
++      asm_fprintf (file, "%LL%d,%LL%d\n", value, base);
++      fprintf (file, "\t.long %d\n\t.popsection\n", TARGET_LONG_JUMP_TABLE_OFFSETS ? 2 : 1);
++    }
++}
++
++static void
++m68k_os3k_function_prologue (FILE *file)
++{
++  if (!m68k_os3k_relax) return;
++  bool opaque = debug_info_level != DINFO_LEVEL_NONE;
++  for (rtx_insn *i = get_insns (); i; i = NEXT_INSN (i))
++    if (INSN_P (i) && (GET_CODE (PATTERN (i)) == ASM_INPUT
++                       || asm_noperands (PATTERN (i)) >= 0)) opaque = true;
++  if (opaque)
++    {
++      fputs ("\t.pushsection .os3k.opaque\n\t.long ", file);
++      assemble_name (file, IDENTIFIER_POINTER (DECL_ASSEMBLER_NAME (current_function_decl)));
++      fputs ("\n\t.popsection\n", file);
++    }
++}
++
++bool
++m68k_os3k_fold_p (rtx reg, rtx mem)
++{
++  if (!MEM_P (mem) || !peep2_reg_dead_p (2, reg)) return false;
++  rtx address = XEXP (mem, 0);
++  if (GET_CODE (address) == PLUS && CONST_INT_P (XEXP (address, 1)))
++    address = XEXP (address, 0);
++  return rtx_equal_p (address, reg);
++}
++
++bool
++m68k_os3k_fold_other_p (rtx reg, rtx mem, rtx other)
++{
++  return m68k_os3k_fold_p (reg, mem) && !reg_overlap_mentioned_p (reg, other);
++}
++
++bool
++m68k_os3k_alu_p (rtx op, rtx other, bool read)
++{
++  enum rtx_code code = GET_CODE (op);
++  bool arithmetic = code == PLUS || code == MINUS;
++  if (!arithmetic && code != AND && code != IOR && (read || code != XOR)) return false;
++  if (ADDRESS_REG_P (other)) return read && arithmetic && GET_MODE (other) == SImode;
++  return DATA_REG_P (other) || (!read && CONST_INT_P (other));
++}
++
++rtx
++m68k_os3k_fold_mem (rtx mem, rtx symbol)
++{
++  if (GET_CODE (XEXP (mem, 0)) == PLUS)
++    symbol = plus_constant (Pmode, symbol, INTVAL (XEXP (XEXP (mem, 0), 1)));
++  return replace_equiv_address_nv (mem, gen_rtx_UNSPEC (Pmode,
++    gen_rtvec (2, symbol, gen_rtx_REG (Pmode, PIC_REG)), UNSPEC_OS3K_ADDR));
++}
++
++bool
++m68k_os3k_call_p (rtx reg, rtx result, int step)
++{
++  rtx_insn *call = peep2_next_insn (step);
++  return CALL_P (call)
++    && ((result && rtx_equal_p (reg, result))
++        || peep2_reg_dead_p (step + 1, reg))
++    && (!CALL_INSN_FUNCTION_USAGE (call)
++        || !reg_overlap_mentioned_p (reg, CALL_INSN_FUNCTION_USAGE (call)))
++    && (!result || rtx_equal_p (reg, result)
++        || !reg_overlap_mentioned_p (reg, result));
++}
++
++const char *
++m68k_os3k_output_group (rtx *operands, int kind)
++{
++  rtx out[5];
++  const char *payload = "";
++  bool regional = kind == 11 || kind == 12;
++  out[0] = operands[0]; out[1] = operands[1];
++  char operation[128];
++  if (kind == 1 || kind == 2 || kind == 5 || kind == 6)
++    {
++      int family = kind;
++      rtx mem = kind == 1 ? operands[1] : kind == 5 ? operands[2] : operands[0];
++      out[0] = operands[kind >= 5 ? 3 : 2];
++      out[1] = XVECEXP (XEXP (mem, 0), 0, 0);
++      out[2] = kind == 1 || kind == 5 ? operands[0] : kind == 6 ? operands[2] : operands[1];
++      const char *suffix = GET_MODE (mem) == QImode ? "b" : GET_MODE (mem) == HImode ? "w" : "l";
++      const char *mnemonic = "move";
++      if (kind >= 5)
++        {
++          enum rtx_code code = GET_CODE (operands[1]);
++          mnemonic = code == PLUS ? "add" : code == MINUS ? "sub" : code == AND ? "and" : code == IOR ? "or" : "eor";
++          if (kind == 6 && (code == PLUS || code == MINUS) && CONST_INT_P (out[2]))
++            {
++              HOST_WIDE_INT n = INTVAL (out[2]);
++              if (n < 0) { n = -n; mnemonic = code == PLUS ? "sub" : "add"; out[2] = GEN_INT (n); }
++              if (n >= 1 && n <= 8) mnemonic = mnemonic[0] == 'a' ? "addq" : "subq";
++            }
++        }
++      if (kind == 2 && out[2] == const0_rtx && !MEM_VOLATILE_P (mem))
++        { snprintf (operation, sizeof (operation), "clr.%s (%%0)", suffix); kind = 6; }
++      else
++        snprintf (operation, sizeof (operation), family == 1 || family == 5
++          ? "%s.%s (%%0),%%2" : "%s.%s %%2,(%%0)", mnemonic, suffix);
++      payload = operation;
++    }
++  else if (kind == 7)
++    { out[0] = operands[2]; out[1] = operands[1]; payload = "pea (%0)"; }
++  else if (kind == 3 || kind == 4 || regional)
++    {
++      bool value = kind == 4 || kind == 12;
++      if (regional)
++        { out[3] = operands[value ? 4 : 3];
++          out[4] = GEN_INT (REGNO (operands[value ? 5 : 4]) - A0_REG); }
++      out[0] = operands[value ? 3 : 2]; out[1] = operands[value ? 1 : 0];
++      bool tail = SIBLING_CALL_P (current_output_insn);
++      payload = tail ? "jmp (%0)" : "jsr (%0)"; kind = tail ? 4 : 3;
++    }
++  char text[1024];
++  snprintf (text, sizeof (text),
++    ".Los3k%%=:\n\tlea 0(%%%%pc),%%0\n\tadda.l #0,%%0"
++    "\n\t.reloc .-4,R_68K_PC32,%%c1+4\n\t%s\n.Los3kend%%=:"
++    "\n\t.pushsection .os3k.groups\n\t.long .Los3k%%=,.Los3kend%%="
++    "\n\t.long %d\n\t.popsection%s", payload, kind,
++    regional ? "\n\t.pushsection .os3k.regions\n\t.long .Los3k%=,%c3\n\t.long %c4\n\t.popsection" : "");
++  output_asm_insn (text, out);
++  return "";
++}
++
++/* Only one memory operand is replaced. CMP sources can use PC; TST/CMPI
++   retain the RAM-only EA contract (ROM falls back through the scratch). */
++static bool
++m68k_os3k_symbol_mem_p (rtx x)
++{
++  return MEM_P (x) && GET_CODE (XEXP (x, 0)) == UNSPEC
++    && XINT (XEXP (x, 0), 1) == UNSPEC_OS3K_ADDR;
++}
++
++bool
++m68k_os3k_compare_p (rtx left, rtx right, rtx scratch)
++{
++  bool first = m68k_os3k_symbol_mem_p (left);
++  if (first == m68k_os3k_symbol_mem_p (right)) return false;
++  rtx mem = first ? left : right, other = first ? right : left;
++  if (reg_overlap_mentioned_p (scratch, other)) return false;
++  return CONST_INT_P (other) || DATA_REG_P (other)
++    || (GET_MODE (mem) == SImode && ADDRESS_REG_P (other));
++}
++
++const char *
++m68k_os3k_output_compare_group (rtx *operands, bool branch, bool reversed)
++{
++  rtx left = operands[branch ? 1 : 2], right = operands[branch ? 2 : 3];
++  enum rtx_code code = GET_CODE (operands[branch ? 0 : 1]);
++  rtx out[4]; out[0] = operands[4];
++  bool first = m68k_os3k_symbol_mem_p (left);
++  rtx mem = first ? left : right, other = first ? right : left;
++  enum rtx_code cached = m68k_find_flags_value (left, right, code);
++  if (cached == UNKNOWN)
++    {
++      out[1] = XVECEXP (XEXP (mem, 0), 0, 0); out[2] = other;
++      const char *size = GET_MODE (mem) == QImode ? "b" : GET_MODE (mem) == HImode ? "w" : "l";
++      char payload[128], text[1024]; int kind;
++      if (CONST_INT_P (other))
++        {
++          kind = 6;
++          if (other == const0_rtx) snprintf (payload, sizeof (payload), "tst.%s (%%0)", size);
++          else snprintf (payload, sizeof (payload), "cmpi.%s %%2,(%%0)", size);
++          if (!first) code = swap_condition (code);
++        }
++      else
++        {
++          kind = 5;
++          snprintf (payload, sizeof (payload), ADDRESS_REG_P (other)
++                    ? "cmpa.%s (%%0),%%2" : "cmp.%s (%%0),%%2", size);
++          if (first) code = swap_condition (code);
++        }
++      snprintf (text, sizeof (text),
++        ".Los3k%%=:\n\tlea 0(%%%%pc),%%0\n\tadda.l #0,%%0"
++        "\n\t.reloc .-4,R_68K_PC32,%%c1+4\n\t%s\n.Los3kend%%=:"
++        "\n\t.pushsection .os3k.groups\n\t.long .Los3k%%=,.Los3kend%%="
++        "\n\t.long %d\n\t.popsection", payload, kind);
++      output_asm_insn (text, out);
++    }
++  else code = cached;
++  out[0] = operands[0]; out[3] = operands[3];
++  const char *tail = !branch ? m68k_output_scc (code)
++    : reversed ? m68k_output_branch_integer_rev (code) : m68k_output_branch_integer (code);
++  output_asm_insn (tail, out);
++  return "";
++}
++
++/* A bounded post-allocation fold: move only the pure address computation,
++   never a memory operation, across unrelated instructions in the same BB. */
++static void
++m68k_os3k_reorg (void)
++{
++  if (!m68k_os3k_relax || !optimize || debug_info_level != DINFO_LEVEL_NONE) return;
++  for (rtx_insn *i = get_insns (); i; i = NEXT_INSN (i))
++    if (INSN_P (i) && (GET_CODE (PATTERN (i)) == ASM_INPUT
++                       || asm_noperands (PATTERN (i)) >= 0)) return;
++  for (rtx_insn *def = get_insns (); def; )
++    {
++      rtx_insn *next = NEXT_INSN (def);
++      rtx set = INSN_P (def) ? single_set (def) : NULL_RTX;
++      if (set && REG_P (SET_DEST (set)) && ADDRESS_REG_P (SET_DEST (set))
++          && GET_CODE (SET_SRC (set)) == UNSPEC && XINT (SET_SRC (set), 1) == UNSPEC_OS3K_ADDR)
++        {
++          rtx reg = SET_DEST (set), symbol = XVECEXP (SET_SRC (set), 0, 0);
++          unsigned int distance = 0;
++          for (rtx_insn *use = next; use && distance < 16; use = NEXT_INSN (use))
++            {
++              if (LABEL_P (use) || BARRIER_P (use)) break;
++              if (!NONDEBUG_INSN_P (use)) continue;
++              distance++;
++              if (!CALL_P (use) && reg_set_p (gen_rtx_REG (Pmode, PIC_REG), use)) break;
++              if (CALL_P (use))
++                {
++                  rtx pattern = copy_rtx (PATTERN (use));
++                  rtx call = GET_CODE (pattern) == SET ? SET_SRC (pattern) : pattern;
++                  if (GET_CODE (call) != CALL || !MEM_P (XEXP (call, 0))
++                      || !rtx_equal_p (XEXP (XEXP (call, 0), 0), reg)
++                      || (CALL_INSN_FUNCTION_USAGE (use)
++                          && reg_overlap_mentioned_p (reg, CALL_INSN_FUNCTION_USAGE (use)))) break;
++                  bool self = GET_CODE (pattern) == SET && rtx_equal_p (SET_DEST (pattern), reg);
++                  if ((!self && !find_reg_note (use, REG_DEAD, reg))
++                      || (self && GET_MODE (reg) != SImode)
++                      || (!self && GET_CODE (pattern) == SET && reg_overlap_mentioned_p (reg, SET_DEST (pattern)))) break;
++                  rtx address = self ? gen_rtx_UNSPEC (Pmode,
++                    gen_rtvec (2, symbol, gen_rtx_REG (Pmode, PIC_REG)), UNSPEC_OS3K_ADDR) : symbol;
++                  XEXP (call, 0) = replace_equiv_address_nv (XEXP (call, 0), address);
++                  if (!self) pattern = gen_rtx_PARALLEL (VOIDmode,
++                    gen_rtvec (2, pattern, gen_rtx_CLOBBER (VOIDmode, reg)));
++                  if (validate_change (use, &PATTERN (use), pattern, false)) delete_insn (def);
++                  break;
++                }
++              if (GET_CODE (PATTERN (use)) != SET) break;
++              if (!reg_mentioned_p (reg, PATTERN (use)))
++                { if (JUMP_P (use)) break; else continue; }
++              rtx candidate = NULL_RTX, pattern = copy_rtx (PATTERN (use));
++              subrtx_var_iterator::array_type array;
++              FOR_EACH_SUBRTX_VAR (iter, array, pattern, ALL)
++                {
++                  rtx x = *iter;
++                  if (!MEM_P (x)) continue;
++                  rtx address = XEXP (x, 0);
++                  if (GET_CODE (address) == PLUS && CONST_INT_P (XEXP (address, 1))) address = XEXP (address, 0);
++                  if (rtx_equal_p (address, reg)) { candidate = x; break; }
++                }
++              if (!candidate) break;
++              pattern = replace_rtx (pattern, candidate, m68k_os3k_fold_mem (candidate, symbol));
++              bool self = rtx_equal_p (SET_DEST (pattern), reg)
++                && !reg_mentioned_p (reg, SET_SRC (pattern));
++              if (!self && (!find_reg_note (use, REG_DEAD, reg) || reg_mentioned_p (reg, pattern))) break;
++              if (!self) pattern = gen_rtx_PARALLEL (VOIDmode,
++                gen_rtvec (2, pattern, gen_rtx_CLOBBER (VOIDmode, reg)));
++              if (validate_change (use, &PATTERN (use), pattern, false))
++                { delete_insn (def); }
++              break;
++            }
++        }
++      def = next;
++    }
++  /* Reuse surviving known physical ROM addresses. Clear knowledge at every
++     control-flow/asm boundary and every definition; never allocate a base. */
++  rtx known[FIRST_PSEUDO_REGISTER] = {};
++  for (rtx_insn *i = get_insns (); i; i = NEXT_INSN (i))
++    {
++      if (LABEL_P (i) || BARRIER_P (i)) { memset (known, 0, sizeof (known)); continue; }
++      if (!NONDEBUG_INSN_P (i)) continue;
++      rtx pattern = PATTERN (i), set = single_set (i);
++      if (CALL_P (i) && !SIBLING_CALL_P (i) && GET_CODE (pattern) == PARALLEL
++          && XVECLEN (pattern, 0) == 2 && GET_CODE (XVECEXP (pattern, 0, 1)) == CLOBBER)
++        {
++          rtx call = GET_CODE (XVECEXP (pattern, 0, 0)) == SET
++            ? SET_SRC (XVECEXP (pattern, 0, 0)) : XVECEXP (pattern, 0, 0);
++          rtx scratch = XEXP (XVECEXP (pattern, 0, 1), 0);
++          if (GET_CODE (call) == CALL && MEM_P (XEXP (call, 0))
++              && symbolic_operand (XEXP (XEXP (call, 0), 0), Pmode) && REG_P (scratch))
++            for (unsigned int reg = A0_REG+2; reg <= A0_REG+6; reg++)
++              if (reg != PIC_REG && reg != REGNO (scratch) && known[reg])
++                {
++                  rtx replacement = copy_rtx (pattern);
++                  rtx newcall = GET_CODE (XVECEXP (replacement, 0, 0)) == SET
++                    ? SET_SRC (XVECEXP (replacement, 0, 0)) : XVECEXP (replacement, 0, 0);
++                  rtx address = gen_rtx_UNSPEC (Pmode, gen_rtvec (3,
++                    XEXP (XEXP (newcall, 0), 0), known[reg], gen_rtx_REG (Pmode, reg)), UNSPEC_OS3K_REGION);
++                  XEXP (newcall, 0) = replace_equiv_address_nv (XEXP (newcall, 0), address);
++                  if (validate_change (i, &PATTERN (i), replacement, false)) { break; }
++                }
++        }
++      for (unsigned int reg = A0_REG; reg <= A0_REG+6; reg++)
++        if (known[reg] && (reg_set_p (gen_rtx_REG (Pmode, reg), i)
++            || (CALL_P (i) && (call_used_regs[reg]
++                || (CALL_INSN_FUNCTION_USAGE (i) && reg_overlap_mentioned_p (gen_rtx_REG (Pmode, reg), CALL_INSN_FUNCTION_USAGE (i)))))))
++          known[reg] = NULL_RTX;
++      if (set && REG_P (SET_DEST (set)) && ADDRESS_REG_P (SET_DEST (set))
++          && GET_CODE (SET_SRC (set)) == UNSPEC && XINT (SET_SRC (set), 1) == UNSPEC_OS3K_ADDR)
++        {
++          rtx symbol = XVECEXP (SET_SRC (set), 0, 0);
++          if (SYMBOL_REF_P (symbol) && SYMBOL_REF_FUNCTION_P (symbol)) known[REGNO (SET_DEST (set))] = symbol;
++        }
++      if (JUMP_P (i)) memset (known, 0, sizeof (known));
++    }
++}
+--- a/gcc/config/m68k/m68k.md
++++ b/gcc/config/m68k/m68k.md
+@@ -116,6 +116,8 @@
+    (UNSPEC_TIE 5)
+    (UNSPEC_RELOC16 6)
+    (UNSPEC_RELOC32 7)
++   (UNSPEC_OS3K_ADDR 8)
++   (UNSPEC_OS3K_REGION 9)
+   ])
+ 
+ ;; UNSPEC_VOLATILE usage:
+@@ -6279,6 +6281,231 @@
+   "jmp %a0"
+   [(set_attr "type" "jmp")])
+ 
++;; Compiler-declared full-width groups. Scratch registers are outputs or
++;; explicit clobbers; peepholes require the original address to be dead.
++(define_insn "os3k_address"
++  [(set (match_operand:SI 0 "register_operand" "=a")
++        (unspec:SI [(match_operand:SI 1 "symbolic_operand" "X")
++                   (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))]
++  "m68k_os3k_relax"
++  { return m68k_os3k_output_group (operands, 0); }
++  [(set_attr "type" "unknown") (set_attr "size" "3")
++   (set_attr "flags_valid" "unchanged")])
++
++(define_mode_attr os3k_load_dst [(QI "=dm") (HI "=dm") (SI "=adm")])
++(define_mode_attr os3k_store_src [(QI "dmi") (HI "dmi") (SI "admi")])
++(define_mode_attr os3k_alu_dst [(QI "+d") (HI "+d") (SI "+ad")])
++
++(define_insn "os3k_load<I:mode>"
++  [(set (match_operand:I 0 "nonimmediate_operand" "<os3k_load_dst>")
++        (match_operand:I 1 "" "X"))
++   (clobber (match_operand:SI 2 "register_operand" "=&a"))]
++  "m68k_os3k_relax && MEM_P (operands[1])
++   && GET_CODE (XEXP (operands[1], 0)) == UNSPEC
++   && XINT (XEXP (operands[1], 0), 1) == UNSPEC_OS3K_ADDR"
++  { return m68k_os3k_output_group (operands, 1); }
++  [(set_attr "type" "unknown") (set_attr "size" "3")
++   (set (attr "flags_valid") (if_then_else (match_test "ADDRESS_REG_P (operands[0])")
++     (const_string "unchanged") (const_string "move")))])
++
++;; In-place pointer loads overwrite the temporary with the final value. They
++;; need no separate clobber, which would incorrectly make that value undefined.
++(define_insn "os3k_pointer_load_self"
++  [(set (match_operand:SI 0 "register_operand" "=&a")
++        (match_operand:SI 1 "" "X"))]
++  "m68k_os3k_relax && reload_completed && MEM_P (operands[1])
++   && GET_CODE (XEXP (operands[1], 0)) == UNSPEC
++   && XINT (XEXP (operands[1], 0), 1) == UNSPEC_OS3K_ADDR"
++  { operands[2] = operands[0]; return m68k_os3k_output_group (operands, 1); }
++  [(set_attr "type" "unknown") (set_attr "size" "3") (set_attr "flags_valid" "unchanged")])
++
++(define_insn "os3k_store<I:mode>"
++  [(set (match_operand:I 0 "" "=X")
++        (match_operand:I 1 "general_operand" "<os3k_store_src>"))
++   (clobber (match_operand:SI 2 "register_operand" "=&a"))]
++  "m68k_os3k_relax && MEM_P (operands[0])
++   && GET_CODE (XEXP (operands[0], 0)) == UNSPEC
++   && XINT (XEXP (operands[0], 0), 1) == UNSPEC_OS3K_ADDR"
++  { return m68k_os3k_output_group (operands, 2); }
++  [(set_attr "type" "unknown") (set_attr "size" "3") (set_attr "flags_valid" "move")])
++
++(define_peephole2
++  [(set (match_operand:SI 0 "register_operand" "")
++        (unspec:SI [(match_operand:SI 1 "symbolic_operand" "")
++                   (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++   (set (match_dup 0) (match_operand:SI 2 "memory_operand" ""))]
++  "m68k_os3k_relax && ADDRESS_REG_P (operands[0])
++   && (rtx_equal_p (XEXP (operands[2], 0), operands[0])
++       || (GET_CODE (XEXP (operands[2], 0)) == PLUS
++           && CONST_INT_P (XEXP (XEXP (operands[2], 0), 1))
++           && rtx_equal_p (XEXP (XEXP (operands[2], 0), 0), operands[0])))"
++  [(set (match_dup 0) (match_dup 3))]
++  { operands[3] = m68k_os3k_fold_mem (operands[2], operands[1]); })
++
++(define_peephole2
++  [(set (match_operand:SI 0 "register_operand" "")
++        (unspec:SI [(match_operand:SI 1 "symbolic_operand" "")
++                   (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++   (set (match_operand:I 2 "nonimmediate_operand" "") (match_operand:I 3 "memory_operand" ""))]
++  "m68k_os3k_relax && m68k_os3k_fold_other_p (operands[0], operands[3], operands[2])"
++  [(parallel [(set (match_dup 2) (match_dup 4)) (clobber (match_dup 0))])]
++  { operands[4] = m68k_os3k_fold_mem (operands[3], operands[1]); })
++
++(define_peephole2
++  [(set (match_operand:SI 0 "register_operand" "")
++        (unspec:SI [(match_operand:SI 1 "symbolic_operand" "")
++                   (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++   (set (match_operand:I 3 "memory_operand" "") (match_operand:I 2 "general_operand" ""))]
++  "m68k_os3k_relax && m68k_os3k_fold_other_p (operands[0], operands[3], operands[2])"
++  [(parallel [(set (match_dup 4) (match_dup 2)) (clobber (match_dup 0))])]
++  { operands[4] = m68k_os3k_fold_mem (operands[3], operands[1]); })
++
++(define_insn "os3k_read_alu<I:mode>"
++  [(set (match_operand:I 0 "register_operand" "<os3k_alu_dst>")
++        (match_operator:I 1 "os3k_binary_operator"
++          [(match_dup 0) (match_operand:I 2 "" "X")]))
++   (clobber (match_operand:SI 3 "register_operand" "=&a"))]
++  "m68k_os3k_relax && m68k_os3k_alu_p (operands[1], operands[0], true)
++   && MEM_P (operands[2]) && GET_CODE (XEXP (operands[2], 0)) == UNSPEC
++   && XINT (XEXP (operands[2], 0), 1) == UNSPEC_OS3K_ADDR"
++  { return m68k_os3k_output_group (operands, 5); }
++  [(set_attr "type" "unknown") (set_attr "size" "3")
++   (set (attr "flags_valid") (cond [(match_test "ADDRESS_REG_P (operands[0])") (const_string "unchanged")
++     (match_test "GET_CODE (operands[1]) == PLUS || GET_CODE (operands[1]) == MINUS") (const_string "noov")]
++     (const_string "yes")))])
++
++(define_insn "os3k_write_alu<I:mode>"
++  [(set (match_operand:I 0 "" "+X")
++        (match_operator:I 1 "os3k_binary_operator"
++          [(match_dup 0) (match_operand:I 2 "general_operand" "di")]))
++   (clobber (match_operand:SI 3 "register_operand" "=&a"))]
++  "m68k_os3k_relax && m68k_os3k_alu_p (operands[1], operands[2], false)
++   && MEM_P (operands[0]) && GET_CODE (XEXP (operands[0], 0)) == UNSPEC
++   && XINT (XEXP (operands[0], 0), 1) == UNSPEC_OS3K_ADDR"
++  { return m68k_os3k_output_group (operands, 6); }
++  [(set_attr "type" "unknown") (set_attr "size" "3")
++   (set (attr "flags_valid") (if_then_else
++     (match_test "GET_CODE (operands[1]) == PLUS || GET_CODE (operands[1]) == MINUS")
++     (const_string "noov") (const_string "yes")))])
++
++(define_peephole2
++  [(set (match_operand:SI 0 "register_operand" "")
++        (unspec:SI [(match_operand:SI 1 "symbolic_operand" "")
++                   (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++   (set (match_operand:I 2 "register_operand" "")
++        (match_operator:I 3 "os3k_binary_operator"
++          [(match_dup 2) (match_operand:I 4 "memory_operand" "")]))]
++  "m68k_os3k_relax && m68k_os3k_alu_p (operands[3], operands[2], true)
++   && m68k_os3k_fold_other_p (operands[0], operands[4], operands[2])"
++  [(parallel [(set (match_dup 2) (match_op_dup 3 [(match_dup 2) (match_dup 5)]))
++              (clobber (match_dup 0))])]
++  { operands[5] = m68k_os3k_fold_mem (operands[4], operands[1]); })
++
++(define_peephole2
++  [(set (match_operand:SI 0 "register_operand" "")
++        (unspec:SI [(match_operand:SI 1 "symbolic_operand" "")
++                   (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++   (set (match_operand:I 2 "memory_operand" "")
++        (match_operator:I 3 "os3k_binary_operator"
++          [(match_dup 2) (match_operand:I 4 "general_operand" "")]))]
++  "m68k_os3k_relax && m68k_os3k_alu_p (operands[3], operands[4], false)
++   && m68k_os3k_fold_other_p (operands[0], operands[2], operands[4])"
++  [(parallel [(set (match_dup 5) (match_op_dup 3 [(match_dup 5) (match_dup 4)]))
++              (clobber (match_dup 0))])]
++  { operands[5] = m68k_os3k_fold_mem (operands[2], operands[1]); })
++
++(define_insn "os3k_push_address"
++  [(set (match_operand:SI 0 "push_operand" "=m")
++        (unspec:SI [(match_operand:SI 1 "symbolic_operand" "X")
++                   (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++   (clobber (match_operand:SI 2 "register_operand" "=&a"))]
++  "m68k_os3k_relax"
++  { return m68k_os3k_output_group (operands, 7); }
++  [(set_attr "type" "unknown") (set_attr "size" "3") (set_attr "flags_valid" "unchanged")])
++
++(define_peephole2
++  [(set (match_operand:SI 0 "register_operand" "")
++        (unspec:SI [(match_operand:SI 1 "symbolic_operand" "")
++                   (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++   (set (match_operand:SI 2 "push_operand" "") (match_dup 0))]
++  "m68k_os3k_relax && peep2_reg_dead_p (2, operands[0])"
++  [(parallel [(set (match_dup 2) (unspec:SI [(match_dup 1) (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++              (clobber (match_dup 0))])])
++
++(define_insn "os3k_call"
++  [(call (mem:QI (match_operand:SI 0 "symbolic_operand" "X"))
++         (match_operand:SI 1 "general_operand" "g"))
++   (clobber (match_operand:SI 2 "register_operand" "=&a"))]
++  "m68k_os3k_relax"
++  { return m68k_os3k_output_group (operands, 3); }
++  [(set_attr "type" "unknown") (set_attr "size" "3") (set_attr "flags_valid" "no")])
++
++;; The target register is overwritten by the pointer result.  This is a
++;; single SET, not an output plus an overlapping scratch clobber.  The UNSPEC
++;; keeps the stock absolute-call patterns from recognizing this group.
++(define_insn "os3k_call_value_inplace"
++  [(set (match_operand:SI 0 "register_operand" "=a")
++        (call (mem:QI (unspec:SI
++                [(match_operand:SI 1 "symbolic_operand" "X")
++                 (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++              (match_operand:SI 2 "general_operand" "g")))]
++  "m68k_os3k_relax && reload_completed && ADDRESS_REG_P (operands[0])"
++  { operands[3] = operands[0]; return m68k_os3k_output_group (operands, 4); }
++  [(set_attr "type" "unknown") (set_attr "size" "3") (set_attr "flags_valid" "no")])
++
++(define_insn "os3k_call_value"
++  [(set (match_operand 0 "register_operand" "=rf")
++        (call (mem:QI (match_operand:SI 1 "symbolic_operand" "X"))
++              (match_operand:SI 2 "general_operand" "g")))
++   (clobber (match_operand:SI 3 "register_operand" "=&a"))]
++  "m68k_os3k_relax"
++  { return m68k_os3k_output_group (operands, 4); }
++  [(set_attr "type" "unknown") (set_attr "size" "3") (set_attr "flags_valid" "no")])
++
++(define_peephole2
++  [(set (match_operand:SI 0 "register_operand" "")
++        (unspec:SI [(match_operand:SI 1 "symbolic_operand" "")
++                   (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++   (call (mem:QI (match_dup 0)) (match_operand:SI 2 "general_operand" ""))]
++  "m68k_os3k_relax && m68k_os3k_call_p (operands[0], NULL_RTX)"
++  [(parallel [(call (mem:QI (match_dup 1)) (match_dup 2)) (clobber (match_dup 0))])])
++
++(define_peephole2
++  [(set (match_operand:SI 0 "register_operand" "")
++        (unspec:SI [(match_operand:SI 1 "symbolic_operand" "")
++                   (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++   (set (match_operand 2 "register_operand" "")
++        (call (mem:QI (match_dup 0)) (match_operand:SI 3 "general_operand" "")))]
++  "m68k_os3k_relax && !reg_overlap_mentioned_p (operands[0], operands[2])
++   && m68k_os3k_call_p (operands[0], operands[2])"
++  [(parallel [(set (match_dup 2) (call (mem:QI (match_dup 1)) (match_dup 3)))
++              (clobber (match_dup 0))])])
++
++;; Empty epilogue blockage has no machine effects. Keep the barrier before
++;; the combined tail-call group; never cross an actual restore or SP change.
++(define_peephole2
++  [(set (match_operand:SI 0 "register_operand" "")
++        (unspec:SI [(match_operand:SI 1 "symbolic_operand" "")
++                   (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++   (unspec_volatile [(const_int 0)] UNSPECV_BLOCKAGE)
++   (call (mem:QI (match_dup 0)) (match_operand:SI 2 "general_operand" ""))]
++  "m68k_os3k_relax && m68k_os3k_call_p (operands[0], NULL_RTX, 2)"
++  [(unspec_volatile [(const_int 0)] UNSPECV_BLOCKAGE)
++   (parallel [(call (mem:QI (match_dup 1)) (match_dup 2)) (clobber (match_dup 0))])])
++
++(define_peephole2
++  [(set (match_operand:SI 0 "register_operand" "")
++        (unspec:SI [(match_operand:SI 1 "symbolic_operand" "")
++                   (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++   (unspec_volatile [(const_int 0)] UNSPECV_BLOCKAGE)
++   (set (match_operand 2 "register_operand" "")
++        (call (mem:QI (match_dup 0)) (match_operand:SI 3 "general_operand" "")))]
++  "m68k_os3k_relax && !reg_overlap_mentioned_p (operands[0], operands[2])
++   && m68k_os3k_call_p (operands[0], operands[2], 2)"
++  [(unspec_volatile [(const_int 0)] UNSPECV_BLOCKAGE)
++   (parallel [(set (match_dup 2) (call (mem:QI (match_dup 1)) (match_dup 3)))
++              (clobber (match_dup 0))])])
++
+ ;; This should not be used unless the add/sub insns can't be.
+ 
+ (define_insn "*lea"
+@@ -6871,3 +7098,87 @@
+    (set (pc) (if_then_else (match_op_dup 1 [(subreg:HI (match_dup 0) 2) (const_int 0)])
+ 			   (match_dup 2) (match_dup 3)))]
+   "")
++
++(define_peephole2
++  [(set (match_operand:SI 0 "register_operand" "")
++        (unspec:SI [(match_operand:SI 1 "symbolic_operand" "")
++                   (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++   (set (match_dup 0)
++        (call (mem:QI (match_dup 0)) (match_operand:SI 2 "general_operand" "")))]
++  "m68k_os3k_relax && ADDRESS_REG_P (operands[0])
++   && m68k_os3k_call_p (operands[0], operands[0], 1)"
++  [(set (match_dup 0)
++        (call (mem:QI (unspec:SI [(match_dup 1) (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++              (match_dup 2)))])
++
++(define_peephole2
++  [(set (match_operand:SI 0 "register_operand" "")
++        (unspec:SI [(match_operand:SI 1 "symbolic_operand" "")
++                   (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++   (unspec_volatile [(const_int 0)] UNSPECV_BLOCKAGE)
++   (set (match_dup 0)
++        (call (mem:QI (match_dup 0)) (match_operand:SI 2 "general_operand" "")))]
++  "m68k_os3k_relax && ADDRESS_REG_P (operands[0])
++   && m68k_os3k_call_p (operands[0], operands[0], 2)"
++  [   (unspec_volatile [(const_int 0)] UNSPECV_BLOCKAGE)
++(set (match_dup 0)
++        (call (mem:QI (unspec:SI [(match_dup 1) (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
++              (match_dup 2)))])
++
++;; Post-allocation compare groups retain the actual comparison and flag effects.
++(define_insn "*os3k_cbranch<I:mode>"
++  [(set (pc) (if_then_else
++    (match_operator 0 "ordered_comparison_operator"
++      [(match_operand:I 1 "" "X") (match_operand:I 2 "" "X")])
++    (label_ref (match_operand 3 "" "")) (pc)))
++   (clobber (match_operand:SI 4 "register_operand" "=&a"))]
++  "m68k_os3k_relax && reload_completed
++   && m68k_os3k_compare_p (operands[1], operands[2], operands[4])"
++  { return m68k_os3k_output_compare_group (operands, true, false); }
++  [(set_attr "type" "unknown") (set_attr "flags_valid" "no")])
++
++(define_insn "*os3k_cbranch_rev<I:mode>"
++  [(set (pc) (if_then_else
++    (match_operator 0 "ordered_comparison_operator"
++      [(match_operand:I 1 "" "X") (match_operand:I 2 "" "X")])
++    (pc) (label_ref (match_operand 3 "" ""))))
++   (clobber (match_operand:SI 4 "register_operand" "=&a"))]
++  "m68k_os3k_relax && reload_completed
++   && m68k_os3k_compare_p (operands[1], operands[2], operands[4])"
++  { return m68k_os3k_output_compare_group (operands, true, true); }
++  [(set_attr "type" "unknown") (set_attr "flags_valid" "no")])
++
++(define_insn "*os3k_cstore<I:mode>"
++  [(set (match_operand:QI 0 "register_operand" "=d")
++    (match_operator:QI 1 "ordered_comparison_operator"
++      [(match_operand:I 2 "" "X") (match_operand:I 3 "" "X")]))
++   (clobber (match_operand:SI 4 "register_operand" "=&a"))]
++  "m68k_os3k_relax && reload_completed
++   && m68k_os3k_compare_p (operands[2], operands[3], operands[4])"
++  { return m68k_os3k_output_compare_group (operands, false, false); }
++  [(set_attr "type" "unknown") (set_attr "flags_valid" "no")])
++
++;; Reuse only a physically available preserved ROM address; no new live base
++;; or stack slot is introduced. The original scratch still owns far fallback.
++(define_insn "*os3k_region_call"
++  [(call (mem:QI (unspec:SI
++      [(match_operand:SI 0 "symbolic_operand" "X")
++       (match_operand:SI 3 "symbolic_operand" "X")
++       (match_operand:SI 4 "register_operand" "a")] UNSPEC_OS3K_REGION))
++    (match_operand:SI 1 "general_operand" "g"))
++   (clobber (match_operand:SI 2 "register_operand" "=&a"))]
++  "m68k_os3k_relax && reload_completed"
++  { return m68k_os3k_output_group (operands, 11); }
++  [(set_attr "type" "unknown") (set_attr "flags_valid" "no")])
++
++(define_insn "*os3k_region_call_value"
++  [(set (match_operand 0 "register_operand" "=rf")
++    (call (mem:QI (unspec:SI
++      [(match_operand:SI 1 "symbolic_operand" "X")
++       (match_operand:SI 4 "symbolic_operand" "X")
++       (match_operand:SI 5 "register_operand" "a")] UNSPEC_OS3K_REGION))
++      (match_operand:SI 2 "general_operand" "g")))
++   (clobber (match_operand:SI 3 "register_operand" "=&a"))]
++  "m68k_os3k_relax && reload_completed"
++  { return m68k_os3k_output_group (operands, 12); }
++  [(set_attr "type" "unknown") (set_attr "flags_valid" "no")])
+--- a/gcc/config/m68k/m68k.opt
++++ b/gcc/config/m68k/m68k.opt
+@@ -197,3 +197,7 @@
+ mxtls
+ Target Mask(XTLS)
+ Support TLS segment larger than 64K.
++
++mos3k-relax
++Target Var(m68k_os3k_relax) Init(0)
++Emit linker-relaxable OS3K addresses (requires -m68000 -msep-data).
+--- a/gcc/config/m68k/m68k.h
++++ b/gcc/config/m68k/m68k.h
+@@ -804,12 +804,9 @@
+ #define ASM_OUTPUT_ADDR_VEC_ELT(FILE, VALUE)  \
+   asm_fprintf (FILE, "\t.long %LL%d\n", VALUE)
+ 
+-#define ASM_OUTPUT_ADDR_DIFF_ELT(FILE, BODY, VALUE, REL)  \
+-  asm_fprintf (FILE,						\
+-	       TARGET_LONG_JUMP_TABLE_OFFSETS			\
+-	       ? "\t.long %LL%d-%LL%d\n"			\
+-	       : "\t.word %LL%d-%LL%d\n",			\
+-	       VALUE, REL)
++#define ASM_OUTPUT_OPCODE(FILE, PTR) m68k_os3k_output_opcode (FILE, &(PTR))
++#define ASM_OUTPUT_ADDR_DIFF_ELT(FILE, BODY, VALUE, REL) \
++  m68k_os3k_output_case (FILE, VALUE, REL)
+ 
+ /* We don't have a way to align to more than a two-byte boundary, so do the
+    best we can and don't complain.  */
+--- a/gcc/config/m68k/m68k-protos.h
++++ b/gcc/config/m68k/m68k-protos.h
+@@ -114,3 +114,17 @@
+ extern rtx m68k_legitimize_sibcall_address (rtx);
+ extern int m68k_hard_regno_rename_ok(unsigned int, unsigned int);
+ extern poly_int64 m68k_push_rounding (poly_int64);
++
++extern void m68k_os3k_output_opcode (FILE *, const char **);
++extern void m68k_os3k_output_case (FILE *, int, int);
++#ifdef RTX_CODE
++extern const char *m68k_os3k_output_group (rtx *, int);
++extern bool m68k_os3k_fold_p (rtx, rtx);
++extern rtx m68k_os3k_fold_mem (rtx, rtx);
++extern bool m68k_os3k_call_p (rtx, rtx, int = 1);
++extern bool m68k_os3k_fold_other_p (rtx, rtx, rtx);
++extern bool m68k_os3k_alu_p (rtx, rtx, bool);
++#endif
++
++extern bool m68k_os3k_compare_p (rtx, rtx, rtx);
++extern const char *m68k_os3k_output_compare_group (rtx *, bool, bool);
+--- a/gcc/config/m68k/predicates.md
++++ b/gcc/config/m68k/predicates.md
+@@ -278,3 +278,6 @@
+ 
+ (define_predicate "address_reg_operand"
+   (match_test ("ADDRESS_REG_P (op)")))
++
++(define_predicate "os3k_binary_operator"
++  (match_code "plus,minus,and,ior,xor"))

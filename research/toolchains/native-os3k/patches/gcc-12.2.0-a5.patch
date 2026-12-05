@@ -1,0 +1,22 @@
+--- a/gcc/config/m68k/m68k.cc
++++ b/gcc/config/m68k/m68k.cc
+@@ -915,14 +915,17 @@
+     {
+       if (crtl->saves_all_registers)
+ 	return true;
+-      if (crtl->uses_pic_offset_table)
++      /* Separate-data functions inherit a fixed GOT base and do not
++         initialize or modify it merely by using GOT or pool references.
++         Keep the special save-all case above independent of this rule.  */
++      if (!TARGET_SEP_DATA && crtl->uses_pic_offset_table)
+ 	return true;
+       /* Reload may introduce constant pool references into a function
+ 	 that thitherto didn't need a PIC register.  Note that the test
+ 	 above will not catch that case because we will only set
+ 	 crtl->uses_pic_offset_table when emitting
+ 	 the address reloads.  */
+-      if (crtl->uses_const_pool)
++      if (!TARGET_SEP_DATA && crtl->uses_const_pool)
+ 	return true;
+     }
+ 

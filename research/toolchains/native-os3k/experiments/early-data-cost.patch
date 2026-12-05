@@ -1,0 +1,104 @@
+--- a/gcc/config/m68k/m68k.cc
++++ b/gcc/config/m68k/m68k.cc
+@@ -175,6 +175,7 @@
+ static bool m68k_tls_symbol_p (rtx);
+ static rtx m68k_legitimize_address (rtx, rtx, machine_mode);
+ static bool m68k_rtx_costs (rtx, machine_mode, int, int, int *, bool);
++static int m68k_os3k_address_cost (rtx, machine_mode, addr_space_t, bool);
+ #if M68K_HONOR_TARGET_STRICT_ALIGNMENT
+ static bool m68k_return_in_memory (const_tree, const_tree);
+ #endif
+@@ -280,6 +281,8 @@
+ 
+ #undef TARGET_RTX_COSTS
+ #define TARGET_RTX_COSTS m68k_rtx_costs
++#undef TARGET_ADDRESS_COST
++#define TARGET_ADDRESS_COST m68k_os3k_address_cost
+ 
+ #undef TARGET_ATTRIBUTE_TABLE
+ #define TARGET_ATTRIBUTE_TABLE m68k_attribute_table
+@@ -3005,6 +3008,19 @@
+     }
+ }
+ 
++/* Address costs use relative units, unlike rtx_costs' instruction units.
++   A near relative address is cheap enough to rematerialize under pressure.
++   Other addresses retain the exact default target hook behavior. */
++static int
++m68k_os3k_address_cost (rtx x, machine_mode mode ATTRIBUTE_UNUSED,
++                        addr_space_t as ATTRIBUTE_UNUSED, bool speed)
++{
++  if (m68k_os3k_relax && GET_CODE (x) == UNSPEC
++      && XINT (x, 1) == UNSPEC_OS3K_ADDR)
++    return speed ? 3 : 1;
++  return rtx_cost (x, Pmode, MEM, 0, speed);
++}
++
+ static bool
+ m68k_rtx_costs (rtx x, machine_mode mode, int outer_code,
+ 		int opno ATTRIBUTE_UNUSED,
+@@ -3014,6 +3030,17 @@
+ 
+   switch (code)
+     {
++    case UNSPEC:
++      if (m68k_os3k_relax && XINT (x, 1) == UNSPEC_OS3K_ADDR)
++        {
++          /* Size decisions should price the common relaxed LEA, not a
++             generic UNSPEC plus its symbol/base children. Keep a conservative
++             full-width cost for speed decisions: placement is not known yet. */
++          *total = COSTS_N_INSNS (speed ? 3 : 1);
++          return true;
++        }
++      return false;
++
+     case CONST_INT:
+       /* Constant zero is super cheap due to clr instruction.  */
+       if (x == const0_rtx)
+--- a/gcc/config/m68k/m68k.md
++++ b/gcc/config/m68k/m68k.md
+@@ -6298,7 +6298,7 @@
+ (define_insn "os3k_load<I:mode>"
+   [(set (match_operand:I 0 "nonimmediate_operand" "<os3k_load_dst>")
+         (match_operand:I 1 "" "X"))
+-   (clobber (match_operand:SI 2 "register_operand" "=&a"))]
++   (clobber (match_scratch:SI 2 "=&a"))]
+   "m68k_os3k_relax && MEM_P (operands[1])
+    && GET_CODE (XEXP (operands[1], 0)) == UNSPEC
+    && XINT (XEXP (operands[1], 0), 1) == UNSPEC_OS3K_ADDR"
+@@ -6321,7 +6321,7 @@
+ (define_insn "os3k_store<I:mode>"
+   [(set (match_operand:I 0 "" "=X")
+         (match_operand:I 1 "general_operand" "<os3k_store_src>"))
+-   (clobber (match_operand:SI 2 "register_operand" "=&a"))]
++   (clobber (match_scratch:SI 2 "=&a"))]
+   "m68k_os3k_relax && MEM_P (operands[0])
+    && GET_CODE (XEXP (operands[0], 0)) == UNSPEC
+    && XINT (XEXP (operands[0], 0), 1) == UNSPEC_OS3K_ADDR"
+@@ -6363,7 +6363,7 @@
+   [(set (match_operand:I 0 "register_operand" "<os3k_alu_dst>")
+         (match_operator:I 1 "os3k_binary_operator"
+           [(match_dup 0) (match_operand:I 2 "" "X")]))
+-   (clobber (match_operand:SI 3 "register_operand" "=&a"))]
++   (clobber (match_scratch:SI 3 "=&a"))]
+   "m68k_os3k_relax && m68k_os3k_alu_p (operands[1], operands[0], true)
+    && MEM_P (operands[2]) && GET_CODE (XEXP (operands[2], 0)) == UNSPEC
+    && XINT (XEXP (operands[2], 0), 1) == UNSPEC_OS3K_ADDR"
+@@ -6377,7 +6377,7 @@
+   [(set (match_operand:I 0 "" "+X")
+         (match_operator:I 1 "os3k_binary_operator"
+           [(match_dup 0) (match_operand:I 2 "general_operand" "di")]))
+-   (clobber (match_operand:SI 3 "register_operand" "=&a"))]
++   (clobber (match_scratch:SI 3 "=&a"))]
+   "m68k_os3k_relax && m68k_os3k_alu_p (operands[1], operands[2], false)
+    && MEM_P (operands[0]) && GET_CODE (XEXP (operands[0], 0)) == UNSPEC
+    && XINT (XEXP (operands[0], 0), 1) == UNSPEC_OS3K_ADDR"
+@@ -6417,7 +6417,7 @@
+   [(set (match_operand:SI 0 "push_operand" "=m")
+         (unspec:SI [(match_operand:SI 1 "symbolic_operand" "X")
+                    (reg:SI PIC_REG)] UNSPEC_OS3K_ADDR))
+-   (clobber (match_operand:SI 2 "register_operand" "=&a"))]
++   (clobber (match_scratch:SI 2 "=&a"))]
+   "m68k_os3k_relax"
+   { return m68k_os3k_output_group (operands, 7); }
+   [(set_attr "type" "unknown") (set_attr "size" "3") (set_attr "flags_valid" "unchanged")])

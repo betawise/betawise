@@ -1,0 +1,1004 @@
+#!/usr/bin/env python3
+"""Deterministic native-link tests. Python is an oracle, never a build adapter."""
+import argparse
+from io import BytesIO
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = Path(__file__).resolve().parents[1]
+SDK = HERE.parents[2]
+sys.path.insert(0, str(SDK / 'os3k'))
+from fixups import fixups
+from elftools.elf.elffile import ELFFile
+
+HEADER = '''.section os3k_header,"a"
+.long 0, __os3k_rom_size, __os3k_ram_size
+.space 0x78
+.long Os3kEntry
+.space 12
+.section os3k_footer,"a"
+.word 0
+'''
+MARKER_MACRO = r""".macro os3k_ref target,reg
+.Los3k_marker\@ = .-4
+adda.l #0,\reg
+.reloc .-4,R_68K_PC32,\target+4
+.Los3k_end\@:
+.pushsection .os3k.groups
+.long .Los3k_marker\@,.Los3k_end\@
+.long 0
+.popsection
+.endm
+.macro os3k_br op,target
+.Los3kb\@: \op \target
+.Los3ke\@:
+.pushsection .os3k.edges
+.long .Los3kb\@,.Los3ke\@,\target,.Los3kb\@+2
+.long 0
+.popsection
+.endm
+"""
+HEADER = MARKER_MACRO + HEADER
+PREFIX = ''
+
+
+def run(args, success=True):
+    p = subprocess.run([str(a) for a in args], capture_output=True, timeout=120)
+    if success and p.returncode:
+        raise AssertionError(f'{args}\n{p.stderr.decode()}')
+    return p
+
+
+def elf(path):
+    return ELFFile(BytesIO(path.read_bytes()))
+
+
+def symbols(image):
+    return {s.name: s['st_value'] for s in image.get_section_by_name('.symtab').iter_symbols()}
+
+
+class NativeLink(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='os3k-native-')
+        self.addCleanup(self.temp.cleanup)
+        self.out = Path(self.temp.name)
+
+    def link(self, text, *, native=True, relax=False, extra=(), success=True, script=None):
+        source = self.out / 'test.s'
+        source.write_text(HEADER + text)
+        obj, output = self.out / 'test.o', self.out / 'test.elf'
+        run(['m68k-linux-gnu-as', '-m68000', source, '-o', obj])
+        options = ['--os3k'] if native else []
+        if relax:
+            options += ['--os3k-relax-rom']
+        result = run([PREFIX + 'ld', *options, '--gc-sections', '--emit-relocs',
+                      '-static', '-T', script or HERE / 'os3k-native.lds', obj, *extra,
+                      '-o', output], success=success)
+        return output, result
+
+    def test_table_and_flat_image(self):
+        source = '''.text
+.globl Os3kEntry
+Os3kEntry:
+ move.l refs@GOT(%a5),%a0
+ rts
+rom: .long 123
+.data
+.globl refs
+refs: .long rom,rom+2,ram,ram+4,bss+8,0,0x12345678
+ram: .long 5,6
+.bss
+bss: .space 8
+.section .data.dead,"aw"
+.long rom
+'''
+        output, _ = self.link(source)
+        image = elf(output)
+        values = symbols(image)
+        table = image.get_section_by_name('.data.reloc').data()
+        expected = list(range(values['refs'] - 0x80000000,
+                              values['refs'] - 0x80000000 + 20, 4))
+        self.assertEqual(list(struct.unpack('>' + 'I' * 5, table)), expected)
+        self.assertEqual(fixups(output), expected)
+        self.assertEqual(values['__os3k_fixups_end'] - values['__os3k_fixups_offset'], len(table))
+        flat = self.out / 'test.OS3KApp'
+        run(['m68k-linux-gnu-objcopy', '-O', 'binary', output, flat])
+        self.assertEqual(flat.stat().st_size, values['__os3k_rom_size'])
+        self.assertEqual(flat.read_bytes()[0x94:0x94+len(table)], table)
+
+    def test_empty_table(self):
+        output, _ = self.link('.text\n.globl Os3kEntry\nOs3kEntry: rts\n')
+        self.assertEqual(fixups(output), [])
+        values = symbols(elf(output))
+        self.assertEqual(values['__os3k_fixups_end'], 0x94)
+
+    def test_got_slices_all_widths(self):
+        for width, kind, directive in [(1, '8', '.byte'), (2, '16', '.word'), (4, '32', '.long')]:
+            for addend in (0, 1, 2, 3):
+                with self.subTest(width=width, addend=addend):
+                    output, _ = self.link(f'''.text
+.globl Os3kEntry
+Os3kEntry: rts
+.balign 2
+.globl slice
+slice: {directive} 0
+.reloc slice,R_68K_GOT{kind}O,target+{addend}
+.balign 2
+target: .long 0x12345678
+''')
+                    image = elf(output)
+                    v = symbols(image)
+                    rom = image.get_section_by_name('.rom')
+                    pos = v['slice'] - rom['sh_addr']
+                    displacement = int.from_bytes(rom.data()[pos:pos+width], 'big', signed=True)
+                    self.assertEqual(displacement % 4, addend)
+                    ram = image.get_section_by_name('.rom.ram').data()
+                    slot = displacement - addend
+                    self.assertEqual(int.from_bytes(ram[slot:slot+4], 'big'), v['target'])
+                    got_rels = [r for s in image.iter_sections() if s['sh_type'] == 'SHT_RELA'
+                                for r in s.iter_relocations() if r['r_offset'] == v['slice']]
+                    self.assertEqual(got_rels[0]['r_addend'], addend)
+
+    def test_rom_relaxation_and_far_fallback(self):
+        for gap, relaxed in [(0, True), (32762, True), (32764, False), (40000, False)]:
+            with self.subTest(gap=gap):
+                output, _ = self.link(f'''.text
+.globl Os3kEntry
+Os3kEntry:
+ move.l target@GOT(%a5),%a0
+ rts
+.space {gap}
+target: .long 123
+''', relax=True)
+                image = elf(output)
+                v = symbols(image)
+                rom = image.get_section_by_name('.rom')
+                offset = v['Os3kEntry'] - rom['sh_addr']
+                op = int.from_bytes(rom.data()[offset:offset+2], 'big')
+                self.assertEqual(op, 0x41fa if relaxed else 0x206d)
+                reloc = next(r for s in image.iter_sections() if s['sh_type'] == 'SHT_RELA'
+                             for r in s.iter_relocations() if r['r_offset'] == v['Os3kEntry'] + 2)
+                self.assertEqual(reloc['r_info_type'], 5 if relaxed else 11)
+
+    def test_negative_rom_range(self):
+        for gap, relaxed in [(32762, True), (32764, False)]:
+            with self.subTest(gap=gap):
+                output, _ = self.link(f'.text\ntarget: .long 123\n.space {gap}\n'
+                                      '.globl Os3kEntry\nOs3kEntry:\n'
+                                      ' move.l target@GOT(%a5),%a0\n rts\n', relax=True)
+                image = elf(output)
+                rom = image.get_section_by_name('.rom')
+                offset = symbols(image)['Os3kEntry'] - rom['sh_addr']
+                self.assertEqual(rom.data()[offset:offset+2],
+                                 b'\x41\xfa' if relaxed else b'\x20\x6d')
+                if relaxed:
+                    self.assertEqual(rom.data()[offset+2:offset+4], b'\x80\x00')
+
+    def test_data_register_and_ram_loads_unchanged(self):
+        output, _ = self.link('''.text
+.globl Os3kEntry
+Os3kEntry:
+ move.l target@GOT(%a5),%d0
+ move.l ram@GOT(%a5),%a0
+ rts
+target: .long 123
+.data
+ram: .long 456
+''', relax=True)
+        image = elf(output)
+        rom = image.get_section_by_name('.rom')
+        offset = symbols(image)['Os3kEntry'] - rom['sh_addr']
+        self.assertEqual(rom.data()[offset:offset+2], b'\x20\x2d')
+        self.assertEqual(rom.data()[offset+4:offset+6], b'\x20\x6d')
+
+    def test_reject_unsafe_relocations(self):
+        cases = [
+            ('.text\n.long target\ntarget: rts\n', 'absolute pointer outside'),
+            ('.text\n.word 0x206d\np: .word 0\n.reloc p,R_68K_GOT16O,target\n.set target,123\n', 'GOT target must'),
+            ('.text\n move.l target+4@GOT(%a5),%a0\ntarget: rts\n', 'GOT slice must'),
+            ('.text\n move.l refs@GOT(%a5),%a0\n.data\nrefs: .long refs+0x1000000\n', 'pointer target outside'),
+            ('.text\n move.l refs@GOT(%a5),%a0\n.data\n.byte 0\nrefs: .long refs\n', 'odd or duplicate'),
+            ('.text\n move.l refs@GOT(%a5),%a0\n.data\nrefs: .long refs\n.reloc refs,R_68K_32,refs\n', 'odd or duplicate'),
+        ]
+        for source, message in cases:
+            with self.subTest(message=message):
+                output, p = self.link('.text\n.globl Os3kEntry\nOs3kEntry:\n' + source,
+                                      success=False)
+                self.assertNotEqual(p.returncode, 0)
+                self.assertIn(message, p.stderr.decode())
+                self.assertFalse(output.exists())
+
+    def test_invalid_modes(self):
+        for flags in [('--os3k', '-r'), ('--os3k', '-shared'), ('--os3k', '--got=multigot'),
+                      ('--os3k-relax-rom',)]:
+            with self.subTest(flags=flags):
+                _, p = self.link('.text\n.globl Os3kEntry\nOs3kEntry: rts\n',
+                                  native=False, extra=flags, success=False)
+                self.assertNotEqual(p.returncode, 0)
+
+    def test_archive_selection_and_gc(self):
+        objects = []
+        for name in ('used', 'unused'):
+            src, obj = self.out / (name+'.s'), self.out / (name+'.o')
+            src.write_text(f'.section .data.{name},"aw"\n.globl {name}\n{name}: .long {name}\n')
+            run(['m68k-linux-gnu-as', '-m68000', src, '-o', obj])
+            objects.append(obj)
+        archive = self.out / 'members.a'
+        run(['m68k-linux-gnu-ar', 'rcs', archive, *objects])
+        output, _ = self.link('.text\n.globl Os3kEntry\nOs3kEntry: move.l used@GOT(%a5),%a0\n rts\n',
+                              extra=(archive,))
+        image = elf(output)
+        v = symbols(image)
+        self.assertNotIn('unused', v)
+        self.assertEqual(fixups(output), [v['used'] - 0x80000000])
+        self.assertEqual(image.get_section_by_name('.data.reloc').data(),
+                         struct.pack('>I', v['used'] - 0x80000000))
+
+    def test_compiler_unknown_storage_class(self):
+        source, obj = self.out/'extern.c', self.out/'extern.o'
+        source.write_text('extern int external; int *address(void) { return &external; }\n')
+        run([PREFIX+'gcc', '-m68000', '-msep-data', '-mos3k-relax', '-Os',
+             '-fomit-frame-pointer', '-c', source, '-o', obj])
+        self.assertIsNotNone(elf(obj).get_section_by_name('.os3k.groups'))
+        original = obj.read_bytes()
+        for section, opcode in [('.data', b'\x20\x4d'), ('.section .rodata', b'\x41\xfa')]:
+            with self.subTest(section=section):
+                output, _ = self.link('.text\n.globl Os3kEntry\nOs3kEntry: rts\n'
+                                      +section+'\n.globl external\nexternal: .long 17\n',
+                                      extra=(obj, '-u', 'address'))
+                image = elf(output)
+                rom = image.get_section_by_name('.rom')
+                offset = symbols(image)['address'] - rom['sh_addr']
+                self.assertEqual(rom.data()[offset:offset+2], opcode)
+                self.assertEqual(symbols(image)['__os3k_got_size'], 0)
+                run(['m68k-linux-gnu-objcopy', '-O', 'binary', output, self.out/'flat.bin'])
+                self.assertEqual(obj.read_bytes(), original)
+
+    def test_folded_operands_calls_and_live_registers(self):
+        source, obj = self.out/'ops.c', self.out/'ops.o'
+        source.write_text("""extern volatile int external;
+extern int callee(int);
+int load(void) { return external; }
+void store(int x) { external = x+1; }
+int call(int x) { return callee(x) + 1; }
+int tail(int x) { return callee(x); }
+struct Pair { int first, second; };
+extern volatile struct Pair pair;
+int field(void) { return pair.second; }
+int *address(void) { return (int *)&external; }
+int live(void) {
+    register volatile int *p __asm__("a2") = &external;
+    int v = *p;
+    __asm__ volatile ("" : "+a" (p) : : "memory");
+    return v + (p == &external);
+}
+""")
+        run([PREFIX+'gcc', '-m68000', '-msep-data', '-mos3k-relax', '-Os',
+             '-ffunction-sections', '-c', source, '-o', obj])
+        image=elf(obj)
+        kinds=[int.from_bytes(image.get_section_by_name('.os3k.groups').data()[i+8:i+12], 'big')
+               for i in range(0, image.get_section_by_name('.os3k.groups')['sh_size'], 12)]
+        self.assertTrue({0,1,2,3,4}.issubset(kinds))
+        output,_=self.link('.text\n.globl Os3kEntry\nOs3kEntry: rts\n'
+                           '.globl callee\ncallee: moveq #1,%d0\n rts\n'
+                           '.data\n.globl external\nexternal: .long 17\n.globl pair\npair: .long 2,3\n',
+                           extra=(obj, '-u', 'load', '-u', 'store', '-u', 'call', '-u', 'address', '-u', 'live', '-u', 'tail', '-u', 'field'))
+        image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom');data=rom.data()
+        load=v['load']-rom['sh_addr']
+        self.assertEqual(data[load:load+2], b'\x20\x15')
+        self.assertEqual(v['__os3k_got_size'],0)
+        self.assertEqual(next(sym['st_size'] for sym in image.get_section_by_name('.symtab').iter_symbols()
+                              if sym.name=='load'),4)
+        start=v['call']-rom['sh_addr'];end=v['address']-rom['sh_addr']
+        calls=[i for i in range(start,end,2) if data[i]==0x61]
+        self.assertTrue(calls)
+        at=calls[0]
+        displacement=int.from_bytes(data[at+1:at+2],'big',signed=True)
+        if displacement==0: displacement=int.from_bytes(data[at+2:at+4],'big',signed=True)
+        self.assertEqual(rom['sh_addr']+at+2+displacement,v['callee'])
+        start=v['tail']-rom['sh_addr']
+        # Empty blockage is retained by GCC but no longer prevents grouping.
+        branch=int.from_bytes(data[start:start+2],'big')
+        self.assertEqual(branch&0xff00,0x6000)
+        disp=int.from_bytes(data[start+1:start+2],'big',signed=True)
+        if not disp:disp=int.from_bytes(data[start+2:start+4],'big',signed=True)
+        self.assertEqual(v['tail']+2+disp,v['callee'])
+        start=v['field']-rom['sh_addr']
+        self.assertEqual(data[start:start+2],b'\x20\x2d')
+        self.assertEqual(int.from_bytes(data[start+2:start+4],'big'),v['pair']+4-0x80000000)
+        # Opaque inline asm keeps its group extent. The compiler-selected
+        # address output register must still be assigned, even when that
+        # address is subsequently copied into the named A2 register.
+        start=v['live']-rom['sh_addr']
+        original=elf(obj).get_section_by_name('.text.live').data()
+        offset=next(i for i in range(0,len(original)-2,2)
+                    if (int.from_bytes(original[i:i+2],'big') & 0xf1ff)==0x41fa)
+        opcode=int.from_bytes(original[offset:offset+2],'big')
+        self.assertEqual(int.from_bytes(data[start+offset:start+offset+2],'big'),
+                         (opcode & 0x0e00) | 0x204d)
+
+    def test_split_displacements_and_payloads(self):
+        for region in ('forward','backward','ram','zero','farforward','farbackward','farram'):
+            with self.subTest(region=region):
+                position=region.removeprefix('far')
+                gap=80000 if region.startswith('far') else 40000
+                code='.text\n.globl Os3kEntry\nOs3kEntry: rts\n'
+                if position=='backward': code+=f'target: .long 17\n.space {gap}\n'
+                payloads=['', 'move.b (%a2),%d3', 'move.w (%a2),%d3', 'move.l (%a2),%d3',
+                          'move.b %d3,(%a2)', 'move.w %d3,(%a2)', 'move.l %d3,(%a2)',
+                          'jsr (%a2)', 'jmp (%a2)']
+                kinds=[0,1,1,1,2,2,2,3,4]
+                for i,(payload,kind) in enumerate(zip(payloads,kinds)):
+                    code+=f'site{i}: lea 0(%pc),%a2\nadda.l #0,%a2\n.reloc .-4,R_68K_PC32,target+4\n'
+                    code+=payload+f'\nend{i}:\n.pushsection .os3k.groups\n.long site{i},end{i}\n.long {kind}\n.popsection\n'
+                if position=='forward': code+=f'.space {gap}\ntarget: .long 17\n'
+                elif position=='ram': code+=f'.data\n.space {gap}\ntarget: .long 17\n'
+                elif region=='zero': code+='.data\ntarget: .long 17\n'
+                output,_=self.link(code)
+                image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom');data=rom.data()
+                expected=[0xd4fc,0x162a,0x362a,0x262a,0x1543,0x3543,0x2543,0x4eaa,0x4eea]
+                for i,kind in enumerate(kinds):
+                    off=v[f'site{i}']-rom['sh_addr']
+                    if region.startswith('far'):
+                        if kind==0 or (kind==2 and position!='ram'):
+                            if position=='ram':
+                                self.assertEqual(v[f'end{i}']-v[f'site{i}'],8)
+                                self.assertEqual(int.from_bytes(data[off+4:off+8],'big'),gap)
+                            else:
+                                self.assertEqual(v[f'end{i}']-v[f'site{i}'],10 if kind==0 else 12)
+                                self.assertEqual(data[off:off+6],b'\x45\xfa\0\0\xd5\xfc')
+                                self.assertEqual(v[f'site{i}']+2+int.from_bytes(data[off+6:off+10],'big',signed=True),v['target'])
+                            continue
+                        self.assertEqual(v[f'end{i}']-v[f'site{i}'],10)
+                        self.assertEqual(data[off:off+2],b'\x24\x7c')
+                        indexed=[None,0x163b,0x363b,0x263b,None,None,None,0x4ebb,0x4efb]
+                        if position=='ram': indexed=[None,0x1635,0x3635,0x2635,0x1b83,0x3b83,0x2b83,0x4eb5,0x4ef5]
+                        self.assertEqual(int.from_bytes(data[off+6:off+8],'big'),indexed[i])
+                        self.assertEqual(data[off+8:off+10],b'\xa8\0')
+                        base=0x80000000 if position=='ram' else v[f'site{i}']+8
+                        self.assertEqual((base+int.from_bytes(data[off+2:off+6],'big'))&0xffffffff,v['target'])
+                        continue
+                    if region=='zero':
+                        self.assertEqual(v[f'end{i}']-v[f'site{i}'],2)
+                        zero=[0x244d,0x1615,0x3615,0x2615,0x1a83,0x3a83,0x2a83,0x4e95,0x4ed5]
+                        self.assertEqual(int.from_bytes(data[off:off+2],'big'),zero[i])
+                        continue
+                    self.assertEqual(v[f'end{i}']-v[f'site{i}'],8)
+                    if region=='ram' and kind==0:
+                        self.assertEqual(data[off:off+4],b'\x24\x4d\xd5\xfc')
+                        self.assertEqual(int.from_bytes(data[off+4:off+8],'big'),40000)
+                        continue
+                    self.assertEqual(int.from_bytes(data[off:off+2],'big'),0x45ed if region=='ram' else 0x45fa)
+                    self.assertEqual(int.from_bytes(data[off+4:off+6],'big'),expected[i])
+                    delta=sum(int.from_bytes(data[off+j:off+j+2],'big',signed=True) for j in (2,6))
+                    base=0x80000000 if region=='ram' else v[f'site{i}']+2
+                    self.assertEqual(base+delta,v['target'])
+
+    def test_placement_and_pointer_fixups(self):
+        code='.text\n.globl Os3kEntry\nOs3kEntry:lea 0(%pc),%a1\nos3k_ref refs,%a1\nrts\n'
+        code+='.section .text.work,"ax"\n.globl work\nwork: lea 0(%pc),%a0\nos3k_ref target,%a0\nrts\n'
+        code+='.section .text.bulk,"ax"\n.globl bulk\nbulk: .space 40000\n'
+        code+='.section .rodata.target,"a"\n.globl target\ntarget: .long 17\n.data\nrefs:.long work,target,bulk\n'
+        plain,_=self.link(code,extra=('--os3k-no-place',))
+        old=elf(plain);old_size=symbols(old)['__os3k_rom_size']
+        output,report=self.link(code,extra=('--os3k-report',))
+        image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom');data=rom.data()
+        self.assertLess(v['__os3k_rom_size'],old_size)
+        start=v['work']-rom['sh_addr']
+        self.assertEqual(data[start:start+2],b'\x41\xfa')
+        self.assertEqual(v['work']+2+int.from_bytes(data[start+2:start+4],'big',signed=True),v['target'])
+        self.assertEqual(fixups(output),[0,4,8])
+        self.assertIn('improving candidates',report.stderr.decode())
+
+    def test_broader_effective_address_payloads(self):
+        cases=[(1,'move.l (%a2),%a2'),(1,'move.l (%a2),16(%a3)'),
+               (2,'move.l 16(%a3),(%a2)'),(2,'move.l #0x12345678,(%a2)'),
+               (5,'add.l (%a2),%d3'),(5,'adda.l (%a2),%a3'),
+               (6,'addq.l #3,(%a2)'),(6,'addi.l #0x12345678,(%a2)'),
+               (6,'clr.l (%a2)'),(7,'pea (%a2)')]
+        for gap in (0,100,40000,80000):
+            with self.subTest(gap=gap):
+                code='.text\n.globl Os3kEntry\nOs3kEntry:rts\n'
+                for n,(kind,operation) in enumerate(cases):
+                    code+=f'site{n}:lea 0(%pc),%a2\nadda.l #0,%a2\n.reloc .-4,R_68K_PC32,target+4\n{operation}\nend{n}:\n.pushsection .os3k.groups\n.long site{n},end{n}\n.long {kind}\n.popsection\n'
+                code+=f'.data\n.space {gap}\ntarget:.long 17\n'
+                output,_=self.link(code)
+                image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom');data=rom.data()
+                original=elf(self.out/'test.o');ov=symbols(original);raw=original.get_section_by_name('.text').data()
+                for n,(kind,_) in enumerate(cases):
+                    old=raw[ov[f'site{n}']+10:ov[f'end{n}']]
+                    at=v[f'site{n}']-rom['sh_addr'];end=v[f'end{n}']-rom['sh_addr']
+                    prefix=0 if gap<=32767 else 4 if gap<65500 else 6
+                    payload=data[at+prefix:end]
+                    word=int.from_bytes(payload[:2],'big');before=int.from_bytes(old[:2],'big')
+                    ea=(((word>>6)&7)<<3)|((word>>9)&7) if kind==2 else word&63
+                    self.assertEqual(ea,0x15 if gap==0 else 0x2d if gap==100 else 0x2a if gap==40000 else 0x35)
+                    mask=0xf03f if kind==2 else 0xffc0
+                    self.assertEqual(word&mask,before&mask)
+                    if gap==0:self.assertEqual(payload[2:],old[2:])
+                    elif kind==1:self.assertEqual(payload[4:],old[2:])
+                    else:self.assertEqual(payload[2:-2],old[2:])
+                    if gap:
+                        extension=int.from_bytes(payload[2:4] if kind==1 else payload[-2:],'big',signed=True)
+                        if gap==100:self.assertEqual(extension,gap)
+                        elif gap==40000:
+                            first=int.from_bytes(data[at+2:at+4],'big',signed=True)
+                            self.assertEqual(first+extension,gap)
+                        else:
+                            self.assertEqual(extension&0xffff,0xa800)
+                            self.assertEqual(int.from_bytes(data[at+2:at+6],'big'),gap)
+
+    def test_duplicate_branch_shrink_records_rejected(self):
+        code='.text\n.globl Os3kEntry\nOs3kEntry:os3k_br bne.w,target\nrts\ntarget:rts\n'
+        code+='.pushsection .os3k.edges\n.long Os3kEntry,Os3kEntry+4,target,Os3kEntry+2\n.long 0\n.popsection\n'
+        _,result=self.link(code,success=False)
+        self.assertNotEqual(result.returncode,0)
+        self.assertIn(b'overlapping shrink groups',result.stderr)
+
+    def test_compiler_late_compares_and_shared_base(self):
+        source,obj=self.out/'late.c',self.out/'late.o'
+        source.write_text('extern int location; extern int a(int),b(int);\n'
+                          'int nonzero(void){return location!=0;}\n'
+                          'int less(int n){return location<n;}\n'
+                          'void condition(void){if(location)a(1); }\n'
+                          'int region(int n){int v=a(n);v+=b(n+1);v+=a(n+2);return v;}\n')
+        run([PREFIX+'gcc','-m68000','-msep-data','-mos3k-relax','-Os',
+             '-fomit-frame-pointer','-ffunction-sections','-c',source,'-o',obj])
+        image=elf(obj);meta=image.get_section_by_name('.os3k.regions')
+        self.assertIsNotNone(meta)
+        self.assertGreaterEqual(meta['sh_size'],12)
+        output,_=self.link('.text\n.globl Os3kEntry\nOs3kEntry:rts\n'
+                           '.globl a,b\na:moveq #1,%d0\nrts\nb:moveq #2,%d0\nrts\n'
+                           '.data\n.globl location\nlocation:.long 17\n',
+                           extra=(obj,'-u','nonzero','-u','less','-u','region','-u','condition'))
+        image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom');data=rom.data()
+        at=v['nonzero']-rom['sh_addr']
+        self.assertIn(data[at:at+2],(b'\x4a\x95',b'\x20\x15',b'\x70\0'))
+        at=v['condition']-rom['sh_addr']
+        self.assertIn(b'\x4a\x95',data[at:at+12])
+
+    def test_dead_shared_base_metadata_does_not_resolve_symbols(self):
+        code='.text\n.globl Os3kEntry\nOs3kEntry:rts\n.section .text.dead,"ax"\n'
+        code+='site:lea 0(%pc),%a0\nadda.l #0,%a0\n.reloc .-4,R_68K_PC32,missing+4\njsr (%a0)\nend:rts\n'
+        code+='.pushsection .os3k.groups\n.long site,end\n.long 3\n.popsection\n'
+        code+='.pushsection .os3k.regions\n.long site,missing_anchor\n.long 2\n.popsection\n'
+        self.link(code)
+
+    def test_shared_rom_base_and_far_fallback(self):
+        for same,gap,length in ((False,0,4),(True,0,2),(False,80000,10)):
+            with self.subTest(same=same,gap=gap):
+                code='.text\n.globl Os3kEntry\nOs3kEntry:lea 0(%pc),%a2\nos3k_ref anchor,%a2\n'
+                code+='site:lea 0(%pc),%a0\nadda.l #0,%a0\n.reloc .-4,R_68K_PC32,target+4\njsr (%a0)\nend:rts\n'
+                code+='.pushsection .os3k.groups\n.long site,end\n.long 3\n.popsection\n'
+                code+='.pushsection .os3k.regions\n.long site,anchor\n.long 2\n.popsection\n'
+                code+='.space 80000\nanchor:'
+                if not same:code+='rts\n'+f'.space {gap}\n'
+                code+='target:rts\n'
+                output,_=self.link(code)
+                image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom');data=rom.data()
+                self.assertEqual(v['end']-v['site'],length)
+                at=v['site']-rom['sh_addr']
+                if length==4:
+                    self.assertEqual(data[at:at+2],b'\x4e\xaa')
+                    d=int.from_bytes(data[at+2:at+4],'big',signed=True)
+                    self.assertEqual(v['anchor']+d,v['target'])
+                elif length==2:self.assertEqual(data[at:at+2],b'\x4e\x92')
+                else:self.assertEqual(data[at+6:at+10],b'\x4e\xbb\x88\0')
+
+    def test_local_word_branch_shortening(self):
+        code = '.text\n.globl Os3kEntry\nOs3kEntry:rts\n'
+        code += 'forward: os3k_br bne.w,target\n'
+        code += 'lea 0(%pc),%a0\nos3k_ref ram,%a0\n'
+        code += 'target: os3k_br bra.w,forward\nafter:rts\n'
+        code += '.data\nram:.long forward,target,after\n'
+        output,_=self.link(code)
+        image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom');data=rom.data()
+        for name,op,dest in [('forward',0x66,'target'),('target',0x60,'forward')]:
+            at=v[name]-rom['sh_addr']
+            self.assertEqual(data[at],op)
+            d=int.from_bytes(data[at+1:at+2],'big',signed=True)
+            self.assertNotEqual(d,0)
+            self.assertEqual(v[name]+2+d,v[dest])
+        self.assertEqual(v['after']-v['target'],2)
+        # Ordinary GAS PC16 relocation from a separate input section is
+        # consumed before its now-deleted word could overwrite the next op.
+        code='.text\n.globl Os3kEntry\nOs3kEntry:os3k_br bne.w,target\nrts\n'
+        code+='.section .text.target,"ax"\ntarget:rts\n'
+        output,_=self.link(code,extra=('--os3k-no-place',))
+        image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom');data=rom.data()
+        at=v['Os3kEntry']-rom['sh_addr']
+        self.assertEqual(data[at],0x66)
+        self.assertEqual(data[at+2:at+4],b'\x4e\x75')
+        # A self-shortening forward branch would acquire forbidden byte
+        # displacement zero. Widen/pin it instead of oscillating or emitting
+        # the word-form escape byte without its extension.
+        output,_=self.link('.text\n.globl Os3kEntry\nOs3kEntry:os3k_br bra.w,after\nafter:rts\n')
+        image=elf(output);v=symbols(image)
+        self.assertEqual(v['after']-v['Os3kEntry'],0)
+
+    def test_switch_index_survives_intervening_shrink(self):
+        # GCC may hoist a symbolic callee address between an indexed table
+        # load and the JMP/table. Stock GAS otherwise resolves this byte.
+        source,obj=self.out/'switch.c',self.out/'switch.o'
+        source.write_text('extern int callee(const char *); int dispatch(int n) {'
+                          'switch(n) {'+''.join(f'case {i}:callee("{i}");return {i*7};'
+                                                for i in range(1,6))+'default:return -1;}}')
+        run([PREFIX+'gcc','-m68000','-msep-data','-mos3k-relax','-Os',
+             '-fomit-frame-pointer','-c',source,'-o',obj])
+        self.assertTrue(any(rel['r_info_type']==6
+                            for section in elf(obj).iter_sections()
+                            if section['sh_type']=='SHT_RELA'
+                            for rel in section.iter_relocations()),
+                        'compiler must retain the switch load PC8 relocation')
+        code = '.text\n.globl Os3kEntry\nOs3kEntry:rts\n'
+        code += 'dispatch:\n.reloc .+3,R_68K_PC8,table+1\nmove.w table(%pc,%d1.l),%d0\n'
+        code += 'lea 0(%pc),%a2\nos3k_ref target,%a2\n'
+        code += 'jmp 2(%pc,%d0.w)\ntable:.word 2\ntarget:rts\n'
+        for flags in ((),('--os3k-no-place',),('--os3k-speed-placement',)):
+            output,_=self.link(code,extra=flags)
+            image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom')
+            at=v['dispatch']-rom['sh_addr'];data=rom.data()
+            self.assertEqual(data[at:at+2],b'\x30\x3b')
+            displacement=int.from_bytes(data[at+3:at+4],'big',signed=True)
+            self.assertEqual(v['dispatch']+2+displacement,v['table'])
+            self.assertEqual(v['table']-v['dispatch'],12)
+
+    def test_pointer_call_overwrites_target_register(self):
+        source,obj=self.out/'pointer.c',self.out/'pointer.o'
+        source.write_text('extern int *callee(void);\n'
+                          'int *tail(void) { return callee(); }\n'
+                          'int read_result(void) { return *callee()+1; }\n')
+        run([PREFIX+'gcc','-m68000','-msep-data','-mos3k-relax','-Os',
+             '-fomit-frame-pointer','-ffunction-sections','-c',source,'-o',obj])
+        image=elf(obj);groups=image.get_section_by_name('.os3k.groups').data()
+        kinds=[int.from_bytes(groups[i+8:i+12],'big') for i in range(0,len(groups),12)]
+        self.assertEqual(sorted(kinds),[3,4])
+        output,_=self.link('.text\n.globl Os3kEntry\nOs3kEntry:rts\n'
+                           '.globl callee\ncallee:movea.l %a5,%a0\nrts\n',
+                           extra=(obj,'-u','tail','-u','read_result'))
+        image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom')
+        data=rom.data()
+        self.assertEqual(data[v['tail']-rom['sh_addr']],0x60)
+        at=v['read_result']-rom['sh_addr']
+        # A real direct BSR replaces address construction plus JSR(A0), while
+        # the subsequent dereference still consumes the pointer returned in A0.
+        body=data[at:at+16]
+        self.assertIn(0x61,body[::2])
+        self.assertIn(b'\x20\x10',body)
+
+    def test_placement_does_not_trade_away_near_calls(self):
+        def call(label,target):
+            return f'{label}:lea 0(%pc),%a0\nadda.l #0,%a0\n.reloc .-4,R_68K_PC32,{target}+4\njsr (%a0)\n{label}_end:\n.pushsection .os3k.groups\n.long {label},{label}_end\n.long 3\n.popsection\n'
+        code='.text\n.globl Os3kEntry\nOs3kEntry:lea 0(%pc),%a1\nos3k_ref refs,%a1\nrts\n'
+        code+='.section .text.A,"ax"\nA:\n'+''.join(call(f'ac{n}','C') for n in range(5))+call('ab','B')+'.space 19900\nrts\n'
+        code+='.section .text.B,"ax"\nB:\n'+call('bc','C')+'.space 19988\nrts\n'
+        code+='.section .text.C,"ax"\nC:rts\n.space 19998\n.data\nrefs:.long A,B,C\n'
+        for flags in (('--os3k-no-place',),('--os3k-speed-placement','--os3k-report')):
+            output,_=self.link(code,extra=flags)
+            image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom');data=rom.data()
+            for label in ('ab','bc'):
+                at=v[label]-rom['sh_addr']
+                self.assertEqual(data[at:at+2],b'\x61\0')
+            self.assertEqual(v['ac0_end']-v['ac0'],8)
+
+        strict_size=v['__os3k_rom_size']
+        output,report=self.link(code,extra=('--os3k-size-placement','--os3k-report'))
+        # The heuristic may keep this all-large-section order even when tradeoffs are allowed.
+        self.assertLessEqual(symbols(elf(output))['__os3k_rom_size'],strict_size,report.stderr.decode())
+
+    def test_syscall_entry_is_not_inlined_or_cloned(self):
+        stub=self.out/'syscall.s';obj=self.out/'syscall.o'
+        stub.write_text('.section .text.FirmwareCall,"ax"\n.globl FirmwareCall\nFirmwareCall:.word 0xa000\n')
+        run(['m68k-linux-gnu-as','-m68000',stub,'-o',obj])
+        script=self.out/'syscall.lds'
+        script.write_text((HERE/'os3k-native.lds').read_text().replace('/* OS3K_PLACEMENT_BEGIN */',
+            'KEEP(*syscall.o(.text.FirmwareCall))\n        KEEP(*(.text.padding))\n        KEEP(*(.text.calls))\n        /* OS3K_PLACEMENT_BEGIN */'))
+        code='.text\n.globl Os3kEntry\nOs3kEntry:rts\n.section .text.padding,"ax"\n.space 80000\n.section .text.calls,"ax"\n'
+        code+='site:lea 0(%pc),%a0\nadda.l #0,%a0\n.reloc .-4,R_68K_PC32,FirmwareCall+4\njsr (%a0)\nend:\n.pushsection .os3k.groups\n.long site,end\n.long 3\n.popsection\nrts\n'
+        output,_=self.link(code,extra=(obj,),script=script)
+        image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom');data=rom.data()
+        at=v['site']-rom['sh_addr'];entry=v['FirmwareCall']-rom['sh_addr']
+        self.assertEqual(v['end']-v['site'],10)
+        self.assertEqual(data[at:at+2],b'\x20\x7c')
+        self.assertEqual(data[at+6:at+10],b'\x4e\xbb\x88\0')
+        delta=int.from_bytes(data[at+2:at+6],'big',signed=True)
+        self.assertEqual(v['site']+8+delta,v['FirmwareCall'])
+        self.assertEqual(data[entry:entry+2],b'\xa0\0')
+
+    def test_merged_string_targets(self):
+        objects=[]
+        for name,text in [('one','const char *first(void){return "tail";}\nconst char *second(void){return "prefix-tail";}\n'),
+                          ('two','const char *third(void){return "long-prefix-tail";}\n')]:
+            source,obj=self.out/(name+'.c'),self.out/(name+'.o')
+            source.write_text(text)
+            run([PREFIX+'gcc','-m68000','-msep-data','-mos3k-relax','-Os',
+                 '-fmerge-constants','-ffunction-sections','-c',source,'-o',obj])
+            objects.append(obj)
+        output,_=self.link('.text\n.globl Os3kEntry\nOs3kEntry:rts\n',
+                           extra=(*objects,'-u','first','-u','second','-u','third'))
+        image=elf(output);v=symbols(image);rom=image.get_section_by_name('.rom');data=rom.data()
+        for name,wanted in [('first',b'tail\0'),('second',b'prefix-tail\0'),('third',b'long-prefix-tail\0')]:
+            start=v[name]-rom['sh_addr']
+            self.assertEqual(data[start:start+2],b'\x41\xfa')
+            address=v[name]+2+int.from_bytes(data[start+2:start+4],'big',signed=True)
+            off=address-rom['sh_addr']
+            self.assertEqual(data[off:off+len(wanted)],wanted)
+
+    def test_stock_objcopy_intermediate_rename(self):
+        source, obj = self.out/'extern.c', self.out/'extern.o'
+        source.write_text('extern int external; int *address(void) { return &external; }\n')
+        run([PREFIX+'gcc', '-m68000', '-msep-data', '-mos3k-relax', '-Os',
+             '-c', source, '-o', obj])
+        run(['m68k-linux-gnu-objcopy', '--redefine-sym', 'external=renamed', obj])
+        self.assertIsNotNone(elf(obj).get_section_by_name('.os3k.groups'))
+        output, _ = self.link('.text\n.globl Os3kEntry\nOs3kEntry: rts\n'
+                              '.data\n.globl renamed\nrenamed: .long 17\n',
+                              extra=(obj, '-u', 'address'))
+        image = elf(output)
+        self.assertEqual(symbols(image)['__os3k_got_size'], 0)
+        self.assertIsNone(image.get_section_by_name('.os3k.groups'))
+        run(['m68k-linux-gnu-objcopy', '-O', 'binary', output, self.out/'flat.bin'])
+
+    def test_reject_bad_markers(self):
+        for body, error in [
+            ('.word 0x206d,0\nos3k_ref target,%a0\n', 'full-width address instructions'),
+            ('lea 0(%pc),%a0\nos3k_ref target,%a0\nos3k_ref target,%a0\n', 'overlapping compiler groups'),
+            ('f: lea 0(%pc),%a0\nadda.l #0,%a0\ne:\n.pushsection .os3k.groups\n.long f,e\n.long 0\n.popsection\n',
+             'lacks its PC32'),
+            ('rts\n.pushsection .os3k.groups\n.byte 0\n.popsection\n', 'metadata extent'),
+        ]:
+            with self.subTest(error=error):
+                _, result = self.link('.text\n.globl Os3kEntry\nOs3kEntry:\n'+body+
+                                      'target: .long 17\n', success=False)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(error, result.stderr.decode())
+
+    def test_marked_shared_slot_and_compaction(self):
+        output, _ = self.link(""".text
+.globl Os3kEntry
+Os3kEntry:
+ lea 0(%pc),%a0
+ os3k_ref target,%a0
+ rts
+target: .long 17
+.space 40000
+.globl far_site
+far_site:
+ lea 0(%pc),%a1
+ os3k_ref target,%a1
+ lea 0(%pc),%a2
+ os3k_ref target,%a2
+ rts
+.section .text.dead,"ax"
+ lea 0(%pc),%a0
+ os3k_ref dead_target,%a0
+.section .data.dead,"aw"
+dead_target: .long 0
+""")
+        image = elf(output)
+        v = symbols(image)
+        self.assertEqual(v['__os3k_got_size'], 0)
+        self.assertNotIn('dead_target', v)
+        rom = image.get_section_by_name('.rom')
+        self.assertEqual(rom.data()[:2], b'\x41\xfa')
+        offset = v['far_site'] - rom['sh_addr']
+        self.assertEqual(rom.data()[offset:offset+2], b'\x43\xfa')
+        self.assertEqual(rom.data()[offset+4:offset+6], b'\xd2\xfc')
+        displacement=sum(int.from_bytes(rom.data()[offset+i:offset+i+2],'big',signed=True) for i in (2,6))
+        self.assertEqual(v['far_site']+2+displacement,v['target'])
+        run(['m68k-linux-gnu-objcopy', '-O', 'binary', output, self.out/'flat.bin'])
+
+    def test_marked_ram_range_and_all_slots_removed(self):
+        for padding, near in [(0, True), (32766, True), (32768, False), (40000, False)]:
+            with self.subTest(padding=padding):
+                output, _ = self.link(f""".text
+.globl Os3kEntry
+Os3kEntry:
+ lea 0(%pc),%a0
+ os3k_ref target,%a0
+ rts
+.bss
+.space {padding}
+target: .space 2
+""")
+                image = elf(output)
+                v = symbols(image)
+                self.assertEqual(v['__os3k_got_size'], 0)
+                self.assertEqual(image.get_section_by_name('.rom').data()[:2],
+                                 b'\x20\x4d' if padding==0 or not near else b'\x41\xed')
+                if near:
+                    self.assertEqual(v['target'] - 0x80000000, padding)
+
+    def test_compiler_a5_scope(self):
+        src = self.out / 'frames.c'
+        src.write_text('extern volatile int global; extern int opaque(int);\n'
+                       'int call(int x) { return opaque(x) + global; }\n')
+        assemblies = {}
+        for mode in ('-msep-data', '-fPIC'):
+            for name, compiler in [('stock', 'm68k-linux-gnu-gcc'), ('patched', PREFIX+'gcc')]:
+                out = self.out / (name+'.s')
+                run([compiler, '-m68000', '-Os', '-fomit-frame-pointer', mode,
+                     '-S', src, '-o', out])
+                text = '\n'.join(line for line in out.read_text().splitlines()
+                                  if '.ident' not in line)
+                assemblies[name, mode] = text
+        self.assertEqual(assemblies['stock', '-fPIC'], assemblies['patched', '-fPIC'])
+        self.assertIn('move.l %a5,-(%sp)', assemblies['stock', '-msep-data'])
+        self.assertNotIn('move.l %a5,-(%sp)', assemblies['patched', '-msep-data'])
+        self.assertNotIn('movem', assemblies['patched', '-msep-data'])
+
+    def test_crt_rebasing_on_m68000(self):
+        for optimization in ('-O0', '-Os', '-O2'):
+            for frame in ('-fomit-frame-pointer', '-fno-omit-frame-pointer'):
+                with self.subTest(optimization=optimization, frame=frame):
+                    self.exercise_crt(optimization=optimization, frame=frame)
+
+    def test_far_crt_rebasing_on_m68000(self):
+        for gap in (40000,80000):
+            with self.subTest(gap=gap): self.exercise_crt(far=True,gap=gap)
+
+    def test_speed_placement_rebasing_on_m68000(self):
+        self.exercise_crt(far=True,gap=80000,speed_placement=True)
+
+    def test_native_crt_with_ordinary_got_reference(self):
+        self.exercise_crt(far=True,gap=80000,legacy_got=True)
+
+    def exercise_crt(self, *, far=False, optimization='-Os', frame='-fomit-frame-pointer', gap=40000, speed_placement=False, legacy_got=False):
+        # Execute the actual SDK CRT and freshly compiled C at two independent
+        # flash/RAM placements. No firmware services or saved sessions involved.
+        code = self.out / 'applet.c'
+        code.write_text("""#include <stdarg.h>
+int value = 17;
+int *ptr = &value;
+struct PointerBox { int pad; int *member; };
+struct PointerBox box = { 0, &value };
+const char text[] = "abc";
+const char *romptr = text;
+static int seen;
+int far_data __attribute__((section(".os3k.heap.end")));
+int *far_ref = &far_data;
+static __attribute__((noinline)) int sum(int count, ...) {
+    va_list ap; int result = 0; va_start(ap, count);
+    while (count--) result += va_arg(ap, int);
+    va_end(ap); return result;
+}
+static __attribute__((noinline)) int frame_test(int n) {
+    volatile int a[n]; a[0] = value; a[n-1] = sum(3, 1, 2, 3);
+    return a[0] + a[n-1];
+}
+static __attribute__((noinline,noclone)) int *field_pointer(void) { return box.member; }
+struct LargeResult { int a,b,c,d; };
+static __attribute__((noipa)) struct LargeResult large_result(int n) {
+    struct LargeResult result={n,n+1,n+2,n+3}; return result;
+}
+static __attribute__((noipa)) int hidden_result_argument(void) {
+    struct LargeResult result=large_result(23);
+    return result.a+result.b+result.c+result.d;
+}
+extern const int compare_rom;
+static __attribute__((noipa)) int rom_compare(int n) { return compare_rom<n; }
+int compare_value=17;
+short compare_short=-5;
+unsigned char compare_byte=201;
+static __attribute__((noipa)) int compare_ops(int n) {
+    return (compare_value<n) | ((compare_value==n)<<1)
+        | ((compare_value!=0)<<2) | ((compare_value>=n)<<3);
+}
+static __attribute__((noipa)) int compare_branch(int n) {
+    if(compare_value<n)return 23;else return 47;
+}
+static __attribute__((noipa)) int compare_small(short n,unsigned char c) {
+    return (compare_short<n)+2*(compare_byte>c);
+}
+static __attribute__((noipa)) int region_a(int n) {return n+3;}
+static __attribute__((noipa)) int region_b(int n) {return n+5;}
+static __attribute__((noipa)) int region_calls(int n) {
+    int v=region_a(n);v+=region_b(n+1);v+=region_a(n+2);return v;
+}
+static __attribute__((noipa)) int *pointer_result(void) { return &value; }
+static __attribute__((noipa)) int *pointer_tail(void) { return pointer_result(); }
+static __attribute__((noipa)) int pointer_read(void) { return *pointer_result() + 1; }
+static __attribute__((noinline,noclone)) int direct_tail(int n) { return sum(1,n); }
+static __attribute__((noinline,noclone)) int broader(int n) {
+    int temp=value; value=31; value+=n; value^=7;
+    int result=value; value=temp;
+    return result;
+}
+int copy_sink;
+static __attribute__((noipa)) void increment_value(void) { value += 3; }
+static __attribute__((noipa)) void mask_value(void) { value ^= 7; }
+static __attribute__((noipa)) void copy_value(void) { copy_sink = value; }
+static __attribute__((noipa)) int pointer_argument(int *p) { return *p; }
+static __attribute__((noipa)) int memory_operations(void) {
+    increment_value(); mask_value(); copy_value();
+    int result = pointer_argument(&value);
+    value = 17;
+    return result + copy_sink;
+}
+static __attribute__((noinline,noclone)) int live_value(void) {
+    register int *p __asm__("a0") = &value;
+    int v = *p;
+    __asm__ volatile ("" : "+a" (p) : : "memory");
+    return v + (p == &value);
+}
+static __attribute__((noipa)) int switch_effect(const char *s) { return *s; }
+static __attribute__((noipa)) int switched_call(int n) {
+    switch(n) {
+      case 1: switch_effect("one"); return 91;
+      case 2: switch_effect("two"); return 23;
+      case 3: switch_effect("three"); return 45;
+      case 4: switch_effect("four"); return 61;
+      case 5: switch_effect("five"); return 17;
+      default:return -1;
+    }
+}
+static __attribute__((noinline,noclone)) int computed(int n) {
+    static const void *table[] = { &&a, &&b, &&c };
+    goto *table[n];
+    a: return value + 2;
+    b: return value + 5;
+    c: return value - 3;
+}
+static __attribute__((noinline,noclone,optimize("no-tree-switch-conversion"))) int switched(int n) {
+    switch (n) {
+      case 0: return value+2; case 1: return value+5;
+      case 2: return value-3; case 3: return value+7;
+      case 4: return value-9; case 5: return value+11;
+      case 6: return value-13; case 7: return value+17;
+      default: return value-19;
+    }
+}
+static __attribute__((noinline,noclone)) const char *literal(int n) {
+    return n ? "prefix-tail" : "tail";
+}
+extern int native_flags(void);
+int BwProcessMessage(int msg, unsigned param, unsigned *status) {
+    if (msg != 24 || param != 123 || seen || *ptr != 17 || ptr != &value
+        || romptr != text || romptr[2] != 'c' || native_flags()
+        || *far_ref || far_ref != &far_data || frame_test(17) != 23
+        || field_pointer()!=&value || pointer_tail()!=&value || pointer_read()!=18
+        || hidden_result_argument()!=98
+        || compare_ops(19)!=5 || compare_ops(17)!=14 || compare_ops(15)!=12
+        || compare_branch(18)!=23 || compare_branch(16)!=47
+        || compare_small(-4,200)!=3 || compare_small(-6,202)!=0
+        || region_calls(10)!=44 || rom_compare(18)!=1 || rom_compare(16)!=0
+        || direct_tail(9)!=9 || broader(2)!=38
+        || memory_operations()!=38 || value!=17 || copy_sink!=19
+        || live_value()!=18 || computed(0)!=19 || computed(1)!=22 || computed(2)!=14
+        || switched_call(1)!=91 || switched_call(2)!=23 || switched_call(3)!=45
+        || switched_call(4)!=61 || switched_call(5)!=17 || switched_call(6)!=-1
+        || switched(0)!=19 || switched(2)!=14 || switched(5)!=28
+        || switched(7)!=34 || switched(10)!=-2
+        || literal(1)[0]!='p' || literal(0)[0]!='t' || literal(0)[3]!='l') return 9;
+    *far_ref = 91; if (far_data != 91) return 10;
+    seen = 1;
+    *status = 0x12345678;
+    return 0;
+}
+""")
+        flag_source, flag_obj = self.out / 'flags.s', self.out / 'flags.o'
+        lines = ['.text', '.globl native_flags', 'native_flags:',
+                 ' lea 0(%pc),%a1',
+                 ' os3k_ref flag_target,%a1']
+        for mode in range(32):
+            lines += [f' move.w #{mode},%ccr',
+                      ' lea 0(%pc),%a0',
+                      ' os3k_ref flag_target,%a0',
+                      ' move.w %sr,%d0', ' and.l #31,%d0',
+                      f' cmpi.l #{mode},%d0', ' os3k_br jne,flag_fail',
+                      ' cmpa.l %a1,%a0', ' os3k_br jne,flag_fail']
+        lines += [' cmpi.l #123,(%a1)', ' os3k_br jne,flag_fail',
+                  ' moveq #0,%d0', ' rts', 'flag_fail:', ' moveq #1,%d0',
+                  ' rts', '.section .rodata.flagtarget,"a"', 'flag_target: .long 123', '.globl compare_rom', 'compare_rom: .long 17']
+        if legacy_got:
+            lines[3:3] = [' move.l value@GOT.w(%a5),%a0', ' cmpi.l #17,(%a0)',
+                          ' os3k_br jne,flag_fail']
+        flag_source.write_text(MARKER_MACRO+'\n'.join(lines)+'\n')
+        run([PREFIX+'as', '-m68000', flag_source, '-o', flag_obj])
+        obj, crt = self.out / 'applet.o', self.out / 'crt.o'
+        run([PREFIX + 'gcc', '-m68000', '-msoft-float', '-msep-data', optimization,
+             frame, '-ffunction-sections', '-fdata-sections', '-mos3k-relax',
+             '-c', code, '-o', obj])
+        run(['m68k-linux-gnu-gcc', '-m68000', '-c', HERE / 'crt0-native.S', '-o', crt])
+        extra = [obj, crt, flag_obj]
+        if speed_placement: extra += ['--os3k-speed-placement']
+        if far:
+            padding, padding_obj = self.out/'padding.s', self.out/'padding.o'
+            padding.write_text(f'.text\n.globl rom_padding\nrom_padding: .space {gap}\n'
+                               f'.bss\n.globl ram_padding\nram_padding: .space {gap}\n')
+            run([PREFIX+'as', '-m68000', padding, '-o', padding_obj])
+            extra += [padding_obj, '-u', 'rom_padding', '-u', 'ram_padding']
+        for relax in (False, True):
+            with self.subTest(relax=relax):
+                output, _ = self.link('', extra=extra, relax=relax)
+                self.assertEqual(len(fixups(output)), 7)
+                image = elf(output)
+                v = symbols(image)
+                flat = self.out / 'applet.bin'
+                run(['m68k-linux-gnu-objcopy', '-O', 'binary', output, flat])
+                driver = self.out / 'driver.s'
+                entry = v['Os3kEntry']
+                ram_bytes = max(512, v['__os3k_ram_size'])
+                self.assertEqual(v['__os3k_got_size'], 16 if legacy_got else 0)
+                driver.write_text(f""".text
+.globl _start
+_start:
+ lea ram1,%a5
+ lea image1+{entry},%a4
+ bsr test
+ tst.l %d0
+ bne fail
+ lea ram2,%a5
+ lea image2+{entry},%a4
+ bsr test
+ tst.l %d0
+ bne fail
+ moveq #0,%d1
+ bra exit
+fail: moveq #1,%d1
+exit: moveq #1,%d0
+ trap #0
+test:
+ move.l %a5,%a2
+ move.l %a5,%a0
+ move.l #{ram_bytes},%d0
+dirty: move.b #0xa5,(%a0)+
+ subq.l #1,%d0
+ bne dirty
+ lea status,%a0
+ clr.l (%a0)
+ move.l %a0,-(%sp)
+ move.l #123,-(%sp)
+ move.l #24,-(%sp)
+ jsr (%a4)
+ lea 12(%sp),%sp
+ tst.l %d0
+ bne done
+ cmpa.l %a5,%a2
+ bne bad
+ cmpi.l #0x12345678,status
+ bne bad
+ rts
+bad: moveq #2,%d0
+done: rts
+.balign 2
+image1: .incbin "{flat}"
+.space 512
+.balign 2
+image2: .incbin "{flat}"
+.bss
+.balign 4
+ram1: .space {ram_bytes}
+.space 256
+ram2: .space {ram_bytes}
+status: .space 4
+""")
+                driver_obj, executable = self.out / 'driver.o', self.out / 'driver'
+                run(['m68k-linux-gnu-as', '-m68000', driver, '-o', driver_obj])
+                run(['m68k-linux-gnu-ld', '-static', driver_obj, '-o', executable])
+                run(['qemu-m68k', '-cpu', 'm68000', executable])
+
+    def test_unmodified_binutils_behavior(self):
+        source = self.out / 'ordinary.s'
+        source.write_text('.text\n.globl _start\n_start: move.l data@GOT(%a5),%a0\n rts\n.data\ndata: .long 123\n')
+        obj = self.out / 'ordinary.o'
+        run(['m68k-linux-gnu-as', '-m68000', source, '-o', obj])
+        binaries = []
+        for name, linker in [('stock', 'm68k-linux-gnu-ld'), ('patched', PREFIX + 'ld')]:
+            output, flat = self.out / (name+'.elf'), self.out / (name+'.bin')
+            run([linker, '--build-id=none', '-static', obj, '-o', output])
+            run(['m68k-linux-gnu-objcopy', '-O', 'binary', output, flat])
+            binaries.append(flat.read_bytes())
+        self.assertEqual(*binaries)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--prefix', required=True)
+    args, rest = parser.parse_known_args()
+    PREFIX = args.prefix
+    unittest.main(argv=[sys.argv[0], *rest], verbosity=2)
