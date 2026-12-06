@@ -16,6 +16,15 @@ chip's voltage requirements, original serial-update documentation, the executed
 3.5-V serial-updater admission test, front-loaded/oversized image options,
 journal/fringe uses and the missing neotools migration workflow.
 
+The [shutdown and interrupt investigation](shutdown-and-interrupts.md) checks
+watchdog startup and automatic-off paths in all three available ROM versions.
+The user's AS3000 test was interrupted by On/Off despite masked interrupts;
+the reported connector wiring confirms a separate power-circuit input.
+Neo behavior and a GPIO override remain unqualified. The emulators do not
+model the separate board power-switch circuit.
+The [power-key diagnostic](power-key/README.md) provides a 34-byte DebugTool
+RAM routine and an optional applet for non-writing AS3000/Neo hardware tests.
+
 The [NEO space and compression investigation](neo-space-and-compression.md)
 identifies the 2013 package's 116-KiB erased-value run, its firmware/trailer
 erase-block constraints, and bounded compressed/differential record options.
