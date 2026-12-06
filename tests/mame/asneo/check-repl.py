@@ -103,6 +103,57 @@ def scenario(name, variant):
         s.enter(''); s.check('wrapped result', suffix='52\n>>>')
         for _ in range(4): s.enter('1')
         s.check('scrolling', suffix='1\n>>> 1\n1\n>>> 1\n1\n>>> 1\n1\n>>>')
+    elif name == 'autoindent':
+        def cursor(x, label):
+            # Check geometry before checkpoint hides the firmware cursor.
+            s.lua.append('probe(function() assert(memory:read_u16(0x5c72)=='
+                         + str(x) + ',' + json.dumps(label) + ') end)')
+
+        s.text('if True:\r')
+        cursor(48 if variant == 'extra' else 24, 'default indentation cursor')
+        s.check('profile default after colon', suffix='>>> if True:\n...')
+        if variant != 'extra':
+            s.enter(' print("EXPLICIT",1)\r', 'EXPLICIT 1')
+        else:
+            s.text('print("AUTO",1)\r')
+            cursor(48, 'body indentation retained')
+            s.check('automatic body indentation', contains=['...     print("AUTO",1)'])
+            s.key('Backspace')
+            cursor(24, 'Backspace removes four-space indentation')
+            s.check('dedented blank continuation', suffix='...')
+            s.enter('', 'AUTO 1')
+
+            s.text('if True:\rif True:\r')
+            cursor(72, 'nested eight-space indentation')
+            s.check('nested colon adds another level', contains=['...     if True:'], suffix='...')
+            s.text('value=1\r')
+            cursor(72, 'nested body indentation retained')
+            s.check('nested body', contains=['...         value=1'])
+            s.key('Backspace')
+            cursor(48, 'nested Backspace dedents one level')
+            s.check('dedent to outer block', suffix='...')
+            s.text('value+=1\r')
+            cursor(48, 'outer body indentation retained')
+            s.check('outer body', contains=['...     value+=1'])
+            s.key('Backspace'); s.enter('')
+            s.enter('print("NESTED",value)', 'NESTED 2')
+
+            # Explicit leading spaces must not double the automatic indent.
+            s.text('if True:\r    print("MANUAL",1)\r')
+            cursor(24, 'manual indentation disables automatic indentation')
+            s.check('explicit four-space input', contains=['...     print("MANUAL",1)'])
+            s.enter('', 'MANUAL 1')
+
+            s.text('if True:\rprint("EOF",1)\r')
+            s.key('Backspace'); s.ctrl('D')
+            # Upstream executes Ctrl+D without printing a newline first.
+            s.check('Ctrl+D finishes a dedented block', suffix='... EOF 1\n>>>')
+            s.enter('print("STATE",value)', 'STATE 2')
+
+            s.text('if True:\r'); s.ctrl('C')
+            cursor(24, 'cancel restores primary cursor')
+            s.check('cancel automatic indentation', suffix='>>>', absent=['>>> >>>'])
+            s.enter('6*7', '42')
     elif name == 'editing':
         s.text('print("BACKSPACE",123)X'); s.key('Backspace'); s.enter('', 'BACKSPACE 123')
         s.text('x'); s.key('Backspace'); s.key('Backspace')
@@ -346,7 +397,7 @@ def main():
     p.add_argument('--verify-rendering', action='store_true', help='cross-check RAM reconstruction against rendered pixels')
     p.add_argument('--no-build', action='store_true', help='explicitly use existing applet binaries')
     p.add_argument('--images',type=Path,nargs='+',help='explicit packaged fixture images; requires --no-build')
-    p.add_argument('--case', choices=['all', 'editing', 'wrapped-editing', 'history', 'completion', 'interrupts', 'modes', 'logo', 'logo-graphics', 'logo-workspace', 'backspace'], nargs='+', default=['all'])
+    p.add_argument('--case', choices=['all', 'autoindent', 'editing', 'wrapped-editing', 'history', 'completion', 'interrupts', 'modes', 'logo', 'logo-graphics', 'logo-workspace', 'backspace'], nargs='+', default=['all'])
     p.add_argument('--variant', choices=['minimal', 'core', 'basic', 'extra'], default='extra')
     p.add_argument('--mame', type=Path, default=ROOT/'mame/neodiag')
     p.add_argument('--firmware', type=Path, default=ROOT/'Ghidra/Alphasmart Neo/SmartApplets')
@@ -363,7 +414,7 @@ def main():
             print(f'FAIL: {error}', file=sys.stderr)
             return 1
     out = args.output or Path(tempfile.mkdtemp(prefix='neo-repl-'))
-    cases = ['backspace', 'editing', 'wrapped-editing', 'history', 'completion', 'interrupts', 'modes', 'logo', 'logo-graphics'] if 'all' in args.case else args.case
+    cases = ['backspace', 'autoindent', 'editing', 'wrapped-editing', 'history', 'completion', 'interrupts', 'modes', 'logo', 'logo-graphics'] if 'all' in args.case else args.case
     try:
         out.mkdir(parents=True, exist_ok=True)
         if not args.no_build:

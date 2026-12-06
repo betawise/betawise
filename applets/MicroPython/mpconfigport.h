@@ -21,7 +21,6 @@
 #define MICROPY_HELPER_REPL (1)
 #define MICROPY_REPL_EVENT_DRIVEN (1)
 #define MICROPY_REPL_EMACS_KEYS (1)
-#define MICROPY_REPL_AUTO_INDENT (0)
 // The port supplies display-aware readline callbacks, not escape output.
 #define MICROPY_HAL_HAS_VT100 (0)
 #define MP_STATE_PORT MP_STATE_VM

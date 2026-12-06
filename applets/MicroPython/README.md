@@ -42,7 +42,8 @@ diagnostics, cooperative scheduler callbacks, and standard streams. Uses a
 
 Type `print(6 * 7)` and press Return. Expressions display their results, and
 assignments keep their values between commands. Enter multiline statements
-with explicit indentation, then a blank line to execute them.
+with explicit indentation, or use automatic indentation in EXTRA. Dedent an
+empty continuation line with Backspace, then press Return to execute the block.
 
 | Key | Action |
 | --- | --- |
@@ -56,9 +57,11 @@ with explicit indentation, then a blank line to execute them.
 | Ctrl+D within a nonempty line | Delete at the cursor |
 
 Long input lines wrap, and the input buffer grows within the available heap.
-Auto-indent is disabled in every profile. Variables persist when switching
-applets, and the prompt and unfinished input reappear when you return. A new
-firmware initialization starts a fresh Python session.
+Auto-indent follows upstream defaults: enabled in EXTRA and disabled in the
+smaller profiles. In EXTRA, Backspace removes an indentation level; starting
+with a manually typed space disables auto-indent for that statement. Variables
+persist when switching applets, and the prompt and unfinished input reappear
+when you return. A new firmware initialization starts a fresh Python session.
 
 Python commands execute synchronously. Long-running native C functions cannot
 be interrupted until they return to the Python VM.

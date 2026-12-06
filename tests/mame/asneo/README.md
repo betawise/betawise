@@ -230,6 +230,10 @@ verified profiles. Never fall back to model vision or guess covered characters.
 suite. Use `--baseline-only` to run just the original regression. The extended
 suite ports the AS3000 `MicroPythonRepl.lua` scenarios to native Neo matrix keys:
 
+- Auto-indent: upstream defaults per profile; EXTRA adds four/eight-space
+  indentation, indentation-aware Backspace, explicit spaces without doubling,
+  blank-line submission, Ctrl+D completion, Ctrl+C cancellation and state
+  retention.
 - Editing: Backspace/delete to empty, Ctrl+U/F/K and insertion in the middle.
 - Wrapped editing: row-boundary cursor geometry, multirow insertion/deletion,
   exact-tail erasing, Ctrl+U, right-edge wrap and recalled history. MicroPython
