@@ -133,6 +133,22 @@ def main():
             dict(name='Find cross-verse excerpt',keys=['Find']+keys('loved')+['Enter'],chapter=john,verse=16,numbered=1),
             dict(name='Copy across verse boundaries',keys=[['Left Shift','End'],['Left Ctrl','C'],dict(key='Find',wait_status=True)]+keys('John 3:36')+['Enter'],
                 chapter=john,verse=36,numbered=1,clipboard=True,clipboard_text=remainder)]
+    if args.case == 'selection':
+        # This legacy scenario now validates the production rich-token reader.
+        # Selection text comes from its key actions/source, never captured pixels.
+        for case in checks:
+            case.update(rich=True,cursor_mode=12)
+        # Native match caret is at the end: move back five letters before selecting.
+        checks[2]['keys']=['Left']*5+[['Left Shift','Right']]*5
+        checks[8].update(keys=['Left']*5+[['Left Shift','End'],['Left Ctrl','C']],
+            rich_selection=' '.join([verse[loved:]]+books[42]['chapters'][2][16:]),
+            status=True,message=True,status_text='Copied')
+        checks[1]['rich_selection']='so loved'
+        for n in (2,3,4):checks[n]['rich_selection']='loved'
+        checks[2]['cursor_mode']=checks[4]['cursor_mode']=15
+        checks[6]['clipboard_text']=verse+'\rJohn 3:16 (KJV)'
+        checks[7]['rich_selection']='loved'
+        for n in (5,6):checks[n]['rich_selection']='verse'
     if args.case == 'feedback':
         checks = [dict(name='Initial page', chapter=0, verse=1, numbered=1),
             dict(name='Copy current verse', keys=[['Left Ctrl', 'C']], chapter=0, verse=1,
@@ -606,6 +622,7 @@ def main():
         settings_offset=symbols['g_settings'] - 0x80000000,
         status_offset=symbols['g_status_visible'] - 0x80000000,
         search_notice_offset=symbols['g_search_notice'] - 0x80000000,
+        search_active_offset=symbols['g_search_active'] - 0x80000000,
         sidebar_font_address=0x44d592,
         input_offset=symbols['g_input'] - 0x80000000,
         chapter_offset=symbols['g_current_chapter'] - 0x80000000,
@@ -616,7 +633,7 @@ def main():
     script = ''.join(f'local {name}={repl.lua(value)}\n' for name, value in configuration.items())
     (output / 'run.lua').write_text(script + (HERE / 'BibleWiseHarness.lua').read_text())
     manifest_paths = images + [APP / name for name in ['BibleWise.c', 'ChapterPositions.h', 'Decoder.c', 'Search.c', 'Formatting.c', 'Makefile', 'build_data.py', 'convert_source.py']]
-    manifest_paths += [HERE / name for name in ['BibleWiseHarness.lua', 'BibleWiseProbe.h', 'biblewise_cases.py', 'biblewise_usage_cases.py', 'bible_rich.py', 'bible_layout.py', 'check-biblewise.py', 'NeoLCD.lua', 'screen_bitmap.py', 'neo_reader.py']]
+    manifest_paths += [HERE / name for name in ['BibleWiseHarness.lua', 'BibleWiseProbe.h', 'biblewise_cases.py', 'biblewise_usage_cases.py', 'bible_rich.py', 'bible_layout.py', 'editor_scrollbar.py', 'check-biblewise.py', 'NeoLCD.lua', 'screen_bitmap.py', 'neo_reader.py']]
     manifest_paths += [ROOT/'betawise/research/bible-reader/offset-rebuild-probe.h']
     manifest_paths += [ROOT/'betawise/os3k/charsets/neo-smallcaps.h',ROOT/'betawise/os3k/charsets/neo-smallcaps.json',HERE/'bible_fonts.py']
     manifest_paths += [emulator, APP / 'upstream/data' / args.version.lower() / (args.version.lower()+'.json')]
@@ -737,7 +754,7 @@ def verify(out):
         assert 0 <= cursor['x'] < 264 and 0 <= cursor['y'] < 64
         if 'cursor_mode' in c: assert cursor['mode']==c['cursor_mode'], (c['name'],cursor)
         profile = captured_font(out, i)
-        lines, positions, line_starts, verse_starts = typeset(chapters[c['chapter']], bool(c['numbered']), profile['widths'] if profile else None, screen_width=252)
+        lines, positions, line_starts, verse_starts = typeset(chapters[c['chapter']], bool(c['numbered']), profile['widths'] if profile else None, screen_width=246)
         gap_start, gap_end = struct.unpack_from('>II', e, 40)
 
         def logical(offset):
@@ -770,6 +787,9 @@ def verify(out):
         assert (cursor['x'], cursor['y']) == ((54+6*len(c['find_form']['text']),0) if c.get('mode')==2 else (0,0) if full_dialog else (cx, (row - top) * height)), (c['name'], 'source cursor geometry', cursor, (cx, (row - top) * height))
         assert struct.unpack_from('>HH', e, 20) == ((66 if height == 11 else 65 // height * height),) * 2, (c['name'], 'whole-row viewport')
         expected = render(lines[top:top + (6 if height == 11 else 65 // height)], height, system_font() if height == 16 and profile is None else None, profile)
+        from editor_scrollbar import draw_scrollbar
+        rom=(ROOT/'Ghidra/Alphasmart Neo/SmartApplets/os3kneorom.os3kos').read_bytes()
+        draw_scrollbar(expected,e,(out/f'chapter-{i:02}.bin').read_bytes(),height,rom)
         selection_state = struct.unpack_from('>H', e, 54)[0]
         if c.get('no_selection'):
             assert selection_state==0, (c['name'],'chapter reference must not select text')
@@ -783,10 +803,10 @@ def verify(out):
             cr, cx2 = position(caret)
             for line in range(max(top, min(ar,cr)), min(top + (6 if height == 11 else 65 // height), max(ar,cr)+1)):
                 left = ax if line == ar else 0
-                right = cx2 if line == cr else 252
+                right = cx2 if line == cr else 246
                 if ar > cr:
                     left = cx2 if line == cr else 0
-                    right = ax if line == ar else 252
+                    right = ax if line == ar else 246
                 box = (left, (line-top)*height, right, min(65,(line-top+1)*height))
                 selected = expected.crop(box)
                 expected.paste(ImageChops.invert(selected.convert('L')).convert('1'), box)

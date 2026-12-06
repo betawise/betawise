@@ -40,7 +40,10 @@ owner ID **A000**, and development BetaWriter **FF60**, receive converted text
 views. Owner identification is by header ID, not a guessed filename.
 Other applets keep their existing logical-byte objects.
 
-Downloads use read-only native `TextEditorInit` and plain `TextScanRead`, the
+Downloads use `TEXT_EDITOR_READ_ONLY | TEXT_EDITOR_DEFER_LAYOUT` with native
+`TextEditorInit`, followed by `TextScanInit(TEXT_POSITION_START)` and plain
+`TextScanRead`. This skips interactive editor layout initialization while
+retaining read-only file resolution. It uses the
 same ROM scanner used by the writers' text-transfer paths. Formatting controls,
 internal gaps and opaque history records are omitted. Hidden regions are
 excluded; visible protected regions remain visible, matching native Send.

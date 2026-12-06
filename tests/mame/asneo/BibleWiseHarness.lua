@@ -8,6 +8,7 @@ local last,stable,samples=nil,0,{}
 local minimum_serial=1
 local busy_samples,busy_signature,busy_saved={},nil,{}
 local loading_samples,loading_signature,loading_saved={},nil,false
+local search_seen=false
 local stack_tap;local stack_lows={};local timing_tap;local timings={};local lcd_writes=0;local lcd_taps={}
 
 local function save_timings()
@@ -117,12 +118,12 @@ local function park()
   dump_font('boldfont',memory:read_u32(editor+0x52))
   dump_font('italicfont',memory:read_u32(editor+0x56))
   dump_font('privatefont',memory:read_u32(editor+0x5a))
-  local record=memory:read_u32(0x34d2)
-  assert(memory:read_u16(record+0x44)==1,'reader file record')
-  local ptr,n=memory:read_u32(record),memory:read_u32(record+4)
-  assert(ptr>=0x1000 and n<66048 and ptr+n<=0x80000,'native chapter buffer bounds')
-  dump(string.format('chapter-%02d.bin',index),ptr,n)
  end
+ local record=memory:read_u32(0x34d2)
+ assert(memory:read_u16(record+0x44)==1,'reader file record')
+ local ptr,n=memory:read_u32(record),memory:read_u32(record+4)
+ assert(ptr>=0x1000 and n<66048 and ptr+n<=0x80000,'native chapter buffer bounds')
+ dump(string.format('chapter-%02d.bin',index),ptr,n)
  dump_font('sidebarfont',sidebar_font_address)
  if checks[index].find_form then
   dump(string.format('find-%02d.bin',index),ram+input_offset,33)
@@ -209,7 +210,10 @@ emu.register_frame_done(function()
    end
   end
   end
-  if bench and index>1 and not loading_saved and memory:read_u32(bench+8)==3 and
+  if memory:read_u8(ram+search_active_offset)~=0 then search_seen=true end
+  -- Search-result loading retains its Searching overlay; only sample a pure load.
+  if bench and index>1 and not search_seen and not loading_saved and memory:read_u32(bench+8)==3 and
+   memory:read_u8(ram+search_active_offset)==0 and
    memory:read_u8(ram+busy_offset)==1 and memory:read_u32(ram+busy_dots_offset)==0 then
    local chapter=memory:read_u16(ram+chapter_offset)
    local signature=sig..':'..chapter

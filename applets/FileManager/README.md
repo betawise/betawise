@@ -3,6 +3,11 @@
 Prototype SmartApplet `0xA1F1`. Build with `make -C applets/FileManager` from
 the Betawise root. The recursive applet build discovers this directory.
 
+**Neo interface: requires System 3.7 or later; tested on US 3.15.** Its lists
+use the built-in small-font service. AS3000 support targets System 3.01. Neo
+USB transfer has a separate, stricter ROM/controller qualification; see
+[USB support](USB.md). This notice adds no runtime version check or font fallback.
+
 Choose an installed applet with Up/Down and Enter. Its existing file table
 appears as a folder. Up/Down selects a file; R renames, M moves, D deletes,
 and Escape returns to the applet chooser. Names are limited to 15 bytes.

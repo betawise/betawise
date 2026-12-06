@@ -96,7 +96,8 @@ int UsbTextOpen(uint16_t app, const struct UsbFilesFile* file) {
          * conversion contract; advanced raw export remains available for them. */
         if(!ValidEncoded(file))
             return -1;
-        if(TextEditorInit(&g_read.editor, file->id, TEXT_EDITOR_READ_ONLY, 0, 0, 0, 40, 4) ||
+        if(TextEditorInit(&g_read.editor, file->id,
+            TEXT_EDITOR_READ_ONLY | TEXT_EDITOR_DEFER_LAYOUT, 0, 0, 0, 40, 4) ||
            g_read.editor.file_id != file->id ||
            TextScanInit(&g_read.editor, &g_read.scan, TEXT_POSITION_START))
             return -1;

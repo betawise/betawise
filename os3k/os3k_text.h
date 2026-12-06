@@ -31,11 +31,25 @@
 #define TEXT_ERROR_CURRENT_FILE   INT32_C(0x02000006) /**< Editor's file is not current, or its ID is zero. */
 #define TEXT_ERROR_INVALID_FORM   INT32_C(0x04000001) /**< Form syntax or structure is invalid. */
 
-/** @brief Initialization flags for TextEditorInit(). */
+/** @brief Initialization flags for TextEditorInit().
+ *
+ * SCROLLBAR and RESERVE_SCROLLBAR_MARGIN are alternative display policies:
+ * both reduce usable width by six pixels; combining them clears the bar after
+ * drawing it. Both are verified on Neo 3.7/3.15 and ignored by sampled Neo 3.4.
+ * SPEECH_FEEDBACK is verified on Neo 3.15 and ignored by sampled Neo 3.4/3.7.
+ * These Neo extensions are not qualified for AS3000 or every regional ROM.
+ * DEFER_LAYOUT is independent of READ_ONLY: scanner-only clients can combine
+ * them, then initialize TextScanInit(START). Deferred initialization does not
+ * prepare normal caret/viewport/gap state for editor messages or drawing.
+ * DEFER_LAYOUT alone still requests an editable file; it is not a read guard.
+ */
 typedef enum _TextEditorFlags_e {
     TEXT_EDITOR_EDITABLE = 0, /**< Open the file and initialize its edit/layout state. */
     TEXT_EDITOR_READ_ONLY = 1, /**< Resolve without selecting the file; prohibit scanner insert/delete. */
-    TEXT_EDITOR_DEFER_LAYOUT = 2 /**< Populate the basic descriptor and return before text/layout initialization. */
+    TEXT_EDITOR_DEFER_LAYOUT = 2, /**< Populate the basic descriptor and return before text/layout initialization. */
+    TEXT_EDITOR_SCROLLBAR = 0x04, /**< Reserve a six-pixel right margin and draw a scrollbar when needed. */
+    TEXT_EDITOR_RESERVE_SCROLLBAR_MARGIN = 0x08, /**< Reserve and clear the six-pixel right margin without drawing a bar. */
+    TEXT_EDITOR_SPEECH_FEEDBACK = 0x10 /**< Enable native editor speech feedback, subject to global speech/readback settings and peripheral availability. */
 } TextEditorFlags_e;
 
 /** @brief Starting state for a text scan position. */

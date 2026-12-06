@@ -112,7 +112,7 @@ int32_t TextEditorInit(TextEditor_t* editor, uint16_t id, unsigned flags, uint32
     if(!id || id > count) return -1;
     uint32_t r = Record(id-1);
     if(flags && !(Get32(r+0x20)&4)) return -1;
-    editor->file_id = id; editor->read_only = flags;
+    editor->file_id = id; editor->read_only = flags & TEXT_EDITOR_READ_ONLY;
     if(!flags) Put32(r+0x20, Get32(r+0x20)|4);
     return 0;
 }

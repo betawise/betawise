@@ -18,6 +18,23 @@ You don't need a compiler to use BetaWise applets.
 
 ## Installing custom applets
 
+**Current Neo / Neo2 development applets with small-font menus or lists require
+System 3.7 or later; full acceptance is tested on US System 3.15.** This includes
+BetaWriter, BibleWise and the Neo FileManager interface. There is no normal-font
+fallback in the shared small-font list renderer. Other language ROMs and older
+versions still need full applet qualification. Neo USB transfer has a separate,
+stricter firmware/controller qualification documented by FileManager.
+
+The small-font service is present by sampled 3.7 and absent on 3.4; its exact
+introducing release is not established. RasterOp alone works on sampled 3.4,
+and an unsupported scrollbar flag is harmless. Neither justifies requiring
+3.15. These requirements describe development builds, not a new compatibility
+claim for the older v0.3 release.
+
+AS3000 support uses separate compatible builds and System 3.01. The Neo-required
+header flag distinguishes hardware, but does not enforce a minimum System
+version. There is currently no general runtime minimum-version check.
+
 Connect your device with a USB cable and back up your documents before changing
 installed applets. Choose an installer below.
 

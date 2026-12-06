@@ -288,7 +288,9 @@ int32_t DocumentsActivate(unsigned slot) {
         }
     } else {
         workspace->loaded = 0;
-        result = TextEditorInit(&workspace->editor, id, TEXT_EDITOR_EDITABLE, 0, 0, 0, 40, 4);
+        result = TextEditorInit(&workspace->editor, id,
+            WRITER_AS3000 ? TEXT_EDITOR_EDITABLE : TEXT_EDITOR_SCROLLBAR,
+            0, 0, 0, 40, 4);
         if(!result) {
             uint32_t content = HistoryEditorContentLength(&workspace->editor);
             workspace->editor.max_length = content > g_max_length ? content : g_max_length;

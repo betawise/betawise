@@ -123,7 +123,7 @@ def source_expected(version, book, chapter, rich=True):
     return body,heads
 
 
-def render_native(raw, profiles, top_offset, width=252):
+def render_native(raw, profiles, top_offset, width=246):
     """Render verified rich tokens; validate every firmware soft-wrap boundary."""
     all_tokens=list(tokens(raw)); height=profiles[0]['height'];lines=[[]];x=0;positions={};previous=0
     def advance():
@@ -181,6 +181,7 @@ def verify_rich(out, sidebar_reference):
         options=out/f'options-{index:02}.bin'
         if options.exists(): assert options.read_bytes()==bytes([check['numbered'],check.get('italics',True),check.get('headings',True)]), 'independent display preference state'
         editor=(out/f'editor-{index:02}.bin').read_bytes(); start,end=struct.unpack_from('>II',editor,40)
+        assert int.from_bytes(editor[10:14],'big')&4,'reader scrollbar enabled'
         raw=(out/f'chapter-{index:02}.bin').read_bytes()
         if check.get('gap_at_eof'):
             assert start == len(raw) - (end - start), 'native gap remains at EOF for direct chapter access'
@@ -252,6 +253,9 @@ def verify_rich(out, sidebar_reference):
         viewport=struct.unpack_from('>I',editor,24)[0]
         viewport=viewport-(end-start)if viewport>=end else min(viewport,start)
         expected,lines,top,positions=render_native(raw,profiles,viewport)
+        from editor_scrollbar import draw_scrollbar
+        rom=(ROOT/'Ghidra/Alphasmart Neo/SmartApplets/os3kneorom.os3kos').read_bytes()
+        draw_scrollbar(expected,editor,(out/f'chapter-{index:02}.bin').read_bytes(),profiles[0]['height'],rom)
         if 'first_line_contains' in check:
             assert check['first_line_contains'] in ''.join(chr(c)for o,x,c,f in lines[top]), 'hidden heading must hide its terminating line break'
         counter_path=out/f'counters-{index:02}.json'
@@ -312,7 +316,7 @@ def verify_rich(out, sidebar_reference):
             ar,ax=positions[anchor];cr,cx=positions[caret]
             if (ar,ax)>(cr,cx):ar,ax,cr,cx=cr,cx,ar,ax
             for line in range(max(top,ar),min(top+(6 if profiles[0]['height']==11 else 65//profiles[0]['height']),cr+1)):
-                left=ax if line==ar else 0;right=cx if line==cr else 252
+                left=ax if line==ar else 0;right=cx if line==cr else 246
                 for y in range((line-top)*profiles[0]['height'],min(65,(line-top+1)*profiles[0]['height'])):
                     for px in range(left,right):expected.putpixel((px,y),1-expected.getpixel((px,y)))
         else: assert state==0, ('chapter lookup unselected',check['name'],state)

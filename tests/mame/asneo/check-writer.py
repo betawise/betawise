@@ -1033,7 +1033,7 @@ elif args.case == 'prescroll':
         for text,face in spans:
             for ch in text:
                 width=glyphs[face][ord(ch)].width if ch!='\r' else 0
-                if ch!='\r' and x+width>264:rows.append([]);x=0
+                if ch!='\r' and x+width>258:rows.append([]);x=0
                 positions[ordinal]=(len(rows)-1,x)
                 rows[-1].append((ch,face,ordinal));ordinal+=1
                 if ch=='\r':rows.append([]);x=0
@@ -1350,7 +1350,7 @@ if args.case in ('adopt', 'rollback'):
     (out/'namespace-check.json').write_text(json.dumps(dict(passed=True, source=str(args.session), files=len(before),
         reservation_changes=reservations, scope='Content compatibility only; fixture ROM reinitialization can repartition reservations. Not installer qualification.'),indent=2)+'\n')
 
-inputs=list((out/'artifacts').iterdir())+list((out/'font-bdfs').glob('*.bdf'))+[HERE/'check-writer.py',HERE/'WriterHarness.lua',HERE/'writer_assertions.py',HERE/'NeoLCD.lua',FONT,
+inputs=list((out/'artifacts').iterdir())+list((out/'font-bdfs').glob('*.bdf'))+[HERE/'check-writer.py',HERE/'WriterHarness.lua',HERE/'writer_assertions.py',HERE/'editor_scrollbar.py',HERE/'NeoLCD.lua',FONT,
                REPO/'os3k/os3k.lds']+list(APP.glob('*.c'))+list(APP.glob('*.h'))+[APP/'Makefile']
 (out/'evidence-manifest.json').write_text(json.dumps([dict(path=str(p),sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in inputs],indent=2)+'\n')
 print('PASS Writer',args.case,len(checks),'checkpoints and exact bitmap comparisons',out)

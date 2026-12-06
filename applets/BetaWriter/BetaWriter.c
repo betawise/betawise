@@ -22,8 +22,10 @@ APPLET_ID(0xFF60)
 APPLET_NAME("BetaWriter")
 #if WRITER_HISTORY_TEST
 APPLET_INFO("TEST ONLY: journal regression driver")
-#else
+#elif WRITER_AS3000
 APPLET_INFO("Native editor foundation; development only")
+#else
+APPLET_INFO("Requires Neo System 3.7+; tested on US 3.15")
 #endif
 APPLET_VERSION(0, 1, "a")
 /* Let the standard font chord reach the owned picker. */

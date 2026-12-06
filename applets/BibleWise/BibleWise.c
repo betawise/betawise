@@ -30,6 +30,7 @@
 /* Applet file, viewport and working limits. */
 #define READER_FILE 1
 #define READER_TEXT_WIDTH 252
+#define READER_CONTENT_WIDTH (READER_TEXT_WIDTH - 6)
 #define READER_SIDEBAR_LEFT 253
 #define READER_MAX_FILE_BYTES 65500
 #define READER_NO_WORD UINT16_MAX
@@ -65,7 +66,7 @@
 APPLET_HEADER_BEGIN
     APPLET_ID(0xA1B1)
     APPLET_NAME(BIBLE_APP_NAME)
-    APPLET_INFO("Find words or verses; Option-Up/Down chapters")
+    APPLET_INFO("Requires Neo System 3.7+; tested on US 3.15")
     /* Keep the font shortcut local; the ROM chooser changes the system font. */
     APPLET_FLAGS(APPLET_FLAG_NEO_REQUIRED)
     .fileCount = 1,
@@ -788,9 +789,9 @@ static int FlushAlignedLine(ChapterOutput* output) {
             width += GlyphWidth(font, character);
         }
     }
-    if(width < READER_TEXT_WIDTH) {
+    if(width < READER_CONTENT_WIDTH) {
         unsigned space = GlyphWidth(g_body_fonts[0], ' ');
-        padding = (READER_TEXT_WIDTH - width) / (space ? space : 1);
+        padding = (READER_CONTENT_WIDTH - width) / (space ? space : 1);
         if(output->alignment == BIBLE_LAYOUT_CENTER) padding /= 2;
     }
     output->alignment = output->aligned_count = 0;
@@ -971,7 +972,7 @@ static void OpenChapter(unsigned chapter, unsigned verse, unsigned target_word, 
      * paint. The native editable descriptor is needed for font replacement;
      * ProcessMessage never forwards text-changing commands. */
     SetCursorMode(CURSOR_MODE_HIDE);
-    status = TextEditorInit(&g_editor, READER_FILE, TEXT_EDITOR_EDITABLE,
+    status = TextEditorInit(&g_editor, READER_FILE, TEXT_EDITOR_SCROLLBAR,
         READER_MAX_FILE_BYTES, 0, 0, READER_TEXT_WIDTH, 64);
     if(status) {
         goto failed;
@@ -1681,7 +1682,7 @@ static bool RestoreCaretInViewport(unsigned position, const TextScan_t* viewport
             bool wrapped_hyphen = character == NATIVE_WRAP_HYPHEN;
             if(wrapped_hyphen) character = '-';
             width = GlyphWidth(g_editor.fonts[(filter.flags >> 2) & 3], character);
-            if(x + width > READER_TEXT_WIDTH) {
+            if(x + width > READER_CONTENT_WIDTH) {
                 x = 0;
                 y += g_body_fonts[0]->height;
             }

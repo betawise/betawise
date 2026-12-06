@@ -115,11 +115,90 @@ portable count of lines. Four Neo font pointers occupy 4E/52/56/5A. Slot 183
 replaces nonnull pointers, recalculates that extent and lays out; AS returns
 02000003 without reading those parameters.
 
-Flags 1 and 2 select read-only and deferred initialization. Neo also copies
-input flags 4/8/10 into private state bits at 0D; their broader rendering policies
-have not been established, so speculative enum names are not exported. Read-only
-or deferred initialization demands file flag 04. That is evidence of a consumer
-of this file bit, not proof of its entire filesystem policy.
+Flags 1 and 2 select read-only and deferred initialization. Read-only or deferred
+initialization demands file flag 04. That is evidence of a consumer of this file
+bit, not proof of its entire filesystem policy.
+
+The later [cross-version characterization](../display/rasterop-discovery/text-version-behavior.md#follow-up-meanings-of-editor-initialization-bits)
+identifies the additional Neo flags now exposed in `TextEditorFlags_e`:
+
+| Constant | Bit | Behavior | Sampled support |
+|---|---|---|---|
+| `TEXT_EDITOR_SCROLLBAR` | 04 | Reserve six pixels at the right; draw a scrollbar when scrolling is needed | Neo 3.7/3.15 |
+| `TEXT_EDITOR_RESERVE_SCROLLBAR_MARGIN` | 08 | Reserve and clear that strip without drawing a bar | Neo 3.7/3.15 |
+| `TEXT_EDITOR_SPEECH_FEEDBACK` | 10 | Enable editor speech feedback, subject to global speech/readback settings and a speech peripheral | Neo 3.15 |
+
+All three bits are ignored by sampled Neo 3.4; 3.7 also ignores 10. These are
+tested samples, not claims about the exact introducing release or all locales.
+The extensions are not qualified on AS3000. Bits 04 and 08 are alternative
+display policies: 3.7 retains only 08 when combined; 3.15 retains both, draws
+the bar, then clears it. Editable initialization with flags zero requests none
+of these optional behaviors. FileManager's read stream instead uses bit 01.
+
+The live probes verify scrollbar/margin pixels, 44-versus-43-column wrapping,
+and a typed-character speech enqueue with three disabled-feature controls.
+Word/sentence and selection speech paths are identified by static consumers;
+audible playback is outside the emulator's verification scope. See the linked
+characterization for original-ROM hashes, procedures and version comparisons.
+
+`TEXT_EDITOR_DEFER_LAYOUT` is an early return after the basic descriptor,
+geometry, read-only flag and Neo font pointers are populated. It skips the
+later text/layout initialization; it does not supply a ready-to-use caret,
+viewport or gap for the interactive editor. It is independent of read-only:
+using bit 02 alone still takes the editable file path, including earlier form
+processing. It is not a substitute for bit 01 when exporting a file untouched.
+
+For a scanner-only exporter, `TEXT_EDITOR_READ_ONLY | TEXT_EDITOR_DEFER_LAYOUT`
+followed by `TextScanInit(TEXT_POSITION_START)` is a viable lighter path. Native
+tests on Neo 3.4/3.7/3.15 produce the same plain text with hidden content skipped
+as ordinary read-only initialization, with file bytes and length unchanged.
+FileManager now uses this combination for converted exports. Its native USB
+regressions pass on AS3000 and Neo, alongside host packet/codec tests.
+
+The expanded 3609-byte hidden-region fixture also measures actual native work.
+A test-only wrapper writes timing markers around the real A-line call, while
+passive taps count descriptor writes; no ROM routine is replaced. On the pinned
+3.4/3.7/3.15 emulator profiles, ordinary read-only initialization takes about
+86.4 ms versus 0.304/0.304/0.314 ms with deferred layout, and descriptor writes
+drop from 124 to 112. Both still export exactly `abc`, leaving bytes/length
+unchanged. Reviewed initializer instructions branch around the later helper
+when bit 02 is set. These are fixture-specific emulated timings, not a physical
+device benchmark or a universal speedup claim.
+
+Scrollbar/export integration checks (disposable sessions, deterministic pixels
+and independent cursor/file assertions):
+
+```sh
+python3 betawise/research/syscalls/display/rasterop-discovery/characterize-text.py
+python3 betawise/tests/mame/asneo/check-writer.py --case foundation
+python3 betawise/tests/mame/asneo/check-writer.py --case fonts-scroll
+python3 betawise/tests/mame/asneo/check-writer.py --case viewport
+python3 betawise/tests/mame/asneo/check-writer.py --case editing
+python3 betawise/tests/mame/asneo/check-writer.py --case markdown
+python3 betawise/tests/mame/asneo/check-writer.py --case prescroll --font sans
+python3 betawise/tests/mame/asneo/check-biblewise.py --case formatting --output /tmp/bible-format
+python3 betawise/tests/mame/asneo/check-biblewise.py --case viewport --output /tmp/bible-view
+python3 betawise/tests/mame/asneo/check-biblewise.py --case selection --output /tmp/bible-select
+python3 betawise/applets/FileManager/tests/check-usb.py
+python3 betawise/applets/FileManager/tests/check-usb-applet.py
+python3 betawise/applets/FileManager/tests/check-usb-neo.py
+```
+
+Use fresh output directories. The native USB tests need the existing USB-capable
+MAME builds and permission to bind their loopback transport. The applet tests
+require the pinned ROMs, font assets and existing cross toolchain. The scrollbar
+reference in `tests/mame/asneo/editor_scrollbar.py` derives arrows, axis/thumb
+and cleared margin from reviewed ROM assets and editor/file state, never from
+captured pixels. Text glyph verification excludes the separately verified strip.
+BibleWise's selection case uses source-backed rich tokens and explicit expected
+selection text; search-result loading is not mislabeled as a pure loading screen.
+
+Integration result: all six Neo writer cases passed (64 checkpoints), all three
+BibleWise cases passed (33 checkpoints), and AS3000 writer foundation passed
+(25 checkpoints). FileManager host codec/packet tests and all three installed
+USB personalities passed on each of AS3000 and Neo. The text characterization
+passed 208 expected outcomes across 3.4/3.7/3.15, including the deferred-work
+comparison. Raw captures/logs were removed after verification.
 
 ## Scanner conversion and editing
 

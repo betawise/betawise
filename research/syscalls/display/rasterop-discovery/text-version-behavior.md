@@ -5,13 +5,14 @@ are sampled versions, not a complete release history. “Present by 3.7/3.15”
 must not be read as “first introduced in exactly that release.” Missing US
 releases and regional branches remain unqualified.
 
-**Decision:** 3.4 is a sufficient tested RasterOp floor, but does not provide
-all services our graphics/font code currently uses. **3.7 is the first sampled
-ROM with useful custom-font fixes and the small-font getter. 3.15 US is the
-appropriate tested baseline for the SDK's newer encoded-text assumptions.**
-The fixed cursor-address dependency has since been removed. Supporting 3.7
-is possible work, not an established
-compatibility guarantee. No universal data-loss fix requiring 3.15 was found.
+**Known API floors:** 3.4 exports the tested RasterOp modes. The small-font
+getter and custom-font cursor fix are present by sampled 3.7 and absent on 3.4.
+The scrollbar is optional; it does not justify a higher minimum. **US 3.15 is
+the full applet-test baseline, not a proven universal minimum.** The fixed
+cursor-address dependency has been removed. The form-delimiter difference is
+not itself a reason to require 3.15 for applets that reject encoded forms.
+Full applet acceptance on earlier ROMs remains unqualified; no universal
+reliability fix requiring 3.15 was found.
 
 ## Actual markup-validation behavior
 

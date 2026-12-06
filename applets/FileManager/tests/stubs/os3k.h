@@ -7,6 +7,7 @@
 typedef struct { uint16_t file_id, read_only; } TextEditor_t;
 typedef struct { TextEditor_t* editor; uint32_t offset; uint8_t flags; } TextScan_t;
 #define TEXT_EDITOR_READ_ONLY 1
+#define TEXT_EDITOR_DEFER_LAYOUT 2
 #define TEXT_EDITOR_EDITABLE 0
 #define TEXT_POSITION_START 0
 #define TEXT_BYTES_PLAIN 1

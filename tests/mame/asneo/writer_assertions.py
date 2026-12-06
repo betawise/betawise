@@ -232,6 +232,13 @@ def verify(out):
             prefix=[(ord(c),face)for text,face in check.get('render',[(check['text'],0)])for c in text][:check['caret']]
             expected_x=sum(font_tiles[face][c].width for c,face in prefix)
             assert struct.unpack_from('>HH',editor,60)==(expected_x,0),(check['name'],'asset-derived caret geometry')
+        if not legacy_rom and not check.get('family_picker') and not check.get('word_menu') and check.get('state') not in ('menu','notice'):
+            from editor_scrollbar import draw_scrollbar
+            source=(out/f'file-{index:02d}-{next(i for i,r in enumerate(records,1) if r["id"]==current_id):02d}.bin').read_bytes()
+            # Only editor views own the right-hand strip; dialogs retain their references.
+            if not system_dialog:
+                assert int.from_bytes(editor[10:14],'big')&4,'writer scrollbar enabled'
+                draw_scrollbar(expected,editor,source,active_height,rom)
         reference=out/f'expected-{index:02d}.png';expected.save(reference)
         comparison=compare([out/f'checkpoint-{index:02d}.lcd.json'],reference,out/f'bitmap-{index:02d}',screen_size=(264,screen_height))
         if 'callback_budget' in check:
@@ -257,7 +264,7 @@ def verify(out):
             assert mapping[0x97]==0x2014 and all(ord(c)<128 or ord(c)==0x97 for c in screen)
             assert ImageChops.invert(glyphs.crop((0x97*6,0,0x98*6,8))).getbbox()
         if 'invert' not in check and not font_tiles and not faces and not system_dialog and not check.get('native_byte_profile'):
-            reading=decode(out/f'checkpoint-{index:02d}.lcd.json')
+            reading=decode(out/f'checkpoint-{index:02d}.lcd.json',region=(0,0,258,64) if int.from_bytes(editor[10:14],'big')&12 else None)
             # Canonical reader trims empty rows at both ends. The independent
             # complete bitmap assertion above still verifies their geometry.
             decoded_expected='\n'.join(line.rstrip(' ') for line in screen.split('\n')).strip('\n')

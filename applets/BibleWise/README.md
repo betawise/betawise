@@ -6,11 +6,19 @@ AlphaWord with a citation. KJV is the default translation.
 
 ## Getting started
 
+**Requires Neo System 3.7 or later; full acceptance tested on US 3.15.**
+The sidebar uses the small-font service, absent on sampled 3.4 and present
+by 3.7. Other language ROMs still need full applet qualification. The header
+notice is advisory; no runtime check or normal-font fallback is added. A
+missing native scrollbar alone is harmless.
+
 Open BibleWise from the applet menu. Use **Space** to page forward,
 **Shift+Space** to page back, and **Find** to search or enter a reference such as
 `John 3:16`. Press **F** to choose a reading font or **?** for help.
 
-The right-hand sidebar shows your book and chapter. Loading and searching display
+The right-hand sidebar shows your book and chapter. A native scrollbar occupies
+the six pixels immediately to its left within the reading pane; text uses the
+remaining 246 pixels. Loading and searching display
 a lightened page; **Esc** cancels a search. Search-result and copy notices disappear
 automatically or can be dismissed with a key.
 

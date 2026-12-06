@@ -1,5 +1,14 @@
 # BetaWriter native editor
 
+**Requires Neo System 3.7 or later; full acceptance tested on US 3.15.**
+The font menus use the small-font service, absent on sampled 3.4 and present
+by 3.7. The separate AS3000 build targets System 3.01. The header notice adds
+no image space; no runtime version check or normal-font menu fallback is added.
+
+The Neo editor reserves a six-pixel right margin for the ROM scrollbar. It
+appears when scrolling is needed. The separate AS3000 build keeps its native
+full-width character editor.
+
 Development implementation of the native editor, files, transfers and initial
 Markdown/editing and journal stages of the
 [replacement plan](../../research/markdown/WRITER-REPLACEMENT-PLAN.md).
