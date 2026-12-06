@@ -1,0 +1,643 @@
+--- a/bfd/elf32-m68k-os3k-layout.h
++++ b/bfd/elf32-m68k-os3k-layout.h
+@@ -82,7 +82,6 @@
+     {
+       bfd_vma target = os3k_ref_value (info, st, &g->target);
+       unsigned int cost
+-
+ 	  = os3k_form_cost (g, os3k_group_form (info, st, g), target);
+       if (record)
+ 	g->baseline_cost = record == 2 ? ~0u : cost;
+@@ -227,7 +226,8 @@
+ static bool
+ os3k_layout_evaluate_reference (struct os3k_layout_ref *refs,
+ 				unsigned int count, bfd_vma *positions,
+-				bfd_vma *bytes, bfd_vma *distance)
++				bfd_vma *bytes, bfd_vma *distance,
++				bool bounded)
+ {
+   unsigned int i;
+   *bytes = 0;
+@@ -260,7 +260,11 @@
+       bfd_vma d = target > source ? target - source : source - target;
+ 
+       if (cost > g->baseline_cost)
+-	return false;
++	{
++	  if (bounded)
++	    return false;
++	  *bytes += 2 * (cost - g->baseline_cost);
++	}
+       *bytes
+ 	  += g->code->opaque ? g->length : os3k_group_size (g, form, target);
+       if (target < 0x80000000)
+@@ -274,7 +278,7 @@
+   struct os3k_layout_ref *refs, **active;
+   unsigned int count, active_count;
+   bfd_vma bytes, distance;
+-  bool valid, verify;
++  bool valid, verify, bounded;
+ };
+ 
+ /* Freeze the same model as the old scorer.  Constant terms and costs need
+@@ -289,6 +293,7 @@
+   score->count = count;
+   score->verify = verify;
+   score->valid = true;
++  score->bounded = true;
+   score->active = bfd_malloc (count * sizeof (*score->active));
+   if (count && !score->active)
+     return false;
+@@ -314,7 +319,7 @@
+ 	  bfd_vma bytes, distance;
+ 
+ 	  if (!os3k_layout_evaluate_reference (r, 1, positions, &bytes,
+-					       &distance))
++					       &distance, true))
+ 	    score->valid = false;
+ 	  else
+ 	    {
+@@ -343,7 +348,6 @@
+       bfd_vma source = r->source >= 0 ? positions[r->source] + r->source_offset
+ 				      : r->source_offset;
+       bfd_vma target = r->target >= 0 ? positions[r->target] + r->target_offset
+-
+ 				      : r->target_fixed;
+       if (!g)
+ 	{
+@@ -361,7 +365,11 @@
+       enum os3k_form form = os3k_choose_form (g, target, source);
+ 
+       if (r->costs[form] > g->baseline_cost)
+-	return false;
++	{
++	  if (score->bounded)
++	    return false;
++	  *bytes += 2 * (r->costs[form] - g->baseline_cost);
++	}
+       *bytes += r->sizes[form];
+       if (target < 0x80000000)
+ 	*distance += target > source ? target - source : source - target;
+@@ -379,8 +387,8 @@
+     {
+       bfd_vma old_bytes, old_distance;
+       bool old = os3k_layout_evaluate_reference (
+-
+-	  score->refs, score->count, positions, &old_bytes, &old_distance);
++	  score->refs, score->count, positions, &old_bytes, &old_distance,
++	  score->bounded);
+       if (valid != old
+ 	  || (valid && (*bytes != old_bytes || *distance != old_distance)))
+ 	abort ();
+@@ -388,9 +396,321 @@
+   return valid;
+ }
+ 
++/* The standard 32-bit LCG gives reproducible, host-independent proposals.
++   Use its upper bits rather than its short-period low bits for choices.  */
++static unsigned int
++os3k_search_random (uint32_t *state)
++{
++  *state = *state * 1664525u + 1013904223u;
++  return *state >> 8;
++}
++
++/* Explore valid layouts beyond the greedy local minimum.  The three caller
++   seeds are incumbent, affinity graph, incumbent, with independent streams.
++   Unlike the historical GOT scorer, this model prices native address forms
++   and penalizes temporary cycle regressions while exploring.  Saved layouts
++   satisfy every declared cycle bound; hard ranges apply throughout.
++   Only the best model order escapes this routine; ld rechecks its actual
++   relaxed size and costs before replacing the incumbent.  */
++static bool
++os3k_layout_search (asection **sections, unsigned int n,
++		    struct os3k_layout_edge *edges, unsigned int ne,
++		    struct os3k_layout_score *score, unsigned int *order,
++		    unsigned int *trial, unsigned int *inverse,
++		    bfd_vma *positions, bfd_vma first, unsigned int restart,
++		    unsigned int attempts)
++{
++  unsigned int *best, *offsets, *peers, *block, *goals;
++  bool *joined;
++  bfd_vma bytes, distance, best_bytes = 0, best_distance = 0, current_bytes;
++  bfd_vma current_distance, size = 0, end;
++  unsigned int proposals = n < 64 && attempts > 2048 ? 2048 : attempts;
++  uint32_t state = 20261129u + restart * 747796405u;
++  unsigned int pinned = 0, ng = 0;
++
++  best = bfd_malloc (n * sizeof (*best));
++  offsets = bfd_zmalloc ((n + 1) * sizeof (*offsets));
++  peers = bfd_malloc ((2 * ne + 1) * sizeof (*peers));
++  block = bfd_malloc (n * sizeof (*block));
++  joined = bfd_zmalloc (n * sizeof (*joined));
++  goals = bfd_malloc ((score->active_count + 1) * sizeof (*goals));
++  if (!best || !offsets || !peers || !block || !joined || !goals)
++    {
++      free (best);
++      free (offsets);
++      free (peers);
++      free (block);
++      free (joined);
++      free (goals);
++      return false;
++    }
++  for (unsigned int i = 0; i < ne; i++)
++    {
++      offsets[edges[i].a + 1]++;
++      offsets[edges[i].b + 1]++;
++    }
++  for (unsigned int i = 0; i < n; i++)
++    {
++      offsets[i + 1] += offsets[i];
++      inverse[i] = offsets[i];
++      size += sections[i]->size;
++    }
++  for (unsigned int i = 0; i < ne; i++)
++    {
++      peers[inverse[edges[i].a]++] = edges[i].b;
++      peers[inverse[edges[i].b]++] = edges[i].a;
++    }
++
++  /* Keep already eliminated inter-section jumps as indivisible chains.
++     Breaking a fallthrough while searching only wastes the cycle budget.  */
++  for (unsigned int i = 0; i < score->count; i++)
++    {
++      struct os3k_layout_ref *r = &score->refs[i];
++      if (r->group && r->group->baseline_cost == 0 && r->source >= 0
++	  && r->target == r->source + 1)
++	joined[r->target] = true;
++      if (r->group && r->group->baseline_cost == 0 && r->source < 0
++	  && r->target == 0)
++	pinned = 1;
++    }
++  memset (inverse, 0, n * sizeof (*inverse));
++  while (pinned && pinned < n && joined[pinned])
++    pinned++;
++  unsigned int out = 0;
++  if (pinned)
++    {
++      inverse[0] = 1;
++      for (unsigned int i = 0; i < pinned; i++)
++	trial[out++] = i;
++    }
++  for (unsigned int i = 0; i < n; i++)
++    {
++      unsigned int root = order[i];
++      while (root && joined[root])
++	root--;
++      if (inverse[root])
++	continue;
++      inverse[root] = 1;
++      for (unsigned int k = root; k < n && (k == root || joined[k]); k++)
++	trial[out++] = k;
++    }
++  memcpy (order, trial, n * sizeof (*order));
++
++  /* Always retain the checked incumbent, even when the graph seed is
++     temporarily slower.  Hard relocation ranges remain mandatory throughout
++     exploration; cycle bounds apply to every saved/emitted candidate.  */
++  for (unsigned int i = 0; i < n; i++)
++    best[i] = i;
++  end = os3k_layout_positions (sections, n, best, first, positions);
++  if (!os3k_layout_evaluate (score, positions, &bytes, &distance))
++    goto done;
++  best_bytes = bytes + end - first - size;
++  best_distance = distance;
++  for (unsigned int i = 0; i < score->active_count; i++)
++    {
++      struct os3k_layout_ref *r = score->active[i];
++      struct os3k_group *g = r->group;
++      bfd_vma source = r->source < 0 ? r->source_offset
++				     : positions[r->source] + r->source_offset;
++      bfd_vma target = r->target < 0 ? r->target_fixed
++				     : positions[r->target] + r->target_offset;
++      if (!g || g->wide || g->code->opaque || target >= 0x80000000)
++	continue;
++      if (g->regional)
++	g->region_value = r->anchor < 0
++			      ? r->anchor_fixed
++			      : positions[r->anchor] + r->anchor_offset;
++      enum os3k_form form = os3k_choose_form (g, target, source);
++      unsigned int minimum
++	  = r->sizes[os3k_write_group (g) ? OS3K_ROM_STORE : OS3K_ROM16];
++      if (g->kind == 8 || os3k_call_group (g))
++	minimum = r->sizes[OS3K_CALL8];
++      if (g->kind == 4 || g->kind == 8)
++	minimum = 0;
++      if (r->sizes[form] > minimum)
++	goals[ng++] = i;
++    }
++  score->bounded = false;
++  end = os3k_layout_positions (sections, n, order, first, positions);
++  if (!os3k_layout_evaluate (score, positions, &bytes, &distance))
++    {
++      memcpy (order, best, n * sizeof (*order));
++      end = os3k_layout_positions (sections, n, order, first, positions);
++      if (!os3k_layout_evaluate (score, positions, &bytes, &distance))
++	goto done;
++    }
++  current_bytes = bytes + end - first - size;
++  current_distance = distance;
++  for (unsigned int i = 0; i < n; i++)
++    inverse[order[i]] = i;
++
++  if (pinned == n)
++    goto done;
++  for (unsigned int step = 0; step < proposals; step++)
++    {
++      unsigned int a = pinned + os3k_search_random (&state) % (n - pinned);
++      unsigned int b = pinned + os3k_search_random (&state) % (n - pinned);
++      unsigned int temperature = 16 * (1023 - step % 1024) / 1024;
++      bool accept, directed = false;
++      unsigned int kind = os3k_search_random (&state) % 10;
++
++      if (step && step % 1024 == 0)
++	{
++	  memcpy (order, best, n * sizeof (*order));
++	  current_bytes = best_bytes;
++	  current_distance = best_distance;
++	  for (unsigned int i = 0; i < n; i++)
++	    inverse[order[i]] = i;
++	}
++      if (ng && (os3k_search_random (&state) & 1))
++	{
++	  struct os3k_layout_ref *r
++	      = score->active[goals[os3k_search_random (&state) % ng]];
++	  int moving = r->source, anchor = r->target;
++	  if (os3k_search_random (&state) & 1)
++	    {
++	      int tmp = moving;
++	      moving = anchor;
++	      anchor = tmp;
++	    }
++	  if (moving >= (int) pinned)
++	    {
++	      a = inverse[moving];
++	      b = anchor >= 0 ? inverse[anchor] : pinned;
++	      if (b < pinned)
++		b = pinned;
++	      directed = true;
++	    }
++	}
++      memcpy (trial, order, n * sizeof (*trial));
++      if (kind < 6)
++	{
++	  unsigned int moving = order[a];
++	  unsigned int degree = offsets[moving + 1] - offsets[moving];
++	  unsigned int end;
++
++	  if (!directed && degree && (os3k_search_random (&state) & 1))
++	    b = inverse[peers[offsets[moving]
++			      + os3k_search_random (&state) % degree]];
++	  while (a && joined[order[a]])
++	    a--;
++	  end = a + 1;
++	  if (os3k_search_random (&state) % 3 == 0)
++	    end += os3k_search_random (&state) % 8;
++	  if (end > n)
++	    end = n;
++	  while (end < n && joined[order[end]])
++	    end++;
++	  if (b < pinned)
++	    b = pinned;
++	  while (b && joined[order[b]])
++	    b--;
++	  if (b >= a && b <= end)
++	    continue;
++	  unsigned int length = end - a;
++	  memcpy (block, trial + a, length * sizeof (*block));
++	  if (b < a)
++	    {
++	      memmove (trial + b + length, trial + b,
++		       (a - b) * sizeof (*trial));
++	      memcpy (trial + b, block, length * sizeof (*block));
++	    }
++	  else
++	    {
++	      memmove (trial + a, trial + end, (b - end) * sizeof (*trial));
++	      memcpy (trial + b - length, block, length * sizeof (*block));
++	    }
++	}
++      else if (kind < 8)
++	{
++	  if (joined[order[a]] || joined[order[b]]
++	      || (a + 1 < n && joined[order[a + 1]])
++	      || (b + 1 < n && joined[order[b + 1]]))
++	    continue;
++	  unsigned int tmp = trial[a];
++	  trial[a] = trial[b];
++	  trial[b] = tmp;
++	}
++      else
++	{
++	  /* Mix global reversals with short reversals that can cross a
++             local minimum without disturbing an entire near-code cluster.  */
++	  if (os3k_search_random (&state) & 1)
++	    b = a + os3k_search_random (&state) % ((n - a < 32 ? n - a : 32));
++	  if (a > b)
++	    {
++	      unsigned int tmp = a;
++	      a = b;
++	      b = tmp;
++	    }
++	  bool split = joined[order[a]] || (b + 1 < n && joined[order[b + 1]]);
++	  for (unsigned int i = a + 1; i <= b && !split; i++)
++	    split = joined[order[i]];
++	  if (split)
++	    continue;
++	  for (unsigned int i = a, j = b; i < j; i++, j--)
++	    {
++	      unsigned int tmp = trial[i];
++	      trial[i] = trial[j];
++	      trial[j] = tmp;
++	    }
++	}
++      if (a == b)
++	continue;
++      end = os3k_layout_positions (sections, n, trial, first, positions);
++      if (!os3k_layout_evaluate (score, positions, &bytes, &distance))
++	continue;
++      bytes += end - first - size;
++      if (bytes < best_bytes
++	  || (bytes == best_bytes && distance < best_distance))
++	{
++	  bfd_vma checked_bytes, checked_distance;
++	  score->bounded = true;
++	  if (os3k_layout_evaluate (score, positions, &checked_bytes,
++				    &checked_distance))
++	    {
++	      memcpy (best, trial, n * sizeof (*best));
++	      best_bytes = bytes;
++	      best_distance = distance;
++	    }
++	  score->bounded = false;
++	}
++      accept = bytes < current_bytes
++	       || (bytes == current_bytes && distance <= current_distance);
++      if (!accept && temperature && bytes <= current_bytes + temperature)
++	{
++	  bfd_vma delta = bytes - current_bytes;
++
++	  /* Integer cooling avoids host libm and floating-point variability.
++             Valid uphill moves within the shrinking byte window let later
++             proposals escape a greedy basin; they are never emitted alone. */
++	  accept = os3k_search_random (&state) % (temperature + delta + 1)
++		   < temperature;
++	}
++      if (!accept)
++	continue;
++      memcpy (order, trial, n * sizeof (*order));
++      current_bytes = bytes;
++      current_distance = distance;
++      for (unsigned int i = 0; i < n; i++)
++	inverse[order[i]] = i;
++    }
++  memcpy (order, best, n * sizeof (*order));
++done:
++  score->bounded = true;
++  free (best);
++  free (offsets);
++  free (peers);
++  free (block);
++  free (joined);
++  free (goals);
++  return true;
++}
++
+ bool
+ bfd_elf_m68k_os3k_order (struct bfd_link_info *info, asection **sections,
+-			 unsigned int n, unsigned int mode)
++			 unsigned int n, unsigned int mode,
++			 unsigned int attempts)
+ {
+   struct os3k_address_state *st = elf_m68k_hash_table (info)->os3k_addresses;
+   struct os3k_group *g;
+@@ -403,6 +723,7 @@
+   bfd_vma *positions, *sizes;
+   int *next, *prev, *head, *tail;
+   struct os3k_layout_score score = { 0 };
++  bool success = true;
+ 
+   if (!st || !st->groups || n < 2)
+     return true;
+@@ -566,7 +887,7 @@
+     }
+   ne = j;
+   qsort (edges, ne, sizeof (*edges), os3k_edge_weight);
+-  if (mode == 1)
++  if (mode == 1 || mode == 5)
+     {
+       for (i = 0; i < ne; i++)
+ 	{
+@@ -631,7 +952,7 @@
+ 	if (sections[i]->size > 30000)
+ 	  order[j++] = i;
+     }
+-  else
++  else if (mode == 3)
+     {
+       bfd_vma first
+ 	  = sections[0]->output_section->vma + sections[0]->output_offset;
+@@ -643,7 +964,7 @@
+       if (!os3k_layout_evaluate (&score, positions, &current_bytes,
+ 				 &current_distance))
+ 	goto unchanged;
+-      /* Union-find scratch is unused in this mode; use it as inverse order.  */
++      /* Union-find scratch is unused in this mode; use it as inverse order. */
+       for (i = 0; i < n; i++)
+ 	parent[order[i]] = i;
+       /* Propose small section moves toward their strongest reference partner.
+@@ -704,6 +1025,24 @@
+ 	      }
+ 	  }
+     }
++  if (mode >= 4)
++    {
++      bfd_vma first
++	  = sections[0]->output_section->vma + sections[0]->output_offset;
++
++      for (i = 1; i < n; i++)
++	if (sections[i]->output_section->vma + sections[i]->output_offset
++	    < first)
++	  first
++	      = sections[i]->output_section->vma + sections[i]->output_offset;
++      os3k_layout_positions (sections, n, order, first, positions);
++      if (!os3k_layout_prepare (&score, refs, count, positions,
++				st->verify_fast)
++	  || !os3k_layout_search (sections, n, edges, ne, &score, order, trial,
++				  parent, positions, first, mode - 4,
++				  attempts))
++	goto failed;
++    }
+   for (i = 0; i < n; i++)
+     result[i] = sections[order[i]];
+   memcpy (sections, result, n * sizeof (*sections));
+@@ -721,7 +1060,10 @@
+   free (prev);
+   free (head);
+   free (tail);
+-  return true;
++  return success;
++failed:
++  success = false;
++  goto unchanged;
+ }
+ 
+ /* Planning may ignore shared windows to explore a different clustering.
+--- a/bfd/elf32-m68k.h
++++ b/bfd/elf32-m68k.h
+@@ -34,7 +34,7 @@
+ extern bool bfd_elf_m68k_os3k_reset (struct bfd_link_info *);
+ extern bool bfd_elf_m68k_os3k_costs (struct bfd_link_info *, int);
+ extern bool bfd_elf_m68k_os3k_order (struct bfd_link_info *, asection **,
+-				     unsigned int, unsigned int);
++				     unsigned int, unsigned int, unsigned int);
+ 
+ extern void bfd_elf_m68k_os3k_regions (struct bfd_link_info *, bool);
+ 
+--- a/ld/emultempl/m68kelf.em
++++ b/ld/emultempl/m68kelf.em
+@@ -59,6 +59,8 @@
+ static bool os3k_placement = true;
+ static bool os3k_report;
+ static bool os3k_compose = true;
++static bool os3k_multistart = true;
++static unsigned int os3k_search_steps = 8192;
+ static bool os3k_runtime_relax = true;
+ static const char *os3k_site_report;
+ static bool os3k_size_placement = true;
+@@ -79,7 +81,6 @@
+   if (os3k)
+     {
+       bfd *abfd = link_info.input_bfds;
+-
+       if (bfd_link_relocatable (&link_info) || bfd_link_pic (&link_info)
+ 	  || got_handling > 0 || abfd == NULL)
+ 	einfo (_ ("%F%P: --os3k requires a static final link\n"));
+@@ -234,6 +235,7 @@
+   asection **original, **trial, **best;
+   bfd_vma best_size;
+   unsigned int i, mode, accepted = 0, rejected = 0, composed = 0, runtime = 0;
++  unsigned int searched = 0;
+ 
+   if (!output || !output->bfd_section)
+     return;
+@@ -256,9 +258,10 @@
+       os3k_apply_order (original);
+       memcpy (trial, original, os3k_node_count * sizeof (*trial));
+       if (!bfd_elf_m68k_os3k_order (&link_info, trial, os3k_node_count,
+-				    (mode - 1) % 3 + 1))
++				    (mode - 1) % 3 + 1, 0))
+ 	einfo (_ ("%F%P: cannot plan OS3K placement: %E\n"));
+       bfd_elf_m68k_os3k_regions (&link_info, true);
++
+       for (i = 0; i < os3k_node_count; i++)
+ 	if (trial[i] != original[i])
+ 	  {
+@@ -306,7 +309,8 @@
+ 	{
+ 	  bool same = true;
+ 	  memcpy (trial, best, os3k_node_count * sizeof (*trial));
+-	  if (!bfd_elf_m68k_os3k_order (&link_info, trial, os3k_node_count, 3))
++	  if (!bfd_elf_m68k_os3k_order (&link_info, trial, os3k_node_count, 3,
++					0))
+ 	    einfo (_ ("%F%P: cannot refine OS3K placement\n"));
+ 	  for (i = 0; i < os3k_node_count; i++)
+ 	    if (trial[i] != best[i])
+@@ -333,13 +337,40 @@
+ 	}
+       os3k_apply_order (best);
+     }
++  if (os3k_multistart && os3k_placement && os3k_node_count > 1)
++    {
++      /* Bound the new search by the complete legacy winner, including
++	 composition and runtime shrinking, rather than its earlier seed.  */
++      if (!bfd_elf_m68k_os3k_costs (&link_info, 1))
++	einfo (_ ("%F%P: cannot record OS3K search cycle bounds\n"));
++      for (unsigned int restart = 0; restart < 3; restart++)
++	{
++	  memcpy (trial, best, os3k_node_count * sizeof (*trial));
++	  if (!bfd_elf_m68k_os3k_order (&link_info, trial, os3k_node_count,
++					restart + 4, os3k_search_steps))
++	    einfo (_ ("%F%P: cannot search OS3K placement\n"));
++	  if (memcmp (trial, best, os3k_node_count * sizeof (*trial)) == 0)
++	    continue;
++	  os3k_apply_order (trial);
++	  if (bfd_elf_m68k_os3k_costs (&link_info, 0)
++	      && output->bfd_section->size < best_size)
++	    {
++	      memcpy (best, trial, os3k_node_count * sizeof (*best));
++	      best_size = output->bfd_section->size;
++	      searched++;
++	    }
++	  else
++	    rejected++;
++	  os3k_apply_order (best);
++	}
++    }
+   free (original);
+   free (trial);
+   free (best);
+   if (os3k_report)
+     einfo (
+-	_ ("%P: OS3K placement: %u sections, %u improving candidates, %u rejected, %u composed, %u runtime\n"),
+-	os3k_node_count, accepted, rejected, composed, runtime);
++	_ ("%P: OS3K placement: %u sections, %u improving candidates, %u rejected, %u composed, %u runtime, %u searched\n"),
++	os3k_node_count, accepted, rejected, composed, runtime, searched);
+   free (os3k_nodes);
+   os3k_nodes = NULL;
+   os3k_node_count = 0;
+@@ -439,6 +470,7 @@
+ elf_m68k_create_output_section_statements (void)
+ {
+   bfd_elf_m68k_set_target_options (&link_info, got_handling);
++
+   if (os3k_site_report && !os3k)
+     einfo (_ ("%F%P: --os3k-report-sites requires --os3k\n"));
+   if (os3k_relax_rom && !os3k)
+@@ -462,6 +494,8 @@
+ #define OPTION_OS3K_NO_COMPOSE 308
+ #define OPTION_OS3K_REPORT_SITES 309
+ #define OPTION_OS3K_NO_RUNTIME_RELAX 310
++#define OPTION_OS3K_NO_MULTISTART 311
++#define OPTION_OS3K_SEARCH_STEPS 312
+ '
+ 
+ PARSE_AND_LIST_LONGOPTS='
+@@ -471,6 +505,8 @@
+   { "os3k-no-place", no_argument, NULL, OPTION_OS3K_NO_PLACE},
+   { "os3k-report", no_argument, NULL, OPTION_OS3K_REPORT},
+   { "os3k-no-runtime-relax", no_argument, NULL, OPTION_OS3K_NO_RUNTIME_RELAX},
++  { "os3k-search-steps", required_argument, NULL, OPTION_OS3K_SEARCH_STEPS },
++  { "os3k-no-multistart", no_argument, NULL, OPTION_OS3K_NO_MULTISTART },
+   { "os3k-no-compose", no_argument, NULL, OPTION_OS3K_NO_COMPOSE},
+   { "os3k-report-sites", required_argument, NULL, OPTION_OS3K_REPORT_SITES},
+   { "os3k-speed-placement", no_argument, NULL, OPTION_OS3K_SPEED_PLACEMENT},
+@@ -478,6 +514,8 @@
+ '
+ 
+ PARSE_AND_LIST_OPTIONS='
++  fprintf (file, _ ("  --os3k-search-steps=N       Proposals per search start (default 8192)\n"));
++  fprintf (file, _ ("  --os3k-no-multistart        Disable cooled multi-start placement search\n"));
+   fprintf (file,
+ 	   _ ("  --os3k                     Generate native OS3K RAM fixups\n"));
+   fprintf (file,
+@@ -515,6 +553,18 @@
+       break;
+     case OPTION_OS3K_NO_RUNTIME_RELAX:
+       os3k_runtime_relax = false;
++      break;
++    case OPTION_OS3K_SEARCH_STEPS:
++      {
++	char *end;
++	unsigned long value = strtoul (optarg, &end, 10);
++	if (*optarg == 0 || *end != 0 || value == 0 || value > 1000000)
++	  einfo (_ ("%F%P: --os3k-search-steps requires 1..1000000\n"));
++	os3k_search_steps = value;
++      }
++      break;
++    case OPTION_OS3K_NO_MULTISTART:
++      os3k_multistart = false;
+       break;
+     case OPTION_OS3K_NO_COMPOSE:
+       os3k_compose = false;

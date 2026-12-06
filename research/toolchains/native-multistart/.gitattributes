@@ -1,0 +1,2 @@
+# Preserve literal unified-diff context, including space-prefixed tabs.
+binutils-2.40-multistart.patch -whitespace

@@ -1,0 +1,190 @@
+{
+  "baseline_revision": "7d194cf9d38eef190aa301db1c38e7b8f572efd8",
+  "source_sha256": "12afb22d133341d3f9214486a8bc5749901e6e7b4af06fad28000b7d8d393142",
+  "patch_sha256": "0337a1e616f883c526dadf5d1246d58e5c47134a4ea02d9123c787f9814d0bf3",
+  "before_tools": {
+    "gcc": "74f891263aee9e904bbd1c932ef24e3a67309f0fa0674759e2fabc9b328e8369",
+    "as": "effb48c6acbcba0124769471fd5400640a42b67d8611ef2c475d055ad3dc23c2",
+    "ld": "26e40c9758fecf3df5ee02e332bd05ecffa670ca2b78e92109f585cb223b8e04",
+    "objcopy": "953897606a51d1bdc01f7c80ab54e6fad3ffc2700159138c1988eb6b0c8decd0"
+  },
+  "after_tools": {
+    "gcc": "74f891263aee9e904bbd1c932ef24e3a67309f0fa0674759e2fabc9b328e8369",
+    "as": "effb48c6acbcba0124769471fd5400640a42b67d8611ef2c475d055ad3dc23c2",
+    "ld": "213503e666c398c86ae2c769b380d04f60d20bb763fb5edf66dba0e89b1100a9",
+    "objcopy": "953897606a51d1bdc01f7c80ab54e6fad3ffc2700159138c1988eb6b0c8decd0"
+  },
+  "runtime_sha256": "2d812a9d4b8a1e0f6dd4072cbb25b9aafa15391e2d0e636927754597e283e2d9",
+  "search": {
+    "starts": 3,
+    "default_proposals_per_start": 8192,
+    "small_input_threshold": 64,
+    "small_input_cap": 2048,
+    "full_proposals_per_start": 22000,
+    "cooling_epoch": 1024,
+    "temperature": 16,
+    "cycle_penalty_bytes": 2,
+    "prng": "32-bit LCG; upper 24 bits; fixed independent seeds",
+    "seed": "20261129 + restart * 747796405 modulo 2^32"
+  },
+  "validation": {
+    "native_passed": 40,
+    "optional_math_skipped": 1,
+    "neo_deterministic_assertions": 127,
+    "identical_repeated_elf_and_packaged_images": 28,
+    "identical_optout_elf_and_packaged_images": 28,
+    "cycle_bounded_sites": 29063,
+    "full_search_cycle_bounded_sites": 29063,
+    "reference_mapper_and_scorer_images": [
+      "MicroPython Extra",
+      "MicroPython Basic"
+    ]
+  },
+  "benchmark": {
+    "paired_repeats": 3,
+    "alternating_order": true,
+    "site_reports_enabled": false,
+    "before_sum_of_image_median_wall": 25.882631414802745,
+    "after_sum_of_image_median_wall": 26.978473205585033,
+    "before_sum_of_image_median_cpu": 24.75758599999992,
+    "after_sum_of_image_median_cpu": 26.671398999999948
+  },
+  "images": [
+    {
+      "image": "applets/BibleWise/build/KJV/BibleWise.elf",
+      "before_rom": 1305500,
+      "rom": 1305500,
+      "rom_delta": 0,
+      "ram": 288,
+      "ram_delta": 0,
+      "full_search_rom": 1305500,
+      "full_search_rom_delta": 0,
+      "before_median_wall": 0.14496720698662102,
+      "after_median_wall": 0.2737021460197866,
+      "before_median_cpu": 0.14449300000000007,
+      "after_median_cpu": 0.272548
+    },
+    {
+      "image": "applets/DebugTool/build/DebugTool.elf",
+      "before_rom": 6990,
+      "rom": 6990,
+      "rom_delta": 0,
+      "ram": 456,
+      "ram_delta": 0,
+      "full_search_rom": 6988,
+      "full_search_rom_delta": -2,
+      "before_median_wall": 0.01955322502180934,
+      "after_median_wall": 0.04565027495846152,
+      "before_median_cpu": 0.019312000000000093,
+      "after_median_cpu": 0.045042000000000124
+    },
+    {
+      "image": "applets/FileManager/build/FileManager.elf",
+      "before_rom": 3632,
+      "rom": 3632,
+      "rom_delta": 0,
+      "ram": 560,
+      "ram_delta": 0,
+      "full_search_rom": 3632,
+      "full_search_rom_delta": 0,
+      "before_median_wall": 0.010682360036298633,
+      "after_median_wall": 0.015117118833586574,
+      "before_median_cpu": 0.010406000000000179,
+      "after_median_cpu": 0.014871000000000058
+    },
+    {
+      "image": "applets/HelloWorld/build/HelloWorld.elf",
+      "before_rom": 272,
+      "rom": 272,
+      "rom_delta": 0,
+      "ram": 0,
+      "ram_delta": 0,
+      "full_search_rom": 272,
+      "full_search_rom_delta": 0,
+      "before_median_wall": 0.0038629849441349506,
+      "after_median_wall": 0.004993896000087261,
+      "before_median_cpu": 0.0036219999999999447,
+      "after_median_cpu": 0.004670000000000014
+    },
+    {
+      "image": "applets/MicroPython/build/basic/MicroPython.elf",
+      "before_rom": 159112,
+      "rom": 159100,
+      "rom_delta": -12,
+      "ram": 26044,
+      "ram_delta": 0,
+      "full_search_rom": 159092,
+      "full_search_rom_delta": -20,
+      "before_median_wall": 4.584411629009992,
+      "after_median_wall": 4.941416758112609,
+      "before_median_cpu": 4.564198999999998,
+      "after_median_cpu": 4.939436
+    },
+    {
+      "image": "applets/MicroPython/build/core/MicroPython.elf",
+      "before_rom": 156368,
+      "rom": 156360,
+      "rom_delta": -8,
+      "ram": 25976,
+      "ram_delta": 0,
+      "full_search_rom": 156352,
+      "full_search_rom_delta": -16,
+      "before_median_wall": 4.915131788002327,
+      "after_median_wall": 4.547221605898812,
+      "before_median_cpu": 4.841699999999995,
+      "after_median_cpu": 4.544396000000005
+    },
+    {
+      "image": "applets/MicroPython/build/extra/MicroPython.elf",
+      "before_rom": 213244,
+      "rom": 213224,
+      "rom_delta": -20,
+      "ram": 79664,
+      "ram_delta": 0,
+      "full_search_rom": 213220,
+      "full_search_rom_delta": -24,
+      "before_median_wall": 11.8497455350589,
+      "after_median_wall": 12.446259677875787,
+      "before_median_cpu": 11.395635999999996,
+      "after_median_cpu": 12.408347999999997
+    },
+    {
+      "image": "applets/MicroPython/build/minimal/MicroPython.elf",
+      "before_rom": 112620,
+      "rom": 112604,
+      "rom_delta": -16,
+      "ram": 22856,
+      "ram_delta": 0,
+      "full_search_rom": 112604,
+      "full_search_rom_delta": -16,
+      "before_median_wall": 2.6266907860990614,
+      "after_median_wall": 2.949989957967773,
+      "before_median_cpu": 2.6055819999999916,
+      "after_median_cpu": 2.939124999999999
+    },
+    {
+      "image": "applets/UCBLogo/build/UCBLogo.elf",
+      "before_rom": 73028,
+      "rom": 73028,
+      "rom_delta": 0,
+      "ram": 79028,
+      "ram_delta": 0,
+      "full_search_rom": 73028,
+      "full_search_rom_delta": 0,
+      "before_median_wall": 1.1910257989075035,
+      "after_median_wall": 1.5195418098010123,
+      "before_median_cpu": 1.1241370000000037,
+      "after_median_cpu": 1.4575620000000182
+    }
+  ],
+  "production_restoration": {
+    "identical_baseline_elf_files": 28,
+    "identical_baseline_packaged_images": 28,
+    "cohort_sha256": "19837c31a659559ddd88a08dfce0107c907a1e0617caaeb2541930521562ef56",
+    "cohort_hash_definition": "SHA256 of compact JSON sorted [image, ELF SHA256, packaged SHA256] rows",
+    "rebuilt_ld_sha256": "a9c64db3b63d7d507d1096024fd805c7ac29e1e9fa8427d0d9f1d4ed30702486",
+    "native_passed": 38,
+    "optional_math_skipped": 1,
+    "archived_tests_passed": 2
+  }
+}
