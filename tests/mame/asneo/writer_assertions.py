@@ -40,10 +40,12 @@ def verify(out):
     # Independently extract the hash-pinned ROM system font, never a captured screen.
     root=Path(__file__).resolve().parents[3]
     inventory=json.loads((root/'research/abi-audit/rom-inventory.json').read_text())
-    entry=next(item for item in inventory if item['name']=='neo_3_15')
+    rom_name=json.loads((out/'rom-profile.json').read_text())['name'] if (out/'rom-profile.json').exists() else 'neo_3_15'
+    legacy_rom=rom_name=='neo_3_01'
+    entry=next(item for item in inventory if item['name']==rom_name)
     rom=(root.parent/entry['path']).read_bytes()
     assert hashlib.sha256(rom).hexdigest()==entry['sha256']
-    h,w,stride,pad,widths,offsets,bitmap=struct.unpack_from('>4BIII',rom,0x44af8e-entry['base'])
+    h,w,stride,pad,widths,offsets,bitmap=struct.unpack_from('>4BIII',rom,(0x5efa50 if legacy_rom else 0x44af8e)-entry['base'])
     assert (h,w,stride,widths,offsets)==(16,6,12,0,0)
     system_glyphs=[]
     for code in range(256):
@@ -56,6 +58,11 @@ def verify(out):
     from picker_reference import PickerReference
     from writer_fonts import editor_fonts
     picker_reference=PickerReference()
+    from word_menu_reference import WordMenuReference
+    word_menu_reference=WordMenuReference(rom,legacy_rom)
+    if legacy_rom:
+        faces=[[ImageChops.invert(tile)for tile in system_glyphs]]*4
+        height=16
     default_faces,default_height=faces,height
     results=[]
     for index,check in enumerate(checks,1):
@@ -185,7 +192,7 @@ def verify(out):
         expected=Image.new('L',(264,screen_height),255)
         x=12 if system_dialog else 0
         y=ordinal=0
-        drawing=[] if check.get('family_picker') else [(c,face)for text,face in check.get('render',[(screen,0)]) for c in text.replace('\r','\n')]
+        drawing=[] if check.get('family_picker') or check.get('word_menu') else [(c,face)for text,face in check.get('render',[(screen,0)]) for c in text.replace('\r','\n')]
         for c,face in drawing:
             if c=='\n':
                 if 'invert' in check and check['invert'][0]<=ordinal<check['invert'][1]:
@@ -205,6 +212,19 @@ def verify(out):
                 assert font_tiles and ImageChops.invert(tile.crop((0,screen_height-y,width,tile.height))).getbbox() is None,'font has ink beyond the verified display rows'
             if 'invert' in check and check['invert'][0]<=ordinal<check['invert'][1]: tile=ImageChops.invert(tile)
             expected.paste(tile,(x,y));x+=width;ordinal+=1
+        if check.get('word_menu'):
+            expected=word_menu_reference.render(check['word_menu'])
+            packed_file=out/f'packed-words-{index:02d}.bin'
+            if packed_file.exists():
+                raw=b''.join(word.encode('latin1')+b'\0'for word in check['word_menu']['items'])
+                spec=importlib.util.spec_from_file_location('packed_cache_oracle',root/'research/dictionaries/measure-word-packing.py')
+                packing=importlib.util.module_from_spec(spec);spec.loader.exec_module(packing)
+                wanted=packing.pack(raw);actual=packed_file.read_bytes()
+                count,bits=struct.unpack_from('>HH',actual)
+                assert count==len(check['word_menu']['items'])
+                assert bits==sum(5 if byte in packing.CODES else 13 for byte in raw)
+                assert actual[4:4+len(wanted)]==wanted,'production packed cache differs from independent encoding'
+            screen_height=64
         if check.get('family_picker'):
             expected=picker_reference.render(check,rom).crop((0,0,264,64))
             screen_height=64
@@ -243,5 +263,16 @@ def verify(out):
             decoded_expected='\n'.join(line.rstrip(' ') for line in screen.split('\n')).strip('\n')
             assert reading.clean and reading.text==decoded_expected,(check['name'],reading)
         results.append(dict(name=check['name'],state=state,files=records,bitmap=comparison))
+    timing_file=out/'callback-times.json'
+    if timing_file.exists():
+        timings=json.loads(timing_file.read_text())
+        observed=[t for t in timings if t.get('minimum_sp',0) and t['observed_stack_bytes']>0]
+        if observed:
+            lowest=min(t['minimum_sp']for t in observed)
+            assert lowest>=0x7d800+1024,('insufficient reserved stack headroom',hex(lowest))
+            (out/'stack-summary.json').write_text(json.dumps(dict(
+                minimum_sp=lowest,headroom_bytes=lowest-0x7d800,
+                maximum_callback_bytes=max(t['observed_stack_bytes']for t in observed),
+                guard_bytes=512,interrupts='native execution, including interrupts during callbacks'))+'\n')
     (out/'results.json').write_text(json.dumps(results,indent=2)+'\n')
     return results

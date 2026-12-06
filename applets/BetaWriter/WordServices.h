@@ -3,7 +3,10 @@
 #include "Documents.h"
 #define WORD_LIMIT 50
 #define WORD_GROUP_LIMIT 64
-#define WORD_LIST_BYTES 4096
+#ifndef WRITER_WORD_RESULT_BYTES
+#define WRITER_WORD_RESULT_BYTES 1024
+#endif
+#define WORD_RESULT_BYTES WRITER_WORD_RESULT_BYTES
 #define WORD_CHOICE_LIMIT 128
 
 typedef struct {
@@ -17,6 +20,6 @@ int WordServiceSuggestions(uint32_t provider, const char* word, char* buffer, ui
 int WordServiceGroups(uint32_t provider, const char* word, ThesaurusGroup* groups, int16_t* count);
 int WordServiceHeadword(uint32_t provider, const ThesaurusGroup* group, char* word);
 int WordServiceRelated(uint32_t provider, const ThesaurusGroup* group, char* buffer,
-                       int16_t* count);
+                       uint16_t capacity, int16_t* count);
 int WordServiceAntonym(uint32_t provider, const ThesaurusGroup* source, ThesaurusGroup* result);
 #endif

@@ -36,6 +36,7 @@ local held,queue,qindex,after,signature
 local fixture_begin
 local timing_tap,timing_start,timing_message,stack_tap,entry_sp,minimum_sp
 local timings={}
+local stack_guard
 local character_layout_taps={}
 local character_layout_calls={}
 local edit_layout_calls={}
@@ -86,7 +87,10 @@ local function fixture_call()
  if op.event then
   local e=op.event
   m:write_u32(scratch+1400,0xdeadbeef)
-  if e.owner_folder then
+  if e.borrow_clobber then
+   local _,_,_,_,_,flash=state()
+   op[1]=flash+symbols.BorrowForegroundStorage;op[2]={scratch+1100}
+  elseif e.owner_folder then
    local ai=app();e.native=0xa1c0;op[1]=e.native;op[2]={ai,0}
   elseif e.master_check then
    local word='secret';for i=1,#word do m:write_u8(scratch+63+i,word:byte(i))end;m:write_u8(scratch+64+#word,0)
@@ -121,6 +125,8 @@ local function fixture_call()
   end
  end
  if op[1]>0xffff then
+  local _,_,_,_,_,_,base=state();assert(base,'foreground C fixture context')
+  cpu.state.A5.value=base
   m:write_u16(code,0x4ef9);m:write_u32(code+2,op[1]);m:write_u16(code+6,0x60fe);m:write_u32(stack,code+6)
  else m:write_u16(code,op[1]);m:write_u16(code+2,0x60fe);m:write_u32(stack,code+2)end
  for i,v in ipairs(op[2])do m:write_u32(stack+4*i,v)end
@@ -235,6 +241,24 @@ local function capture()
  if check.mode~=nil then assert(ui==check.mode,'wrong UI mode '..ui)end
  if check.error~=nil then assert(err==check.error,'wrong operation status '..err)end
  if check.document_font or check.family_picker then dump(string.format('global-font-%02d.bin',index),0x5c7a,20)end
+ if check.word_menu then
+  assert(m:read_u8(0x48be)==(legacy_rom and check.word_menu.field and 15 or 12),'word menu cursor mode')
+  assert(m:read_u8(a+symbols.menu_rows)==check.word_menu.body_rows,'word menu row count')
+  if check.word_menu.items then
+   assert(m:read_u16(a+symbols.choice)==check.word_menu.selected,'word menu selection')
+   assert(m:read_u16(a+symbols.choice_count)==#check.word_menu.items,'word menu count')
+   assert(m:read_u8(a+symbols.menu_columns)==check.word_menu.columns,'word menu columns')
+   local cache=m:read_u32(a+symbols.word_scratch)
+   assert(cache==(legacy_rom and 0x3ed6 or 0x3f10),'word cache outside borrowed span')
+   local kind=m:read_u8(a+symbols.cache_kind)
+   assert(kind==(check.word_phase==7 and 1 or 2),'wrong cache kind')
+   assert(m:read_u8(legacy_rom and 0x3e7e or 0x3eb8)==0,'borrowed cache left ordinary dialog items active')
+   if kind==2 then dump(string.format('packed-words-%02d.bin',index),cache,896)end
+  end
+ end
+ if not stock and ui~=12 then
+  assert(m:read_u8(a+symbols.cache_kind)==0 and m:read_u32(a+symbols.word_scratch)==0,'inactive word cache retained')
+ end
  if check.catalog then assert(m:read_u16(a+symbols.g_list_count)==check.catalog.count,'catalog count');assert(m:read_u16(a+symbols.g_list_choice)==check.catalog.choice,'catalog selection')end
  if check.font_height then assert(m:read_u8(m:read_u32(ed+78))==check.font_height,'selected font height')end
  if check.family_picker then
@@ -265,6 +289,7 @@ local function capture()
  if check.fallbacks then local _,_,_,_,_,_,base=state();assert(m:read_u32(base+symbols.g_paste_fallback)==check.fallbacks,'paste fallback count')end
  if check.prescrolls then local _,_,_,_,_,_,base=state();assert(m:read_u32(base+symbols.g_prescroll_count)==check.prescrolls,'prescroll count')end
  if check.focus_min then assert(focus>=check.focus_min,'missing native focus cycle')end
+ if stack_guard then assert(bytes(0x7d800,512)==stack_guard,'reserved stack guard changed')end
  local folder=m:read_u32(0xfd2+8*ai);local count=m:read_u8(0xfd6+8*ai)
  assert(count<=127 and folder>=0x1000 and folder+count*72<0x80000,'folder bounds')
  local rec=m:read_u32(0x34d2)
@@ -328,9 +353,17 @@ emu.register_frame_done(function()
  local ok,err=pcall(function()
   frame=frame+1
   if frame%300==0 then print('STATE',phase,boot_step,frame,string.format('%x',cpu.state.PC.value))end
+
   assert(frame<36000,'overall deadline')
   local sig=lcd.refresh();stable=sig==last and stable+1 or 1;last=sig
   local waiting=cpu.state.PC.value==0x426758
+  if legacy_rom then
+   -- The older dispatcher can be idle outside its keyboard scan. An ended
+   -- applet callback is an explicit readiness predicate there.
+   local _,_,_,_,_,_,a=state()
+   waiting=(a and m:read_u16(a+symbols.g_event_phase)==0) or
+           (cpu.state.PC.value>=0x5d2400 and cpu.state.PC.value<0x5d2b00)
+  end
   if phase=='boot'then
    assert(frame-start<2400,'boot deadline')
    -- Fresh-RAM confirmation polls ScanKeyboard before the foreground event
@@ -411,6 +444,10 @@ emu.register_frame_done(function()
       end
       if not stock and not timing_tap then
        local _,_,_,_,_,_,a=state()
+       if measure_stack then
+        local t={};for offset=0,511 do local value=(offset*17+0x5a)&255;m:write_u8(0x7d800+offset,value);t[#t+1]=string.char(value)end
+        stack_guard=table.concat(t)
+       end
        if measure_stack then stack_tap=m:install_write_tap(0x7c000,0x7ffff,'writer_callback_stack',function()
         if timing_start and phase~='fixture_call'and phase~='hide'and phase~='sample'and phase~='restore'then
          minimum_sp=math.min(minimum_sp,cpu.state.SP.value)
@@ -436,7 +473,7 @@ emu.register_frame_done(function()
        timing_tap=m:install_write_tap(a+symbols.g_event_phase,a+symbols.g_event_phase+1,'writer_callback_time',function(_,data,mask)
         if mask~=0 then
          if data==1 then timing_start=machine.time:as_double();timing_message=m:read_u32(a+symbols.g_event_message);entry_sp=cpu.state.SP.value;minimum_sp=entry_sp
-         elseif data==0 and timing_start then timings[#timings+1]={index,timing_message,1000*(machine.time:as_double()-timing_start),entry_sp-minimum_sp};timing_start=nil end
+         elseif data==0 and timing_start then timings[#timings+1]={index,timing_message,1000*(machine.time:as_double()-timing_start),entry_sp-minimum_sp,entry_sp,minimum_sp};timing_start=nil end
         end
        end)
       end
@@ -452,7 +489,7 @@ emu.register_frame_done(function()
     if qindex>#queue then phase=after;start=frame
     else local nextphase=after;press(queue[qindex],'keys');after=nextphase;qindex=qindex+1 end
    end
-  elseif phase=='release'and frame-start>=4 then
+  elseif phase=='release'and frame-start>=(legacy_rom and 16 or 4) then
    for _,f in ipairs(held)do f:clear_value()end
    -- A queued sequence returns to keys; boot single presses return to boot.
    phase=queue and qindex<=#queue+1 and 'keys' or after
@@ -502,9 +539,13 @@ emu.register_frame_done(function()
      local _,_,_,_,_,_,base=state()
      local record=assert(io.open(string.format('%s/callback-%02d-%02d.json',output,index,fixture_index),'w'))
      record:write(string.format('{"message":%d,"reply":%d,"phase":%d,"usb_connected":%d,"native_helper":%s}',
-      e.message or e.native or e.selector,reply,m:read_u8(base+symbols.g_transfer+2),m:read_u16(base+symbols.g_usb_connected),e.native and 'true'or'false'));record:close()
-     if not e.native and not e.null then dump(string.format('request-%02d-%02d.bin',index,fixture_index),scratch,e.settings and 12 or 20)end
-     if e.spell then
+      e.message or e.native or e.selector or 0,reply,m:read_u8(base+symbols.g_transfer+2),m:read_u16(base+symbols.g_usb_connected),e.native and 'true'or'false'));record:close()
+     if not e.native and not e.null and not e.borrow_clobber then dump(string.format('request-%02d-%02d.bin',index,fixture_index),scratch,e.settings and 12 or 20)end
+     if e.borrow_clobber then
+      assert(m:read_u32(scratch+1100)==896,'borrowed capacity')
+      local p=result;assert(p==(legacy_rom and 0x3ed6 or 0x3f10),'borrowed pointer')
+      for offset=0,895 do m:write_u8(p+offset,(offset*19+0xa5)&255)end
+     elseif e.spell then
       assert(reply==e.reply,'provider reply')
       if e.selector==2 then
        assert(m:read_u32(scratch+12)==4,'suggestion pointer size')
@@ -555,7 +596,7 @@ emu.register_frame_done(function()
      elseif e.reply then assert(reply==e.reply,string.format('transport reply %x expected %x event %d',reply,e.reply,fixture_index))end
      local _,_,_,_,_,_,a=state()
      if e.phase then assert(m:read_u8(a+symbols.g_transfer+2)==e.phase,'transfer phase')end
-     if e.manager or e.native or e.command or e.spell then
+     if e.manager or e.native or e.command or e.spell or e.borrow_clobber then
       -- Native updater helpers use a separate five-argument buffer ABI.
      elseif e.settings then
       if e.expected then assert(bytes(m:read_u32(scratch+8),m:read_u16(scratch+6))==e.expected,'settings bytes')end
@@ -576,7 +617,7 @@ emu.register_frame_done(function()
       end
       dump(string.format('transfer-%02d-%02d.bin',index,fixture_index),scratch+64,n)
      end
-     print('PASS transfer callback',index,fixture_index,string.format('%x',e.message or e.native or e.selector),reply)
+     print('PASS transfer callback',index,fixture_index,string.format('%x',e.message or e.native or e.selector or 0),reply)
     end
     local ed=state();local font=m:read_u32(ed+78)
     if not fixture_check.fixture.font_change then assert(font==fixture_font,'fixture changed active editor font')end
@@ -617,7 +658,7 @@ emu.register_frame_done(function()
    index=index+1
    if index>#checks then
     local f=assert(io.open(output..'/callback-times.json','w'));f:write('[')
-    for i,t in ipairs(timings)do if i>1 then f:write(',')end;f:write(string.format('{"check":%d,"message":%d,"milliseconds":%.6f,"observed_stack_bytes":%d}',table.unpack(t)))end
+    for i,t in ipairs(timings)do if i>1 then f:write(',')end;f:write(string.format('{"check":%d,"message":%d,"milliseconds":%.6f,"observed_stack_bytes":%d,"entry_sp":%d,"minimum_sp":%d}',table.unpack(t)))end
     f:write(']');f:close()
     local counts=assert(io.open(output..'/character-layout-calls.json','w'));counts:write('[')
     for i,t in ipairs(character_layout_calls)do if i>1 then counts:write(',')end;counts:write(string.format('{"check":%d,"address":%d}',t.check,t.address))end

@@ -1,5 +1,7 @@
 #include "WordTools.h"
 #include "WordServices.h"
+#include "WordMenu.h"
+#include "PackedWords.h"
 #include "Dialogs.h"
 #include "EditorFeatures.h"
 #include "History.h"
@@ -30,10 +32,26 @@ static char current_word[WORD_LIMIT + 1], chosen_word[WORD_LIMIT + 1];
 static char replace_word[WORD_LIMIT + 1], ignored_words[500], notice[40];
 static uint16_t ignored_used;
 static WriterField field;
-static ThesaurusGroup groups[WORD_GROUP_LIMIT], opposite;
-static int16_t group_count;
-static char list_bytes[WORD_LIST_BYTES], labels[WORD_GROUP_LIMIT][WORD_LIMIT + 16];
-static const char* choices[WORD_CHOICE_LIMIT];
+typedef union {
+    ThesaurusGroup groups[WORD_GROUP_LIMIT];
+    PackedWords words;
+} WordScratch;
+_Static_assert(WORD_RESULT_BYTES > 0 && WORD_RESULT_BYTES <= INT16_MAX,
+               "Native word output capacity");
+_Static_assert(sizeof(WordScratch) <= 896, "Word tools exceed borrowed storage");
+static WordScratch* word_scratch;
+static uint8_t cache_kind;
+static PackedWordCursor word_cursor;
+static ThesaurusGroup selected_group, opposite;
+static bool selected_group_valid;
+
+enum { CACHE_NONE, CACHE_GROUPS, CACHE_WORDS };
+void WordToolsInvalidateCache(void) {
+    word_scratch = NULL;
+    cache_kind = CACHE_NONE;
+    word_cursor = (PackedWordCursor){0, 0};
+}
+static uint8_t menu_rows, menu_columns;
 static uint16_t suppress_character;
 static bool auto_notice, selection_scope, translation_lookup;
 static uint32_t notice_time, matching_words;
@@ -60,6 +78,8 @@ void WordToolsCancel(void) {
     word_tool_phase = CLOSED;
     auto_notice = false;
     scan_cache_valid = false;
+    selected_group_valid = false;
+    WordToolsInvalidateCache();
 }
 static void Notice(const char* text, enum WordToolPhase return_to) {
     strncpy(notice, text, sizeof(notice) - 1);
@@ -287,59 +307,100 @@ static void ResumeSpelling(void) {
     word_tool_phase = SPELL_SCAN;
     Awake(true);
 }
-static int SplitChoices(bool newline, int16_t expected) {
-    uint32_t offset = 0;
-    choice = choice_count = 0;
-    while(offset < sizeof(list_bytes) &&
-          (newline ? list_bytes[offset] != 0 : choice_count < expected)) {
-        if(choice_count == WORD_CHOICE_LIMIT) return TEXT_ERROR_INVALID_TEXT;
-        choices[choice_count++] = list_bytes + offset;
-        while(offset < sizeof(list_bytes) && list_bytes[offset] &&
-              (!newline || list_bytes[offset] != '\n'))
-            ++offset;
-        if(offset == sizeof(list_bytes)) return TEXT_ERROR_INVALID_TEXT;
-        if(newline && !list_bytes[offset]) break;
-        list_bytes[offset++] = 0;
+static int AcquireScratch(void) {
+    size_t capacity;
+    WordToolsInvalidateCache();
+    word_scratch = BorrowForegroundStorage(&capacity);
+    if(capacity < sizeof(*word_scratch)) {
+        WordToolsInvalidateCache();
+        return TEXT_ERROR_NO_SPACE;
     }
     return 0;
 }
-static int QueryGroups(void) {
-    int error = WordServiceGroups(provider, field.text, groups, &group_count);
+/* Keep native output automatic and separate from dialog-table storage. The
+ * provider completes before acquisition can reset those tables. Never retain
+ * pointers to either temporary result after this callback returns. */
+static __attribute__((noinline)) int LoadGroups(void) {
+    struct {
+        uint32_t before;
+        ThesaurusGroup groups[WORD_GROUP_LIMIT];
+        uint32_t after;
+    } result;
+    int16_t count;
+    result.before = result.after = UINT32_C(0x57524744);
+    WordToolsInvalidateCache();
+    int error = WordServiceGroups(provider, field.text, result.groups, &count);
+    if(result.before != UINT32_C(0x57524744) || result.after != UINT32_C(0x57524744))
+        return TEXT_ERROR_INVALID_TEXT;
     if(error) return error;
-    if(!group_count) {
+    if((error = AcquireScratch())) return error;
+    memcpy(word_scratch->groups, result.groups, count * sizeof(ThesaurusGroup));
+    choice_count = count;
+    cache_kind = CACHE_GROUPS;
+    return 0;
+}
+static __attribute__((noinline)) int LoadWords(void) {
+    struct {
+        uint32_t before;
+        char bytes[WORD_RESULT_BYTES];
+        uint32_t after;
+    } result;
+    int16_t count = -1;
+    int error;
+    result.before = result.after = UINT32_C(0x57525744);
+    WordToolsInvalidateCache();
+    if(spelling) {
+        uint8_t checked;
+        error = WordServiceSpell(provider, MSG_SPELLCHECK_CHECK, current_word, &checked);
+        if(!error)
+            error =
+                WordServiceSuggestions(provider, current_word, result.bytes, sizeof(result.bytes));
+    } else {
+        if(!selected_group_valid) return TEXT_ERROR_INVALID_TEXT;
+        error = WordServiceRelated(provider, antonyms ? &opposite : &selected_group, result.bytes,
+                                   sizeof(result.bytes), &count);
+    }
+    if(result.before != UINT32_C(0x57525744) || result.after != UINT32_C(0x57525744))
+        return TEXT_ERROR_INVALID_TEXT;
+    if(error) return error;
+    if((error = AcquireScratch())) return error;
+    error = PackedWordsEncode(&word_scratch->words, result.bytes, sizeof(result.bytes), count);
+    if(error) {
+        WordToolsInvalidateCache();
+        return error == PACKED_WORD_FULL ? WRITER_ERROR_WORD_LIST_SIZE : TEXT_ERROR_INVALID_TEXT;
+    }
+    choice_count = word_scratch->words.count;
+    cache_kind = CACHE_WORDS;
+    return 0;
+}
+static int QueryGroups(void) {
+    int error = LoadGroups();
+    if(error) return error;
+    selected_group_valid = false;
+    if(!choice_count) {
         Notice("No matching word", THESAURUS_QUERY);
         return 0;
     }
-    static const char* classes[] = {"noun", "verb", "adjective", "adverb", "other"};
-    for(int16_t i = 0; i < group_count; ++i) {
-        char headword[WORD_LIMIT + 1];
-        if((error = WordServiceHeadword(provider, groups + i, headword))) return error;
-        int kind = groups[i].word_class;
-        sprintf(labels[i], "%s (%s)", headword, kind >= 0 && kind < 5 ? classes[kind] : "other");
-        choices[i] = labels[i];
-    }
     choice = group_choice = 0;
-    choice_count = group_count;
     word_tool_phase = THESAURUS_GROUPS;
     antonyms = false;
     return 0;
 }
 static int Related(bool opposite_words) {
-    const ThesaurusGroup* group = groups + group_choice;
+    if(!selected_group_valid) return TEXT_ERROR_INVALID_TEXT;
     if(opposite_words) {
-        int result = WordServiceAntonym(provider, group, &opposite);
+        WordToolsInvalidateCache();
+        int result = WordServiceAntonym(provider, &selected_group, &opposite);
         if(result < 0) return -result;
         if(!result) {
             Notice("No antonyms for this category", THESAURUS_WORDS);
             return 0;
         }
-        group = &opposite;
     }
-    int16_t count;
-    int error = WordServiceRelated(provider, group, list_bytes, &count);
-    if(!error) error = SplitChoices(false, count);
-    if(error) return error;
     antonyms = opposite_words;
+    int error = LoadWords();
+    if(error) return error;
+    choice = 0;
     word_tool_phase = THESAURUS_WORDS;
     return 0;
 }
@@ -387,48 +448,96 @@ static int Step(void) {
     if((error = Select(word_start, word_end))) return error;
     questioned = true;
     Awake(false);
-    if((error = WordServiceSuggestions(provider, current_word, list_bytes, sizeof(list_bytes))))
-        return error;
-    if((error = SplitChoices(true, 0))) return error;
+    if((error = LoadWords())) return error;
+    choice = 0;
     word_tool_phase = SPELL_CHOICES;
+    return 0;
+}
+static int ReadChoice(unsigned index, char text[WORD_MENU_TEXT_BYTES]) {
+    if(index >= choice_count) return TEXT_ERROR_INVALID_TEXT;
+    if(word_tool_phase == THESAURUS_GROUPS) {
+        static const char* classes[] = {"noun", "verb", "adjective", "adverb", "other"};
+        char headword[WORD_LIMIT + 1];
+        if(cache_kind != CACHE_GROUPS) {
+            int error = LoadGroups();
+            if(error) return error;
+        }
+        if(index >= choice_count) return TEXT_ERROR_INVALID_TEXT;
+        ThesaurusGroup group = word_scratch->groups[index];
+        int error = WordServiceHeadword(provider, &group, headword);
+        if(error) return error;
+        int kind = group.word_class;
+        sprintf(text, "%s (%s)", headword, kind >= 0 && kind < 5 ? classes[kind] : "other");
+    } else {
+        if(cache_kind != CACHE_WORDS) {
+            int error = LoadWords();
+            if(error) return error;
+        }
+        if(PackedWordsReadFrom(&word_scratch->words, &word_cursor, index, text,
+                               WORD_MENU_TEXT_BYTES))
+            return TEXT_ERROR_INVALID_TEXT;
+    }
+    return 0;
+}
+static int ChooseWord(void) {
+    char text[WORD_MENU_TEXT_BYTES];
+    int error = ReadChoice(choice, text);
+    if(error) return error;
+    if(strlen(text) > WORD_LIMIT) return TEXT_ERROR_INVALID_TEXT;
+    strcpy(chosen_word, text);
     return 0;
 }
 void WordToolsDraw(void) {
     char title[80], line[80];
+    WriterWordMenu menu;
     if(word_tool_phase == SPELL_CONTEXT) {
+        WordToolsInvalidateCache();
         int32_t status;
         TextEditorHandleMessage(DocumentsEditor(), MSG_REFRESH, MSG_REFRESH_REDRAW, 0, &status);
         return;
     }
     if(word_tool_phase == TOOL_NOTICE) {
-        WriterDialogBegin(ToolTitle(), "Enter:continue  Escape:back");
-        WriterDialogRow(2, notice);
+        WriterWordMenuBegin(&menu, ToolTitle(), "Enter:continue  Escape:back");
+        WriterWordMenuRow(&menu, 1, notice);
     } else if(word_tool_phase == THESAURUS_QUERY || word_tool_phase == SPELL_EDIT) {
-        WriterDialogBegin(word_tool_phase == SPELL_EDIT ? "Edit spelling" : ToolTitle(),
-                          "Enter:accept  Escape:cancel");
-        WriterFieldDraw(&field, 2, word_tool_phase == SPELL_EDIT ? "New:" : "Word:", true);
+        WriterWordMenuBegin(&menu, word_tool_phase == SPELL_EDIT ? "Edit spelling" : ToolTitle(),
+                            "Enter:accept  Escape:cancel");
+        WriterWordMenuField(&menu, &field, word_tool_phase == SPELL_EDIT ? "New:" : "Word:");
     } else if(word_tool_phase == SPELL_CONFIRM_ALL) {
-        WriterDialogBegin("Replace all occurrences?", "Y:replace all N:one Esc:cancel");
+        WriterWordMenuBegin(&menu, "Replace all occurrences?", "Y:replace all N:one Esc:cancel");
         sprintf(line, "%lu match%s in %s", (unsigned long)matching_words,
                 matching_words == 1 ? "" : "es",
                 word_only         ? "word"
                 : selection_scope ? "selection"
                                   : "file");
-        WriterDialogRow(2, line);
+        WriterWordMenuRow(&menu, 1, line);
         sprintf(line, "With: %.33s", chosen_word);
-        WriterDialogRow(3, line);
+        WriterWordMenuRow(&menu, 2, line);
     } else if(word_tool_phase == SPELL_SCAN || word_tool_phase == SPELL_REPLACE_ALL) {
-        WriterDialogBegin("Spell Check", "Escape:cancel");
-        WriterDialogRow(2, word_tool_phase == SPELL_SCAN ? "Checking document..."
-                                                         : "Replacing matching words...");
+        WriterWordMenuBegin(&menu, "Spell Check", "Escape:cancel");
+        WriterWordMenuRow(&menu, 1,
+                          word_tool_phase == SPELL_SCAN ? "Checking document..."
+                                                        : "Replacing matching words...");
     } else if(word_tool_phase == THESAURUS_ACTIONS) {
         static const char* actions[] = {"Replace original word", "Copy word to clipboard",
                                         "Look up selected word"};
-        WriterDialogBegin("Use selected word", "Enter:accept  Escape:back");
+        WriterWordMenuBegin(&menu, "Use selected word", "Enter:accept  Escape:back");
         sprintf(line, "> %s", actions[choice]);
-        WriterDialogRow(2, line);
-        WriterDialogRow(3, chosen_word);
+        WriterWordMenuRow(&menu, 1, line);
+        WriterWordMenuRow(&menu, 2, chosen_word);
     } else {
+        int error = word_tool_phase == THESAURUS_GROUPS
+                        ? (cache_kind == CACHE_GROUPS ? 0 : LoadGroups())
+                        : (cache_kind == CACHE_WORDS ? 0 : LoadWords());
+        if(error) {
+            Notice(error == WRITER_ERROR_WORD_LIST_SIZE ? "Word list exceeds supported size"
+                   : error == TEXT_ERROR_NO_SPACE       ? "Not enough file memory"
+                                                        : "Unable to read choices",
+                   CLOSED);
+            WordToolsDraw();
+            return;
+        }
+        if(choice >= choice_count) choice = choice_count ? choice_count - 1 : 0;
         sprintf(title, "%s: %.26s",
                 spelling                              ? "Spelling"
                 : word_tool_phase == THESAURUS_GROUPS ? "Category"
@@ -436,17 +545,23 @@ void WordToolsDraw(void) {
                 : translation_lookup                  ? "English words"
                                                       : "Synonyms",
                 spelling ? current_word : field.text);
-        WriterDialogBegin(title, spelling ? "I:ignore E:edit C:context A:add"
-                                 : word_tool_phase == THESAURUS_GROUPS
-                                     ? "Enter:category  Escape:back"
-                                     : "Enter:use L:lookup A:opposite C:category");
+        WriterWordMenuBegin(&menu, title,
+                            spelling ? "I:ignore E:edit C:context A:add"
+                            : word_tool_phase == THESAURUS_GROUPS
+                                ? "Enter:category  Escape:back"
+                                : "Enter:use L:lookup A:opposite C:category");
         if(choice_count) {
-            sprintf(line, "> %.37s", choices[choice]);
-            WriterDialogRow(2, line);
-            if(choice + 1 < choice_count) WriterDialogRow(3, choices[choice + 1]);
+            int error = WriterWordMenuChoices(&menu, choice_count, choice, ReadChoice);
+            if(error) {
+                Notice("Unable to read choices", CLOSED);
+                WordToolsDraw();
+                return;
+            }
         } else
-            WriterDialogRow(2, "No suggestions");
+            WriterWordMenuRow(&menu, 1, "No suggestions");
     }
+    menu_rows = menu.rows - 2;
+    menu_columns = menu.columns;
     Awake(word_tool_phase == SPELL_SCAN || word_tool_phase == SPELL_REPLACE_ALL);
 }
 static int CountMatches(void) {
@@ -487,8 +602,8 @@ static void StartReplaceAll(void) {
 }
 static int AcceptSpelling(bool all) {
     if(!choice_count) return 0;
-    if(strlen(choices[choice]) > WORD_LIMIT) return TEXT_ERROR_INVALID_TEXT;
-    strcpy(chosen_word, choices[choice]);
+    int selected = ChooseWord();
+    if(selected) return selected;
     if(all) {
         strcpy(replace_word, current_word);
         int error = CountMatches();
@@ -536,6 +651,7 @@ static int Character(uint8_t character) {
             word_tool_phase = SPELL_CONTEXT;
         else if(character == 'a') {
             uint8_t result;
+            WordToolsInvalidateCache();
             int error =
                 WordServiceSpell(provider, MSG_SPELLCHECK_ADD_USER_WORD, current_word, &result);
             if(error) return error;
@@ -555,7 +671,9 @@ static int Character(uint8_t character) {
             return error;
         }
         if(character == 'l' && choice_count) {
-            WriterFieldSet(&field, choices[choice], WORD_LIMIT);
+            int error = ChooseWord();
+            if(error) return error;
+            WriterFieldSet(&field, chosen_word, WORD_LIMIT);
             return QueryGroups();
         }
     }
@@ -570,12 +688,19 @@ static int Enter(bool control) {
     }
     if(word_tool_phase == THESAURUS_QUERY) return QueryGroups();
     if(word_tool_phase == THESAURUS_GROUPS) {
+        if(cache_kind != CACHE_GROUPS) {
+            int error = LoadGroups();
+            if(error) return error;
+        }
+        if(choice >= choice_count) return TEXT_ERROR_INVALID_TEXT;
         group_choice = choice;
+        selected_group = word_scratch->groups[choice];
+        selected_group_valid = true;
         return Related(false);
     }
     if(word_tool_phase == THESAURUS_WORDS && choice_count) {
-        if(strlen(choices[choice]) > WORD_LIMIT) return TEXT_ERROR_INVALID_TEXT;
-        strcpy(chosen_word, choices[choice]);
+        int error = ChooseWord();
+        if(error) return error;
         related_choice = choice;
         choice = 0;
         word_tool_phase = THESAURUS_ACTIONS;
@@ -627,6 +752,7 @@ int WordToolsHandle(uint32_t message, uint32_t parameter) {
         else
             return 0;
     } else if(message == MSG_REFRESH) {
+        WordToolsInvalidateCache();
         WordToolsDraw();
         return 0;
     } else if(message == MSG_CHAR) {
@@ -693,6 +819,10 @@ int WordToolsHandle(uint32_t message, uint32_t parameter) {
             uint16_t count = word_tool_phase == THESAURUS_ACTIONS ? 3 : choice_count;
             if(key == KEY_DOWN && choice + 1 < count) ++choice;
             if(key == KEY_UP && choice) --choice;
+            if(word_tool_phase != THESAURUS_ACTIONS && menu_columns > 1) {
+                if(key == KEY_RIGHT && choice + menu_rows < count) choice += menu_rows;
+                if(key == KEY_LEFT && choice >= menu_rows) choice -= menu_rows;
+            }
             if(key == KEY_HOME) choice = 0;
             if(key == KEY_END && count) choice = count - 1;
         }

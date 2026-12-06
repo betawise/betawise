@@ -3,6 +3,7 @@
 #include "Documents.h"
 bool WordToolsActive(void);
 void WordToolsCancel(void);
+void WordToolsInvalidateCache(void);
 void WordToolsStartSpelling(uint16_t modifiers);
 void WordToolsStartThesaurus(void);
 void WordToolsDraw(void);

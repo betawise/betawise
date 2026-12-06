@@ -18,8 +18,10 @@ REPO = ROOT/'betawise'
 APP = REPO/'applets/BetaWriter'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output', type=Path)
+parser.add_argument('--host-timeout',type=int,default=600)
+parser.add_argument('--rom',choices=['neo_3_15','neo_3_01'],default='neo_3_15')
 parser.add_argument('--verify-only', type=Path, help='recheck retained RAM/LCD assertions without running the guest')
-parser.add_argument('--case', choices=['catalog', 'catalog-limit', 'fonts', 'fonts-resume', 'fonts-scroll', 'fonts-system', 'fonts-initial', 'fonts-wordtools', 'fonts-fixed', 'fonts-no-providers', 'fonts-usb', 'word-parity', 'word-services', 'word-missing', 'spelling', 'thesaurus', 'thesaurus-spanish', 'history', 'history-pressure', 'history-search', 'history-manager', 'history-memory', 'history-large', 'history-malformed', 'history-bytes', 'history-input', 'history-budget', 'history-recovery', 'history-settings', 'history-resume', 'search', 'foundation', 'files', 'stock', 'adopt', 'rollback', 'resume', 'protected', 'memory', 'viewport', 'usb', 'settings', 'manager', 'markdown', 'lists', 'editing', 'punctuation', 'markdown-edges', 'markdown-large', 'markdown-capacity', 'markdown-incremental', 'splice', 'splice-memory', 'splice-limits', 'splice-long', 'typing-cost', 'wrap-cost', 'scroll-cost', 'prescroll', 'paste-fallback', 'paste-fallback-styled', 'layout'], default='foundation')
+parser.add_argument('--case', choices=['packed-portable', 'word-limit', 'word-menu', 'catalog', 'catalog-limit', 'fonts', 'fonts-resume', 'fonts-scroll', 'fonts-system', 'fonts-initial', 'fonts-wordtools', 'fonts-fixed', 'fonts-no-providers', 'fonts-usb', 'word-parity', 'word-services', 'word-missing', 'spelling', 'thesaurus', 'thesaurus-spanish', 'history', 'history-pressure', 'history-search', 'history-manager', 'history-memory', 'history-large', 'history-malformed', 'history-bytes', 'history-input', 'history-budget', 'history-recovery', 'history-settings', 'history-resume', 'search', 'foundation', 'files', 'stock', 'adopt', 'rollback', 'resume', 'protected', 'memory', 'viewport', 'usb', 'settings', 'manager', 'markdown', 'lists', 'editing', 'punctuation', 'markdown-edges', 'markdown-large', 'markdown-capacity', 'markdown-incremental', 'splice', 'splice-memory', 'splice-limits', 'splice-long', 'typing-cost', 'wrap-cost', 'scroll-cost', 'prescroll', 'paste-fallback', 'paste-fallback-styled', 'layout'], default='foundation')
 parser.add_argument('--session', type=Path, help='clone only a disposable test session, never a user session')
 parser.add_argument('--stock',action='store_true',help='use original AlphaWord for the layout comparison')
 parser.add_argument('--styled',action='store_true',help='exercise USB/updater transfers with visible Markdown source')
@@ -44,6 +46,8 @@ if args.case=='word-parity' and not args.stock:parser.error('word-parity require
 stock = args.case in ('stock', 'rollback') or args.stock
 if args.private and stock:
     parser.error('stock fixtures use A000')
+legacy_rom=args.rom=='neo_3_01'
+if legacy_rom and (args.case not in ('word-menu','packed-portable') or not args.no_build or args.private or args.session):parser.error('Neo 3.01 acceptance currently requires word-menu/packed-portable, --no-build and an immutable portable image')
 if args.image_dir and not args.no_build:parser.error('--image-dir requires --no-build')
 built = args.image_dir.resolve() if args.image_dir else APP/'build'/('private' if args.private else 'a000')
 with (out/'build.log').open('w') as log:
@@ -56,6 +60,16 @@ with (out/'build.log').open('w') as log:
 fw = ROOT/'Ghidra/Alphasmart Neo/SmartApplets'
 mame = ROOT/'mame/neodiag'
 prepare_session(out, fw, 'extra', mame, images=[])
+if legacy_rom:
+    entry=next(e for e in json.loads((REPO/'research/abi-audit/rom-inventory.json').read_text())if e['name']=='neo_3_01')
+    system=(ROOT/entry['path']).read_bytes();assert hashlib.sha256(system).hexdigest()==entry['sha256']
+    small=(ROOT/entry['path']).parent/'SMALLOS3KNeoROM.OS3KOS'
+    legacy_flash=bytearray(b'\xff'*0x400000);legacy_flash[:small.stat().st_size]=small.read_bytes()
+    legacy_flash[0x1c0000:0x200000]=system[:0x40000]
+    legacy_flash[0x6000:0x6014]=system[0x40000:0x40014]
+    (out/'nvram/asneo/flashnv').write_bytes(legacy_flash)
+    (out/'rom-profile.json').write_text(json.dumps(dict(name=args.rom,sha256=entry['sha256']))+'\n')
+
 if args.session:
     if not (args.session/'checks.json').is_file() or not (args.session/'results.json').is_file():
         parser.error('--session requires a completed disposable writer test')
@@ -72,7 +86,7 @@ if args.rebuild_registry:
         scope='Test-only in-place flash replacement and A5 initialization invalidation; valid file directory retained; not native installation',
         addresses=[0x35f8],before=(out/'input-ram.bin').read_bytes()[0x35f8:0x35fa].hex(),after='0000'))+'\n')
 font = REPO/('fonts/build/BetaWiseSans-Small/BetaWiseSans-Small.OS3KApp' if args.font=='sans' else 'fonts/build/BetaWiseTerminal-Medium/BetaWiseTerminal-Medium.OS3KApp')
-(out/'font-profile.json').write_text(json.dumps(dict(kind=args.font,height=13 if args.font=='sans' else 8))+'\n')
+(out/'font-profile.json').write_text(json.dumps(dict(kind='system' if legacy_rom else args.font,height=16 if legacy_rom else 13 if args.font=='sans' else 8))+'\n')
 if args.font=='sans':
     (out/'font-bdfs').mkdir()
     for face in ('Regular','Bold','Italic','BoldItalic'):
@@ -81,7 +95,7 @@ if args.font=='sans':
 
 applet = fw/'alphawordplus.os3kapp' if stock else built/'BetaWriter.OS3KApp'
 flash = bytearray((out/'nvram/asneo/flashnv').read_bytes())
-flash[0x70000:] = b'\xff'*(len(flash)-0x70000)
+if not legacy_rom:flash[0x70000:] = b'\xff'*(len(flash)-0x70000)
 images = ([fw/'alphawordplus.os3kapp', applet] if args.private else [applet])+[font]
 if args.case in ('fonts','fonts-resume','fonts-scroll','fonts-system','fonts-wordtools','fonts-fixed','fonts-no-providers'):
     from bible_fonts import FONT_FILES, font_image
@@ -93,11 +107,11 @@ if args.case in ('fonts','fonts-resume','fonts-scroll','fonts-system','fonts-wor
                 shutil.copyfile(REPO/'fonts/build/bdf'/f'BetaWise{family}'/name,out/'font-bdfs'/name)
     images=[applet]+sorted(fw.glob('neofont*.os3kapp'))+[font_image(key) for key in FONT_FILES if '_' in key]+[REPO/'fonts/build/BetaWiseTerminal-Medium/BetaWiseTerminal-Medium.OS3KApp']
 
-if args.case in ('word-services','spelling','thesaurus','thesaurus-spanish','word-parity','fonts-wordtools') and args.dictionary!='none':
+if args.case in ('packed-portable','word-limit','word-menu','word-services','spelling','thesaurus','thesaurus-spanish','word-parity','fonts-wordtools') and args.dictionary!='none':
     images += [fw/('spellcheck_large_usa.os3kapp'if args.dictionary=='large'else'spellcheck_small_usa.os3kapp'),fw/('thesaurusspanishtoeng.os3kap'if args.dictionary=='spanish'else'thesaurus_large_usa.os3kapp'if args.dictionary=='large'else'thesaurus_small_usa.os3kapp')]
 if args.case=='fonts-fixed':images[-1]=REPO/f'fonts/build/BetaWiseTerminal-{args.fixed_font}/BetaWiseTerminal-{args.fixed_font}.OS3KApp'
 if args.case=='fonts-no-providers':images=[applet]
-offset = 0x70000
+offset = 0x8000 if legacy_rom else 0x70000
 if args.rebuild_registry:
     original=(out/'input-ram.bin').read_bytes()
     flash=bytearray((args.session/'nvram/asneo/flashnv').read_bytes())
@@ -124,7 +138,7 @@ else:
 if args.rebuild_registry:
     artifact_offsets=headers
 else:
-    artifact_offsets=[];p=0x70000
+    artifact_offsets=[];p=0x8000 if legacy_rom else 0x70000
     for image in images: artifact_offsets.append(p);p+=len(image.read_bytes())
 for p in artifact_offsets:
     size=int.from_bytes(flash[p+4:p+8],'big');ident=int.from_bytes(flash[p+20:p+22],'big')
@@ -366,6 +380,8 @@ elif args.case == 'fonts-wordtools':
     check('Owned styled thesaurus source',['File 2']+typing('**happy**')+['Home','Right','Right'],'**happy**',document_font='book_small',font_height=13,render=[('**',0),('happy',1),('**',0)])
     check('Thesaurus replacement keeps owned font',[['Left Ctrl','T'],'Enter','Enter','Enter','Enter'],'**pleasant**',document_font='book_small',font_height=13,render=[('**',0),('pleasant',1),('**',0)])
     check('Undo thesaurus in owned font',[['Left Ctrl','Z']],'**happy**',document_font='book_small',font_height=13,selection=True,invert=[2,7],render=[('**',0),('happy',1),('**',0)])
+    check('Shared search scratch after dictionary tools',[['Left Ctrl','F']]+typing('happy')+['Enter'],'**happy**',document_font='book_small',font_height=13,selection=True,invert=[2,7],render=[('**',0),('happy',1),('**',0)])
+    check('Find Again after shared word storage',[['Left Ctrl','G']],'**happy**',document_font='book_small',font_height=13,selection=True,invert=[2,7],render=[('**',0),('happy',1),('**',0)])
 elif args.case == 'fonts-fixed':
     chord=['Left Ctrl','Left Alt','Command','F'];height=7 if args.fixed_font=='Small'else 6
     source='abc'
@@ -411,6 +427,7 @@ elif args.case == 'spelling':
     check('Word context is read only',typing('c'),source,mode=12,word_phase=4,document_view=True,selection=True,invert=[0,4])
     check('Return from context',['Space'],source,mode=12,word_phase=2,screen=prompt)
     check('Edit spelling',typing('e'),source,mode=12,word_phase=3,screen='Edit spelling\nNew:[runn                              ]\n\nEnter:accept  Escape:cancel')
+    check('Refresh editable spelling field',[],source,mode=12,word_phase=3,screen='Edit spelling\nNew:[runn                              ]\n\nEnter:accept  Escape:cancel',fixture=dict(transport=[dict(borrow_clobber=True),dict(message=0x1b,reply=0)]))
     check('Edited word and next error',['Clear File']+typing('run')+['Enter'],'run cat runn',mode=12,word_phase=2,screen=prompt)
     check('Cancel at next error',['Escape'],'run cat runn',selection=True,invert=[8,12])
     check('Undo spelling correction',[['Left Ctrl','Z']],source,selection=True,invert=[0,4])
@@ -424,6 +441,7 @@ elif args.case == 'spelling':
     check('Undo last replaced word',['Escape',['Left Ctrl','Z']],'run runn stone',selection=True,invert=[4,8])
     check('Undo first replaced word',[['Left Ctrl','Z']],'runn runn stone',selection=True,invert=[0,4])
     check('Bulk replacement asks for confirmation',['Spell Check',['Left Ctrl','Enter']],'runn runn stone',mode=12,word_phase=11,screen='Replace all occurrences?\n2 matches in file\nWith: run\nY:replace all N:one Esc:cancel')
+    check('Refresh spelling confirmation',[],'runn runn stone',mode=12,word_phase=11,screen='Replace all occurrences?\n2 matches in file\nWith: run\nY:replace all N:one Esc:cancel',fixture=dict(transport=[dict(borrow_clobber=True),dict(message=0x1b,reply=0)]))
     check('Cancel bulk replacement',['Escape'],'runn runn stone',mode=12,word_phase=2,screen=prompt)
     check('Decline bulk and replace only current',[['Left Ctrl','Enter']]+typing('n'),'run runn stone',mode=12,word_phase=2,screen=prompt)
     check('Return after single correction',['Escape'],'run runn stone',selection=True,invert=[4,8])
@@ -478,6 +496,88 @@ elif args.case == 'spelling':
 
 
 
+elif args.case == 'word-limit':
+    # Run only against the explicit WORD_RESULT_BYTES=8 fault-injection build.
+    error='BetaWriter\nWord list exceeds supported size\n\nEscape:back  File keys:switch'
+    check('Thesaurus capacity source',typing('happy')+['Home'],'happy',caret=0)
+    check('Bounded category lookup',[['Left Ctrl','T'],'Enter'],'happy',mode=12,word_phase=7,screen='Category: happy\n> pleasant (adjective)\ncheerful (adjective)\nEnter:category  Escape:back')
+    check('Reject partial native related list',['Enter'],'happy',mode=5,error=0x05000004,screen=error)
+    check('Return without changing source',['Escape'],'happy',caret=0)
+    check('Suggestion capacity source',['File 2']+typing('runn'),'runn',caret=4)
+    check('Reject partial spelling list',['Spell Check'],'runn',mode=5,error=0x05000004,screen=error)
+    check('Preserve spelling selection',['Escape'],'runn',caret=4,selection=True,invert=[0,4])
+    for checkpoint in checks:checkpoint.update(file_count=8,clipboard='')
+elif args.case in ('word-menu','packed-portable'):
+    from word_menu_reference import dictionary,WordMenuReference
+    thes=dictionary(out/'artifacts/applet-a017.OS3KApp')
+    inventory=json.loads((REPO/'research/abi-audit/rom-inventory.json').read_text())
+    entry=next(e for e in inventory if e['name']=='neo_3_15')
+    entry=next(e for e in inventory if e['name']==args.rom)
+    reference=WordMenuReference((ROOT/entry['path']).read_bytes(),legacy_rom)
+    footer='Enter:use L:lookup A:opposite C:category'
+    queries=['sell','age','bird']
+    body_rows=2 if legacy_rom else 5
+    if legacy_rom or args.dictionary=='large':
+        queries=[]
+        for columns in (1,2,3):
+            candidates=sorted(thes.groups,key=lambda group:len(group[4]),reverse=True) if columns==3 else thes.groups
+            for group in candidates:
+                query=thes.words[group[1]]
+                items=[thes.words[i].decode('latin1')for i in group[4]]
+                if query.isalpha() and reference.columns(items)==columns and thes.lookup(query)[0]==group:
+                    queries.append(query.decode('latin1'));break
+            else:raise AssertionError('missing column fixture')
+    if args.case=='packed-portable':queries=['bird']
+    for slot,query in enumerate(queries,1):
+        text=query
+        groups=thes.lookup(query.encode())
+        group=groups[0]
+        items=[thes.words[i].decode('latin1')for i in group[4]]
+        categories=[thes.words[g[1]].decode('latin1')+' ('+['noun','verb','adjective','adverb','other'][g[2]]+')'for g in groups]
+        check('Source for '+query,[f'File {slot}']+typing(query)+['Home'],text,caret=0)
+        check('Categories for '+query,[['Left Ctrl','T'],'Enter'],text,mode=12,word_phase=7,word_menu=dict(title='Category: '+query,footer='Enter:category  Escape:back',items=categories,selected=0))
+        check('Rebuild category cache '+query,[],text,mode=12,word_phase=7,word_menu=dict(title='Category: '+query,footer='Enter:category  Escape:back',items=categories,selected=0),fixture=dict(transport=[dict(borrow_clobber=True),dict(message=0x1b,reply=0)]))
+        columns=reference.columns(items)
+        if args.case=='word-menu':assert columns==slot,('reviewed fixture column count changed',query,columns)
+        def grid(name,keys,selected,**extra):
+            if keys and 'Enter' not in keys:extra['callback_budget']=dict(message=33,milliseconds=300)
+            check(name,keys,text,mode=12,word_phase=8,word_menu=dict(title='Synonyms: '+query,footer=footer,items=items,selected=selected),**extra)
+        grid(str(columns)+' column list',['Enter'],0)
+        if columns>1:
+            grid('Move to next column '+query,['Right'],body_rows)
+            grid('Return to previous column '+query,['Left'],0)
+        grid('Last entry '+query,['End'],len(items)-1)
+        grid('Last entry boundary '+query,['Down','Right'],len(items)-1)
+        grid('First entry '+query,['Home'],0)
+        grid('First entry boundary '+query,['Up','Left'],0)
+        if len(items)>body_rows*columns:
+            grid('Next page '+query,['Down']*(body_rows*columns),body_rows*columns)
+            grid('Previous page '+query,['Up'],body_rows*columns-1)
+        # Ordinary ROM UI can overwrite shared tables without changing focus.
+        grid('Refresh after native dialog table reuse '+query,[],body_rows*columns-1 if len(items)>body_rows*columns else 0,fixture=dict(transport=[dict(borrow_clobber=True),dict(message=0x1b,reply=0)]))
+        check('Cancel '+query,['Escape'],text,caret=0)
+    if args.case=='word-menu':
+        query='w'*50
+        first=0
+        left=2+reference.width('Word:[')
+        if legacy_rom:first=18
+        else:
+            while left+reference.width(query[first:])>=249:first+=1
+        def field_screen(caret,visible):
+            return dict(title='Thesaurus',footer='Enter:accept  Escape:cancel',field=dict(label='Word:',text=query,caret=caret,first=visible))
+        check('Long proportional query',[['Left Ctrl','T'],'Clear File']+typing(query),text,mode=12,word_phase=6,word_menu=field_screen(50,first))
+        check('Home reveals query start',['Home'],text,mode=12,word_phase=6,word_menu=field_screen(0,0))
+        check('End reveals query caret',['End'],text,mode=12,word_phase=6,word_menu=field_screen(50,first))
+        check('Cancel long query',['Escape'],text,caret=0)
+    if legacy_rom:
+        check('Older Neo spelling source',['File 4']+typing('runn'),'runn',caret=4)
+        prompt='Spelling: runn\n> run\nruin\nI:ignore E:edit C:context A:add'
+        check('Older Neo packed suggestions',['Spell Check'],'runn',mode=12,word_phase=2,screen=prompt)
+        check('Older Neo suggestion refresh',[],'runn',mode=12,word_phase=2,screen=prompt,fixture=dict(transport=[dict(borrow_clobber=True),dict(message=0x1b,reply=0)]))
+        check('Older Neo accepted correction',['Enter'],'run',mode=12,word_phase=10,screen='Spell Check\nSpell check complete\n\nEnter:continue  Escape:back')
+        check('Older Neo corrected document',['Escape'],'run',caret=3)
+        check('Older Neo correction undo',[['Left Ctrl','Z']],'runn',selection=True,invert=[0,4],caret=4)
+
 elif args.case == 'thesaurus-spanish':
     if args.dictionary!='spanish':parser.error('thesaurus-spanish requires --dictionary spanish')
     source='feliz'
@@ -502,6 +602,9 @@ elif args.case == 'thesaurus':
     check('Cancel retains related choice',['Escape'],source,mode=12,word_phase=8,screen='Synonyms: happy\n> happy\necstatic\nEnter:use L:lookup A:opposite C:category')
     check('Return to first related term',['Up'],source,mode=12,word_phase=8,screen=related)
     check('Word action menu',['Enter'],source,mode=12,word_phase=9,screen='Use selected word\n> Replace original word\npleasant\nEnter:accept  Escape:back')
+    check('Refresh pending word action',[],source,mode=12,word_phase=9,screen='Use selected word\n> Replace original word\npleasant\nEnter:accept  Escape:back',fixture=dict(transport=[dict(borrow_clobber=True),dict(message=0x1b,reply=0)]))
+    check('Rebuild list after action cancellation',['Escape'],source,mode=12,word_phase=8,screen=related)
+    check('Reopen retained word action',['Enter'],source,mode=12,word_phase=9,screen='Use selected word\n> Replace original word\npleasant\nEnter:accept  Escape:back')
     check('Replace original word',['Enter'],'pleasant tail',caret=8)
     check('Undo thesaurus replacement',[['Left Ctrl','Z']],source,selection=True,invert=[0,5])
     check('Redo thesaurus replacement',[['Left Ctrl','Y']],'pleasant tail')
@@ -1153,6 +1256,15 @@ if args.case=='fonts-usb':
         item['document_font']='system-small';item['font_height']=9
         item['global_font_reference']=1
 
+if args.case in ('word-menu','packed-portable'):
+    for checkpoint in checks:
+        checkpoint.setdefault('file_count',8)
+        checkpoint.setdefault('clipboard','')
+
+if not stock:
+    from word_menu_reference import prepare as prepare_word_menus
+    prepare_word_menus(checks,out/'artifacts',args.rom)
+
 (out/'checks.json').write_text(json.dumps(checks,indent=2)+'\n')
 def lua(v):
     if v is None:return "nil"
@@ -1165,7 +1277,7 @@ def lua(v):
 if args.case=='search':
     for checkpoint in checks:checkpoint.setdefault('clipboard','one ONE stone one')
 
-if args.session or args.case in ('fonts-no-providers','fonts-initial'):
+if legacy_rom or args.session or args.case in ('fonts-no-providers','fonts-initial'):
     setup_keys=[]
 elif stock:
     setup_keys=[['Left Ctrl','Left Alt','Command','F'],'Home','End','Enter']
@@ -1175,14 +1287,23 @@ else:
 
 config=dict(output=str(out),lcd_module=str(HERE/'NeoLCD.lua'),symbols=symbols,
             applet_id=0xff60 if args.private else 0xa000,stock=stock,resume=bool(args.session),
-            measure_stack=args.case=='foundation',initialize_legacy_font=args.case=='fonts-initial',font_setup_keys=setup_keys,font_height=16 if args.case=='fonts-no-providers' else (7 if args.fixed_font=='Small'else 6) if args.case=='fonts-fixed' else 13 if args.font=='sans' else 8,checks=checks)
+            legacy_rom=legacy_rom,measure_stack=args.case in ('foundation','word-menu','packed-portable','spelling','thesaurus','thesaurus-spanish','fonts-wordtools'),initialize_legacy_font=args.case=='fonts-initial',font_setup_keys=setup_keys,font_height=16 if legacy_rom or args.case=='fonts-no-providers' else (7 if args.fixed_font=='Small'else 6) if args.case=='fonts-fixed' else 13 if args.font=='sans' else 8,checks=checks)
 script='\n'.join('local '+k+'='+lua(v) for k,v in config.items())+'\n'+(HERE/'WriterHarness.lua').read_text()
+if legacy_rom:
+    # Hash-pinned old-ROM test addresses from independent dispatcher, file and
+    # display audits. Production code continues to use public SDK calls.
+    addresses={0xe0a:0xdda,0x355e:0x3526,0xfd2:0xf9a,0xfd6:0xf9e,
+               0x34d2:0x349a,0x34da:0x34a2,0x48be:0x4368,
+               0x5c72:0x571c,0x5c74:0x571e,0x426758:0x5d5310,
+               0x423000:0x5d2000,0x424000:0x5d3000}
+    import re
+    script=re.sub(r'0x[0-9a-fA-F]+',lambda m:hex(addresses.get(int(m[0],16),int(m[0],16))),script)
 (out/'run.lua').write_text(script)
 with (out/'mame.log').open('w') as log:
     subprocess.run([str(mame),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),
                     '-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle',
                     '-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(out/'run.lua')],
-                   stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=600,check=True)
+                   stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=args.host_timeout,check=True)
 log=(out/'mame.log').read_text()
 assert 'PASS native writer suite' in log and 'FAIL ' not in log,log[-4000:]
 

@@ -127,11 +127,12 @@ static void Redraw(void) {
         Row(4, "Ctrl-Alt-Cmd-F:font Ctrl-Alt-D:delete");
     } else {
         Row(1, "BetaWriter");
-        Row(2, g_error == WRITER_ERROR_UNSUPPORTED ? "Unsupported document or user mode"
-               : g_error == WRITER_ERROR_KEEP_TEXT ? "Name or clear this workspace first"
-               : g_error == WRITER_ERROR_NAME      ? "Name unavailable or reserved"
-               : g_error == TEXT_ERROR_NO_SPACE    ? "Not enough file memory"
-                                                   : "Unable to open or update document");
+        Row(2, g_error == WRITER_ERROR_UNSUPPORTED      ? "Unsupported document or user mode"
+               : g_error == WRITER_ERROR_KEEP_TEXT      ? "Name or clear this workspace first"
+               : g_error == WRITER_ERROR_NAME           ? "Name unavailable or reserved"
+               : g_error == WRITER_ERROR_WORD_LIST_SIZE ? "Word list exceeds supported size"
+               : g_error == TEXT_ERROR_NO_SPACE         ? "Not enough file memory"
+                                                        : "Unable to open or update document");
         Row(4, "Escape:back  File keys:switch");
     }
 }
@@ -252,6 +253,7 @@ static void SearchAction(void) {
 }
 
 static void Dispatch(Message_e message, uint32_t param, uint32_t* status) {
+    if(message == MSG_REFRESH) WordToolsInvalidateCache();
     int32_t operation = 0;
     unsigned i;
     *status = 0;

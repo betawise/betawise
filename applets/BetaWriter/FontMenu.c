@@ -93,6 +93,10 @@ int32_t FontMenuApply(TextEditor_t* editor) {
                    font_preference == SYSTEM_SMALL ? SYS_INT_GET_SMALL_FONT_PTR
                                                    : SYS_INT_GET_SYSTEM_FONT_PTR,
                    &faces[0]);
+        /* Neo 3.01 has native editor fonts but lacks the later system-font
+         * pointer queries. Preserve its initialized faces rather than making
+         * ordinary editing depend on those optional discovery selectors. */
+        if(!faces[0]) return 0;
         if(!ValidFont(faces[0])) return TEXT_ERROR_INVALID_TEXT;
         for(unsigned face = 1; face < 4; ++face)
             faces[face] = faces[0];

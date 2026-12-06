@@ -71,7 +71,7 @@ int WordServiceSuggestions(uint32_t provider, const char* word, char* buffer, ui
         ++used;
     }
     buffer[used] = 0;
-    return borrowed[used] ? TEXT_ERROR_NO_SPACE : 0;
+    return borrowed[used] ? WRITER_ERROR_WORD_LIST_SIZE : 0;
 }
 int WordServiceGroups(uint32_t provider, const char* word, ThesaurusGroup* groups, int16_t* count) {
     char normalized[WORD_LIMIT + 1];
@@ -97,12 +97,16 @@ int WordServiceHeadword(uint32_t provider, const ThesaurusGroup* group, char* wo
     return 0;
 }
 int WordServiceRelated(uint32_t provider, const ThesaurusGroup* group, char* buffer,
-                       int16_t* count) {
-    RelatedRequest request = {group, buffer, WORD_LIST_BYTES, count, 0, 0};
+                       uint16_t capacity, int16_t* count) {
+    if(!capacity || capacity > INT16_MAX) return TEXT_ERROR_INVALID_TEXT;
+    RelatedRequest request = {group, buffer, capacity, count, 0, 0};
     uint32_t status;
     *count = 0;
     int error = Send(provider, MSG_THESAURUS_GET_RELATED_WORDS, &request, &status);
-    return error ? error : status != 1 || *count < 0 ? TEXT_ERROR_INVALID_TEXT : 0;
+    return error                       ? error
+           : status == 0               ? WRITER_ERROR_WORD_LIST_SIZE
+           : status != 1 || *count < 0 ? TEXT_ERROR_INVALID_TEXT
+                                       : 0;
 }
 int WordServiceAntonym(uint32_t provider, const ThesaurusGroup* source, ThesaurusGroup* result) {
     struct {
