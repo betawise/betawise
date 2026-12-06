@@ -1,5 +1,11 @@
 # Intel 28F008B3 driver investigation
 
+The [current layout and compaction decisions](layout-and-compaction.md) record
+the AS3000 capacity budget, alignment-independent archive direction, shared
+scratch workspace and the separation of collection from history retention.
+They qualify the earlier whole-sector placement proposals below; mixed-sector
+rewrites remain gated on independent recovery and interruption testing.
+
 See [archive options, geometry, endurance and latency](archive-options.md) for
 the design report and datasheet references. The experimental driver lives
 privately in `applets/FileManager/{Flash.h,Flash.c,FlashWorker.S}`. It is not part
