@@ -5,6 +5,7 @@ local lcd=dofile(lcd_module)
 local frame,phase,deadline,boot,index=0,'boot',2400,0,1
 local queue,qi,held,nextphase,last,stable,signature
 local saved,scratch,original_mode,samples,previous,base,flash
+local word_seen={}
 local regs={'D0','D1','D2','D3','D4','D5','D6','D7','A0','A1','A2','A3','A4','A5','A6','SP','PC','SR'}
 local function field(name)
  for r=0,15 do for _,f in pairs(machine.ioport.ports[':ROW'..r].fields)do
@@ -50,10 +51,13 @@ end
 local function capture()
  savecontext()
  dump(string.format('%s/state-%02d.bin',output,index),app(),layout.size)
+ if value('activity')>=2 and value('mode')~=0 then
+  dump(string.format('%s/words-%02d.bin',output,index),base+symbols.words,layout.words_size)
+ end
  if value('activity')==1 and value('mode')~=0 then
   dump(string.format('%s/hunt-%02d.bin',output,index),base+symbols.hunt,layout.hunt_size)
   dump(string.format('%s/cells-%02d.bin',output,index),m:read_u32(base+symbols.hunt+layout.hunt_cells),18*layout.cell_size)
- elseif dialog_cache then
+ elseif dialog_cache and value('activity')<2 then
   if checks[index].vendor or checks[index].vendor_alpha then
    for i=0,3 do assert(m:read_u32(app()+layout.enemies+i*layout.enemy_size+layout.bitmap_offset)==0,'cache pointer retained while inactive')end
   else
@@ -82,6 +86,12 @@ local function checksatisfied()
   elseif m:read_u8(base+symbols.focused)==0 or count~=0 then return false end
  end
  for k,v in pairs(spec.expect)do if value(k)~=v then return false end end
+ if spec.word_beam then assert(value('beam_ms')>0,'word shot beam was not rendered')end
+ for k,v in pairs(spec.word_expect or {})do
+  local a=base+symbols.words+layout['words_'..k]
+  local actual=(k=='matches'or k=='eaten')and m:read_u16(a)or m:read_u8(a)
+  if actual~=v then return false end
+ end
  if spec.min_active then
   local count=0;local p=app()+layout.enemies
   for i=0,value('lanes')-1 do
@@ -98,6 +108,27 @@ local function nextcheck()
  if c.benchcase~=nil then phase='bench-ready';deadline=frame+900;return end
  if c.seed then m:write_u32(app()+layout.random,c.seed)end
  local keys=c.keys
+ if c.word_prefix or c.word_finish or c.word_typo then
+  keys={};local w=base+symbols.words;local e=w+layout.words_enemies;local chosen
+  for i=0,2 do if m:read_u8(e+3*i+2)==1 then chosen=m:read_u8(e+3*i);break end end
+  if not chosen then phase='word-ready';deadline=frame+900;return end
+  if c.word_unique then assert(not word_seen[chosen],'word repeated within wave');word_seen[chosen]=true end
+  local word=bytes(w+layout.words_pool+11*chosen,11):match('^[^%z]*')
+  local typed=m:read_u8(w+layout.words_length)
+  local text=c.word_typo and 'z' or c.word_prefix and word:sub(1,1)or word:sub(typed+1)
+  for j=1,#text do keys[#keys+1]=text:sub(j,j):upper()end
+ end
+ if c.word_pick or c.word_wrong then
+  keys={};local w=base+symbols.words;local matches=m:read_u16(w+layout.words_matches)
+  local eaten=m:read_u16(w+layout.words_eaten);local cursor=m:read_u8(w+layout.words_cursor);local chosen
+  for i=0,8 do if (eaten&(1<<i))==0 and ((matches&(1<<i))~=0)==(not not c.word_pick)then chosen=i;break end end
+  assert(chosen,'no word hunt choice')
+  local x,y=cursor%3,cursor//3
+  while x~=chosen%3 do local right=x<chosen%3;keys[#keys+1]=right and 'Right'or'Left';x=x+(right and 1 or -1)end
+  while y~=chosen//3 do local down=y<chosen//3;keys[#keys+1]=down and 'Down'or'Up';y=y+(down and 1 or -1)end
+  keys[#keys+1]='Space'
+ end
+ if (c.hunt_pick or c.hunt_wrong)and m:read_u16(base+symbols.hunt+layout.hunt_chomp_ms)>0 then phase='hunt-ready';deadline=frame+900;return end
  if c.hunt_pick or c.hunt_wrong then
   keys={};local h=base+symbols.hunt;local cells=m:read_u32(h+layout.hunt_cells)
   local target=m:read_u16(h+layout.hunt_target);local cursor=m:read_u8(h+layout.hunt_cursor)
@@ -113,7 +144,12 @@ local function nextcheck()
   keys[#keys+1]='Space'
  end
  if c.answer then
-  keys={};local p=app()+layout.enemies
+  local chosen=nil
+  for lane=0,value('lanes')-1 do
+   if (c.lane==nil or c.lane==lane)and m:read_u8(app()+layout.enemies+lane*layout.enemy_size+layout.enemy_active)==1 then chosen=lane;break end
+  end
+  if not chosen then phase='answer-ready';deadline=frame+2400;return end
+  keys={};local p=app()+layout.enemies+chosen*layout.enemy_size
   local answer=bytes(p+layout.enemy_answer,5):match('^[^%z]*')
   assert(#answer>0,'missing answer');for j=1,#answer do keys[#keys+1]=answer:sub(j,j)end
  end
@@ -130,7 +166,7 @@ end)
 emu.register_frame_done(function()
  if phase=='done'or phase=='failed'then return end
  local ok,err=pcall(function()
-  frame=frame+1;assert(frame<deadline,'deadline '..phase..' check '..index..' PC '..string.format('%x',cpu.state.PC.value))
+  frame=frame+1;assert(frame<deadline,'deadline '..phase..' check '..index..' PC '..string.format('%x',cpu.state.PC.value)..(app()and (' boss='..value('boss')..' hits='..value('hits')..' lives='..value('lives')..' typed='..m:read_u8(base+symbols.words+layout.words_length))or ''))
   local sig=lcd.refresh();stable=sig==last and (stable or 0)+1 or 1;last=sig
   if phase=='boot'then
    local waiting=cpu.state.PC.value==0x426758
@@ -142,6 +178,9 @@ emu.register_frame_done(function()
    end
   elseif phase=='launch'then if app()then nextcheck()end
   elseif phase=='keys'then
+   if qi>#queue and checks[index]and (checks[index].word_beam or checks[index].word_flash)then
+    phase=nextphase;deadline=frame+900;return
+   end
    -- Native debounce needs a press/release interval. Readiness and post-key
    -- completion are state predicates; these are bounded matrix pulse widths.
    if frame>=(release_frame or 0)+8 and cpu.state.PC.value==0x426758 then
@@ -153,7 +192,7 @@ emu.register_frame_done(function()
     else local after=nextphase;press(queue[qi],'keys');nextphase=after;qi=qi+1;release_frame=frame end
    end
   elseif phase=='release'then
-   local ready=boot<3 or cpu.state.PC.value==0x426758
+   local ready=boot<3 or cpu.state.PC.value==0x426758 or (app()and value('activity')>=2)
    if frame>=release_frame+4 and ready then
     held:clear_value();held=nil;release_frame=frame
     phase=queue and 'keys'or nextphase;deadline=frame+2400
@@ -169,6 +208,13 @@ emu.register_frame_done(function()
    for i=0,4095 do m:write_u8(0x3f000+i,scratch[i])end
    for _,r in ipairs(regs)do cpu.state[r].value=saved[r]end
    phase='check';deadline=frame+300
+  elseif phase=='word-ready'then
+   for i=0,2 do if m:read_u8(base+symbols.words+layout.words_enemies+3*i+2)==1 then nextcheck();break end end
+  elseif phase=='answer-ready'then
+   local live=false;for lane=0,value('lanes')-1 do if m:read_u8(app()+layout.enemies+lane*layout.enemy_size+layout.enemy_active)==1 then live=true end end
+   if live then nextcheck()end
+  elseif phase=='hunt-ready'then
+   if m:read_u16(base+symbols.hunt+layout.hunt_chomp_ms)==0 then nextcheck()end
   elseif phase=='bench-ready'then
    if cpu.state.PC.value==0x426758 then
     savecontext();measured={};draw_start=nil
