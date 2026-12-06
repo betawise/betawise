@@ -312,3 +312,70 @@ For isolated default timings, time the captured Extra ld command without
 `--os3k-report-sites`, alternating saved/optimized ld binaries; retain the same
 objects, archives, script and flags. Verification mode is intentionally off
 for timing and on for the separate reference-oracle qualification.
+
+## Stable bulk-last BSS placement
+
+The linker now tries moving BSS input sections of at least 32 KiB after the
+ordinary BSS sections, preserving relative order within both groups. This
+runs after the unchanged fast ROM search. It uses existing ld statement
+nodes and the existing relaxation/cycle checks; GCC, GAS, objcopy and A-line
+stubs are unchanged. The new patch touches only `ld/emultempl/m68kelf.em`.
+Explicit KEEP/SORT/file/filter ordering is preserved. Trials that fail the
+cycle/reach checks, increase RAM or do not reduce ROM are rolled back.
+
+The comparison uses the current workspace source snapshot (including the
+SDK/applet edits already present), with identical objects, archives, script
+and flags for both linkers. It does not compare against the older checkpoint
+or attribute unrelated applet improvements to BSS placement.
+
+| Image | Before ROM | After ROM | ROM delta | RAM before/after |
+|---|---:|---:|---:|---:|
+| MicroPython Extra | 211,964 | 211,328 | -636 | 79,620 |
+| Logo | 71,740 | 67,504 | -4,236 | 78,988 |
+| Other 26 images | unchanged | byte-identical | 0 | unchanged |
+
+All 28 images together save 4,872 ROM bytes with zero RAM delta. Every other
+MicroPython profile is unchanged; installation alternatives are not added
+together as if installed simultaneously. All 958 formerly far RAM references
+become near. The complete report matches all 28,759 declared sites, with
+989 lower modeled cycle costs and no cycle regressions. Moving the arenas
+also permits a few additional PC-relative/branch shortenings without a new
+ROM search. Unmarked instructions are outside the declared-site cycle count;
+fixed/unmarked PC-relative reach remains checked by the existing linker.
+
+Extra's `mp_state_ctx` moves from A5+0x1343c to A5+0x343c; its heap moves from
+A5+0x343c to A5+0x3704. Logo's arena moves from A5+0xc54 to A5+0x348c;
+`Unbound` moves from A5+0x111a4 to A5+0x11a4. A5 remains unshifted and both
+64 KiB workspaces retain their size and alignment.
+
+With `--os3k-no-bss-place`, all 28 complete ELF files and packaged images
+match the saved pre-change linker byte-for-byte. The native suite passes
+42 tests with one optional-math skip. New tests cover relocated initialized
+pointers, stable BSS order/alignment, preserved KEEP/SORT ordering, and exact
+rollback for a slower heap access or alignment-induced RAM growth.
+Neo acceptance passes all 141 local deterministic assertions across the four
+MicroPython profiles, extended native-key REPL and Logo text/graphics. The
+runner removes its disposable emulator state and LCD diagnostics.
+
+To reproduce, let `old` name a pre-BSS toolchain installation and choose a
+fresh disposable `work` directory. Freeze before replacing that installation:
+
+```sh
+python3 tests/toolchain/relaxation-study.py freeze --work "$work" --prefix "$old"
+./toolchain/build.sh binutils
+python3 tests/toolchain/relaxation-study.py relink --work "$work" --prefix "$work/baseline-toolchain" --mode control
+python3 tests/toolchain/relaxation-study.py relink --work "$work" --mode bulk
+python3 tests/toolchain/relaxation-study.py relink --work "$work" --mode disabled --no-bss-place
+python3 tests/toolchain/remaining-sites.py "$work/artifacts/bulk" --baseline "$work/artifacts/control"
+python3 tests/toolchain/check.py --prefix "$PWD/toolchain/build/install/bin/m68k-elf-"
+python3 tests/toolchain/accept.py --artifacts "$work/artifacts/bulk"
+```
+
+Compare complete ELF and packaged bytes in `control` and `disabled`; images
+with no size change must also match `bulk` byte-for-byte. The freeze includes
+non-ignored untracked source files, so current SDK/applet development files
+are not silently omitted. The binutils build stage refreshes the installed
+content ID so existing Make mode stamps invalidate stale linked images.
+Machine-readable sizes, source/tool identifiers and verification summary:
+`tests/toolchain/bss-sizes.json`. Emulator state and LCD diagnostics are
+created in disposable sessions and removed by the acceptance runner.

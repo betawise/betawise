@@ -56,7 +56,12 @@ if [ "$mode" = binutils ] || [ "$mode" = all ]; then
         (cd "$work/binutils-2.40"; patch --batch -p1 < "$here/patches/binutils-2.40-fast-layout.patch")
         printf '%s\n' "$fast_stamp" > "$work/binutils-2.40/.os3k-patched"
     fi
-    test "$(cat "$work/binutils-2.40/.os3k-patched")" = "$fast_stamp" || {
+    bss_stamp=$(cat "$here/patches/binutils-2.40-os3k.patch" "$here/patches/binutils-2.40-elf-header.patch" "$here/patches/binutils-2.40-no-got.patch" "$here/patches/binutils-2.40-refinement.patch" "$here/patches/binutils-2.40-gas-metadata.patch" "$here/patches/binutils-2.40-fast-layout.patch" "$here/patches/binutils-2.40-bss-placement.patch" | sha256 | cut -d' ' -f1)
+    if [ "$(cat "$work/binutils-2.40/.os3k-patched")" = "$fast_stamp" ]; then
+        (cd "$work/binutils-2.40"; patch --batch -p1 < "$here/patches/binutils-2.40-bss-placement.patch")
+        printf '%s\n' "$bss_stamp" > "$work/binutils-2.40/.os3k-patched"
+    fi
+    test "$(cat "$work/binutils-2.40/.os3k-patched")" = "$bss_stamp" || {
         echo 'Binutils patch changed: select a fresh NATIVE_WORK.' >&2; exit 1;
     }
     mkdir -p "$work/build-binutils"
@@ -166,7 +171,7 @@ if [ "$mode" = runtime ] || [ "$mode" = all ]; then
 fi
 case "$mode" in all|gcc|binutils|runtime) ;; *) echo 'Usage: build.sh [all|gcc|binutils|runtime]' >&2; exit 2;; esac
 
-if [ "$mode" = all ]; then
+if [ "$mode" = all ] || [ "$mode" = binutils ]; then
     mkdir -p "$work/install/share/os3k"
     # Make can use this content stamp without hashing the compiler per object.
     cat "$here"/patches/*.patch "$here/build.sh" | sha256 | cut -d' ' -f1 > "$work/install/share/os3k/build-id.tmp"

@@ -333,6 +333,74 @@ int live(void) {
         self.assertEqual(fixups(output),[0,4,8])
         self.assertIn('improving candidates',report.stderr.decode())
 
+    def test_bulk_bss_placement_and_fixups(self):
+        code = '.text\n.globl Os3kEntry\nOs3kEntry:\n'
+        for target in ('refs', 'first', 'second', 'heap'):
+            code += f'lea 0(%pc),%a0\nos3k_ref {target},%a0\n'
+        code += ('rts\n.data\nrefs: .long first,second,heap\n'
+                 '.section .bss.first,"aw",@nobits\n.balign 4\nfirst: .space 4\n'
+                 '.section .bss.heap,"aw",@nobits\n.balign 4\nheap: .space 65536\n'
+                 '.section .bss.second,"aw",@nobits\n.balign 4\nsecond: .space 4\n')
+        before, _ = self.link(code, extra=('--os3k-no-bss-place',))
+        old = symbols(elf(before))
+        output, report = self.link(code, extra=('--os3k-report',), verify=True)
+        image = elf(output)
+        now = symbols(image)
+        self.assertLess(now['first'], now['second'])
+        self.assertLess(now['second'], now['heap'])
+        self.assertEqual(now['__os3k_ram_size'], old['__os3k_ram_size'])
+        self.assertLess(now['__os3k_rom_size'], old['__os3k_rom_size'])
+        self.assertEqual(now['heap'] % 4, 0)
+        pointers = image.get_section_by_name('.rom.ram').data()
+        self.assertEqual(struct.unpack('>III', pointers),
+                         tuple(now[n] for n in ('first', 'second', 'heap')))
+        self.assertEqual(fixups(output), [0, 4, 8])
+        self.assertIn('accepted bulk-last', report.stderr.decode())
+
+    def test_bulk_bss_rejects_slower_heap_reference(self):
+        code = '.text\n.globl Os3kEntry\nOs3kEntry:\n'
+        for target in ('refs', 'heap', 'tail', 'tail+4', 'tail+8'):
+            code += f'lea 0(%pc),%a0\nos3k_ref {target},%a0\n'
+        code += ('rts\n.data\nrefs: .long low\n'
+                 '.section .bss.low,"aw",@nobits\nlow: .space 32760\n'
+                 '.section .bss.heap,"aw",@nobits\nheap: .space 65536\n'
+                 '.section .bss.tail,"aw",@nobits\ntail: .space 16\n')
+        before, _ = self.link(code, extra=('--os3k-no-bss-place',))
+        original = before.read_bytes()
+        after, report = self.link(code, extra=('--os3k-report',), verify=True)
+        self.assertEqual(after.read_bytes(), original)
+        self.assertIn('rejected bulk-last', report.stderr.decode())
+
+    def test_bulk_bss_rejects_ram_growth_from_alignment(self):
+        code = ('.text\n.globl Os3kEntry\nOs3kEntry:\n'
+                'lea 0(%pc),%a0\nos3k_ref heap+4,%a0\n'
+                'lea 0(%pc),%a0\nos3k_ref tail,%a0\nrts\n'
+                '.section .bss.heap,"aw",@nobits\n.balign 8\n'
+                'heap: .space 65536\n'
+                '.section .bss.tail,"aw",@nobits\ntail: .space 4\n')
+        before, _ = self.link(code, extra=('--os3k-no-bss-place',))
+        original = before.read_bytes()
+        after, report = self.link(code, extra=('--os3k-report',), verify=True)
+        self.assertEqual(after.read_bytes(), original)
+        self.assertIn('rejected bulk-last', report.stderr.decode())
+
+    def test_bulk_bss_preserves_explicit_script_order(self):
+        code = ('.text\n.globl Os3kEntry\nOs3kEntry:\n'
+                'lea 0(%pc),%a0\nos3k_ref tail,%a0\nrts\n'
+                '.section .bss.heap,"aw",@nobits\nheap: .space 65536\n'
+                '.section .bss.tail,"aw",@nobits\ntail: .space 4\n')
+        default = (SDK / 'os3k/os3k.lds').read_text()
+        for expression in ('KEEP(*(.bss .bss.*))',
+                           '*(SORT_BY_NAME(.bss.*))'):
+            with self.subTest(expression=expression):
+                script = self.out / 'ordered.lds'
+                script.write_text(default.replace('*(.bss .bss.*)', expression))
+                before, _ = self.link(code, script=script,
+                                      extra=('--os3k-no-bss-place',))
+                original = before.read_bytes()
+                after, _ = self.link(code, script=script, verify=True)
+                self.assertEqual(after.read_bytes(), original)
+
     def test_indexed_mapper_matches_reference_boundaries(self):
         # Query starts, interiors and ends of several shrinking groups. The
         # retained slow oracle checks every lookup, map and proposal score.

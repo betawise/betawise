@@ -41,7 +41,7 @@ def freeze(work,prefix,resume=False):
     if work.exists() and (not resume or (work/'baseline.json').exists()):raise RuntimeError('Choose a fresh study directory, or resume an incomplete baseline')
     source=work/'source';source.mkdir(parents=True,exist_ok=resume)
     roots=['os3k/','fonts/','research/fonts/']+['applets/'+n+'/' for n in ['HelloWorld','DebugTool','FileManager','BibleWise','MicroPython','UCBLogo']]
-    files=subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0')
+    files=subprocess.check_output(['git','ls-files','--cached','--others','--exclude-standard','-z'],cwd=ROOT).decode().split('\0')
     hashes={}
     for name in files:
         p=ROOT/name
@@ -105,13 +105,15 @@ def freeze(work,prefix,resume=False):
     print('PASS frozen baseline:',len(rows),'images;',manifest['source_sha256'],flush=True)
 
 
-def relink(work,prefix,mode,runtime,compose,runtime_relax,resume=False):
+def relink(work,prefix,mode,runtime,compose,runtime_relax,resume=False,
+           bss_placement=True):
     manifest=json.loads((work/'baseline.json').read_text());source=work/'source';rows=[]
     for path,expected in manifest['input_sha256'].items():
         if sha(path)!=expected:raise RuntimeError('Frozen link input changed: '+path)
     destination=work/'artifacts'/mode
     inputs=dict(ld=sha(prefix/'bin/m68k-elf-ld'),runtime=sha(runtime),
-                compose=compose,runtime_relax=runtime_relax,source=manifest['source_sha256'])
+                compose=compose,runtime_relax=runtime_relax,
+                bss_placement=bss_placement,source=manifest['source_sha256'])
     guard=work/(mode+'.inputs.json')
     if resume:
         if not guard.is_file() or json.loads(guard.read_text())!=inputs:
@@ -126,6 +128,7 @@ def relink(work,prefix,mode,runtime,compose,runtime_relax,resume=False):
         report=output.with_suffix('.sites.json')
         argv += ['--os3k-report','--os3k-report-sites='+str(report)]
         if not compose:argv += ['--os3k-no-compose']
+        if not bss_placement:argv += ['--os3k-no-bss-place']
         if not runtime_relax:argv += ['--os3k-no-runtime-relax']
         complete=(output.is_file() and output.stat().st_size
                   and output.with_suffix('.OS3KApp').is_file() and report.is_file()
@@ -152,11 +155,12 @@ def relink(work,prefix,mode,runtime,compose,runtime_relax,resume=False):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=['freeze','relink']);p.add_argument('--work',type=Path,required=True)
-    p.add_argument('--prefix',type=Path,default=ROOT/'toolchain/build/install');p.add_argument('--mode',default='final');p.add_argument('--runtime',type=Path);p.add_argument('--no-compose',action='store_true');p.add_argument('--resume',action='store_true');p.add_argument('--no-runtime-relax',action='store_true');a=p.parse_args()
+    p.add_argument('--prefix',type=Path,default=ROOT/'toolchain/build/install');p.add_argument('--mode',default='final');p.add_argument('--runtime',type=Path);p.add_argument('--no-compose',action='store_true');p.add_argument('--resume',action='store_true');p.add_argument('--no-runtime-relax',action='store_true');p.add_argument('--no-bss-place',action='store_true');a=p.parse_args()
     work=a.work.resolve();prefix=a.prefix.resolve()
     if a.stage=='freeze':freeze(work,prefix,a.resume)
     else:
         runtime=a.runtime.resolve() if a.runtime else Path(subprocess.check_output([str(prefix/'bin/m68k-elf-gcc'),'-print-libgcc-file-name'],text=True).strip())
-        relink(work,prefix,a.mode,runtime,not a.no_compose,not a.no_runtime_relax,a.resume)
+        relink(work,prefix,a.mode,runtime,not a.no_compose,not a.no_runtime_relax,a.resume,
+               not a.no_bss_place)
 
 if __name__=='__main__':main()

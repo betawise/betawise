@@ -1,0 +1,171 @@
+--- a/ld/emultempl/m68kelf.em
++++ b/ld/emultempl/m68kelf.em
+@@ -58,6 +58,7 @@
+ static bool os3k_relax_rom;
+ static bool os3k_placement = true;
+ static bool os3k_report;
++static bool os3k_bss_placement = true;
+ static bool os3k_compose = true;
+ static bool os3k_runtime_relax = true;
+ static const char *os3k_site_report;
+@@ -345,6 +346,118 @@
+   os3k_node_count = 0;
+ }
+ 
++/* Only reorder a single broad, unsorted BSS wildcard.  Explicit input
++   files, KEEP, SORT and other script statements retain their ordering.  */
++static void
++os3k_collect_bss (lang_statement_union_type *list, asection *ram,
++		  unsigned int *wildcards, bool *valid)
++{
++  lang_statement_union_type *s;
++
++  for (s = list; s; s = s->header.next)
++    if (s->header.type == lang_group_statement_enum)
++      os3k_collect_bss (s->group_statement.children.head, ram, wildcards, valid);
++    else if (s->header.type == lang_wild_statement_enum)
++      {
++	lang_wild_statement_type *w = &s->wild_statement;
++	struct wildcard_list *p;
++	lang_statement_union_type *child;
++	bool broad = false, safe = !w->filename && !w->keep_sections;
++
++	for (p = w->section_list; p; p = p->next)
++	  {
++	    if (strcmp (p->spec.name, ".bss.*") == 0)
++	      broad = true;
++	    else if (strcmp (p->spec.name, ".bss") != 0)
++	      safe = false;
++	    if (p->spec.sorted != none || p->spec.exclude_name_list
++		|| p->spec.section_flag_list)
++	      safe = false;
++	  }
++	if (!broad || !safe)
++	  continue;
++	++*wildcards;
++	for (child = w->children.head; child; child = child->header.next)
++	  {
++	    asection *sec;
++
++	    if (child->header.type == lang_padding_statement_enum)
++	      continue;
++	    if (child->header.type != lang_input_section_enum)
++	      {
++		*valid = false;
++		continue;
++	      }
++	    sec = child->input_section.section;
++	    if (!sec || !sec->size || sec->output_section != ram)
++	      continue;
++	    if (!(sec->flags & SEC_ALLOC)
++		|| (sec->flags & (SEC_HAS_CONTENTS | SEC_KEEP | SEC_EXCLUDE)))
++	      {
++		*valid = false;
++		continue;
++	      }
++	    os3k_nodes = xrealloc (os3k_nodes, (os3k_node_count + 1)
++					       * sizeof (*os3k_nodes));
++	    os3k_nodes[os3k_node_count++] = &child->input_section;
++	  }
++      }
++}
++
++/* Keep small globals near unshifted A5 without disturbing their input order.
++   Try bulk-last after the fast ROM search, so its accepted layout supplies
++   the per-reference cycle bounds.  No new search or target instructions.  */
++static void
++os3k_place_bss (void)
++{
++  lang_output_section_statement_type *ram = lang_output_section_find (".ram");
++  lang_output_section_statement_type *rom = lang_output_section_find (".rom");
++  asection **original, **trial;
++  bfd_size_type ram_size, rom_size;
++  unsigned int wildcards = 0, i, j = 0;
++  bool changed = false, accepted = false, valid = true;
++
++  if (!os3k_bss_placement || !os3k_placement || !ram || !ram->bfd_section
++      || !rom || !rom->bfd_section)
++    return;
++  os3k_collect_bss (ram->children.head, ram->bfd_section, &wildcards, &valid);
++  if (!valid || wildcards != 1 || os3k_node_count < 2)
++    goto done;
++  original = xmalloc (os3k_node_count * sizeof (*original));
++  trial = xmalloc (os3k_node_count * sizeof (*trial));
++  for (i = 0; i < os3k_node_count; i++)
++    original[i] = os3k_nodes[i]->section;
++  for (unsigned int bulk = 0; bulk < 2; bulk++)
++    for (i = 0; i < os3k_node_count; i++)
++      if ((original[i]->size >= 0x8000) == bulk)
++	trial[j++] = original[i];
++  for (i = 0; i < os3k_node_count; i++)
++    if (trial[i] != original[i])
++      changed = true;
++  if (changed)
++    {
++      ram_size = ram->bfd_section->size;
++      rom_size = rom->bfd_section->size;
++      if (!bfd_elf_m68k_os3k_costs (&link_info, 1))
++	einfo (_ ("%F%P: cannot record OS3K BSS cycle bounds\n"));
++      os3k_apply_order (trial);
++      accepted = bfd_elf_m68k_os3k_costs (&link_info, 0)
++		 && ram->bfd_section->size <= ram_size
++		 && rom->bfd_section->size < rom_size;
++      if (!accepted)
++	os3k_apply_order (original);
++    }
++  free (original);
++  free (trial);
++  if (os3k_report && changed)
++    einfo (_ ("%P: OS3K BSS placement: %s bulk-last order\n"),
++	   accepted ? "accepted" : "rejected");
++ done:
++  free (os3k_nodes);
++  os3k_nodes = NULL;
++  os3k_node_count = 0;
++}
++
+ /* This function is called after the section sizes and offsets have
+    been set.  */
+ 
+@@ -357,6 +470,7 @@
+     {
+       os3k_relax_layout ();
+       os3k_place_sections ();
++      os3k_place_bss ();
+     }
+   if (os3k && !bfd_elf_m68k_os3k_table (&link_info, os3k_table, true))
+     einfo (_ ("%F%P: cannot fill OS3K fixup table: %E\n"));
+@@ -462,12 +576,14 @@
+ #define OPTION_OS3K_NO_COMPOSE 308
+ #define OPTION_OS3K_REPORT_SITES 309
+ #define OPTION_OS3K_NO_RUNTIME_RELAX 310
++#define OPTION_OS3K_NO_BSS_PLACE 311
+ '
+ 
+ PARSE_AND_LIST_LONGOPTS='
+   { "got", required_argument, NULL, OPTION_GOT },
+   { "os3k", no_argument, NULL, OPTION_OS3K},
+   { "os3k-relax-rom", no_argument, NULL, OPTION_OS3K_RELAX_ROM},
++  { "os3k-no-bss-place", no_argument, NULL, OPTION_OS3K_NO_BSS_PLACE},
+   { "os3k-no-place", no_argument, NULL, OPTION_OS3K_NO_PLACE},
+   { "os3k-report", no_argument, NULL, OPTION_OS3K_REPORT},
+   { "os3k-no-runtime-relax", no_argument, NULL, OPTION_OS3K_NO_RUNTIME_RELAX},
+@@ -481,6 +597,8 @@
+   fprintf (file,
+ 	   _ ("  --os3k                     Generate native OS3K RAM fixups\n"));
+   fprintf (file,
++	   _ ("  --os3k-no-bss-place        Preserve input BSS order\n"));
++  fprintf (file,
+ 	   _ ("  --os3k-no-place            Keep original input-section placement\n"));
+   fprintf (file,
+ 	   _ ("  --os3k-speed-placement     Reject per-reference cycle regressions\n"));
+@@ -503,6 +621,9 @@
+ PARSE_AND_LIST_ARGS_CASES='
+     case OPTION_OS3K:
+       os3k = true;
++      break;
++    case OPTION_OS3K_NO_BSS_PLACE:
++      os3k_bss_placement = false;
+       break;
+     case OPTION_OS3K_NO_PLACE:
+       os3k_placement = false;

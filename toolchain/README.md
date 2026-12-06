@@ -1,7 +1,7 @@
 # OS3K ELF toolchain
 
 The default SDK uses checksum-pinned GCC 12.2.0 and binutils 2.40 targeting
-`m68k-elf`. Patches are applied to GCC, libgcc, BFD and ld. GAS and objcopy
+`m68k-elf`. Patches cover GCC, libgcc, BFD, ld and GAS metadata. Objcopy
 sources are unchanged. GCC emits full-width PC/A5-relative groups; ld places
 and relaxes them, folds eligible operands and emits initialized-data pointer
 fixups. One link followed by ordinary `objcopy -O binary` packages each applet.
@@ -73,6 +73,29 @@ Build mode stamps use the toolchain content ID and compile/link flags to
 invalidate stale local objects and images. They are simple Make dependencies,
 not code converters. The SDK archive is rebuilt atomically from its object
 list, so removed compiler-rt members cannot linger.
+
+## Bulk BSS placement
+
+After the existing fast ROM placement search, ld tries a stable bulk-last BSS
+order: sections smaller than 32 KiB retain their relative input order, followed
+by sections of at least 32 KiB in their original order. This keeps ordinary
+small globals within signed-word reach of unshifted A5 when a large workspace
+array would otherwise precede them. It does not sort every global by size or
+add RAM storage or change the startup protocol, compiler, GAS or syscall stubs.
+
+The trial applies only to a single broad, unsorted `*(.bss .bss.*)` wildcard
+in `.ram`. Explicit files, KEEP, SORT, filtered wildcards, initialized data,
+COMMON and other script statements retain their ordering. Original section
+alignment is preserved. The linker accepts the trial only if ROM shrinks,
+RAM does not grow, every declared reference obeys the previous ROM winner's
+cycle bound, and fixed/unmarked PC-relative references retain their reach.
+Otherwise it restores the original order and relaxation. There is no second
+ROM search, island generation or new address-generation sequence.
+
+`--os3k-no-bss-place` disables this stage alone; `--os3k-no-place` disables both
+ROM and BSS placement. `--os3k-report` reports accepted or rejected BSS trials.
+Native tests cover pointer fixups, stable order, alignment, explicit script
+ordering and byte-identical rollback for cycle or RAM regressions.
 
 ## Applet startup selection
 
