@@ -13,8 +13,6 @@ int getchar(void) { return _ConsoleGetChar(); }
 
 int _ConsoleGetChar(void) {
     if(input.key_index < input.key_count) return (uint8_t)input.key[input.key_index++];
-    int c = ConsoleReadPending();
-    if(c >= 0) return c;
     for(;;) {
         while(!IsKeyReady()) ScanKeyboard();
         input.key_count = ConsoleKeySequence(GetKey(false), input.key);

@@ -28,8 +28,8 @@ def main():
             ('format', 'char n[12]; FormatInt32(123,10,n);', False, set()),
             ('keys', 'char keys[8]; ConsoleKeySequence(KEY_LEFT,keys);', False, set()),
             ('display', 'ClearScreen();', True, {'g_Display'}),
-            ('output', 'putchar(65);', False, {'g_Display', 'console'}),
-            ('input', 'getchar();', False, {'g_Display', 'console', 'input'}),
+            ('output', 'putchar(65);', False, {'g_Display'}),
+            ('input', 'getchar();', False, {'input'}),
         ]:
             source = work/(name+'.c')
             source.write_text((SDK/'applets/HelloWorld/HelloWorld.c').read_text() if body is None else '#include "os3k.h"\nAPPLET_HEADER_BEGIN APPLET_ID(0xA1A0) APPLET_HEADER_END\n'
@@ -53,7 +53,7 @@ def main():
             symbols = {fields[3]: (int(fields[0],16), int(fields[1],16), fields[2])
                        for line in run(PREFIX+'nm', '-S', image).splitlines()
                        if len(fields := line.split()) == 4}
-            for key, size in [('g_Display',20), ('console',42), ('input',10)]:
+            for key, size in [('g_Display',20), ('input',10)]:
                 if key in symbols:
                     assert symbols[key][1] == size, (name, key, symbols[key][1])
             state = {key for key in ('g_Display','console','input') if key in symbols}
@@ -71,8 +71,8 @@ def main():
             if 'g_Display' in state:
                 assert symbols['_DisplayProcessMessage'][2] == 'T'
                 assert symbols['_DisplayClearScreen'][2] == 'T'
-            if 'console' in state:
-                assert symbols['_ConsoleReset'][2] == 'T'
+            assert not any(key.startswith('VT100') for key in all_values)
+            assert 'console' not in symbols
             if 'input' in state:
                 assert symbols['_ConsoleInputReset'][2] == 'T'
             print(f'PASS {name}: {rom} flash bytes, {ram} RAM bytes')

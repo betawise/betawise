@@ -65,10 +65,11 @@ be interrupted until they return to the Python VM.
 `micropython.kbd_intr()` changes the interrupt character (Ctrl+C by default;
 `-1` disables it).
 
-Console output now passes through Betawise's [basic terminal parser](../../tests/console/README.md).
-Python output can clear the screen (`print("\x1b[2J\x1b[H", end="")`),
-position the cursor, and erase lines. Upstream readline emits cursor/erase sequences;
-inverse video is deferred. This does not enable blocking Python stdin.
+Console output uses Betawise's font and scrolling renderer directly. A small
+port-side readline adapter moves and erases exact character counts across
+wrapped display rows, including pending right-edge wrap. Python output no
+longer interprets VT100 escape sequences; the unused parser has been removed.
+This does not enable blocking Python stdin.
 
 ## Limitations
 
@@ -92,4 +93,4 @@ The build includes upstream `shared/libc/printf.c` for `snprintf`/`vsnprintf`,
 reusing the interpreter's `mp_vprintf`. Its `printf`/`vprintf`/`putchar`/`puts`
 implementations are compiled under private names to avoid duplicate SDK symbols
 and output-HAL recursion; unused private functions are removed by the linker.
-`MICROPY_HAL_HAS_VT100=1` enables upstream readline's terminal helpers.
+`MICROPY_HAL_HAS_VT100=0` selects the direct callbacks in `readline_display.c`.

@@ -53,13 +53,13 @@ for test_case in "${cases[@]}"; do
         *) echo "Unknown case: $test_case" >&2; exit 2 ;;
     esac
 
-    artifact="$root/applets/$applet/$applet"
+    artifact="$root/applets/$applet/build/$applet"
     if [[ $applet == MicroPython ]]; then
         artifact="$root/applets/MicroPython/build/MicroPython-core"
     fi
     script="$applet.lua"
     if [[ -n $variant ]]; then
-        artifact="$root/applets/MicroPython/build-$variant/MicroPython"
+        artifact="$root/applets/MicroPython/build/$variant/MicroPython"
         script=MicroPythonProfile.lua
         if [[ $test_case == micropython-repl-* ]]; then script=MicroPythonRepl.lua; fi
         if [[ $test_case == micropython-facilities-* ]]; then script=MicroPythonFacilities.lua; fi

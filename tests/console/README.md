@@ -1,9 +1,9 @@
 # Basic console prototype
 
-Betawise character streams parse a small VT100 subset before calling the existing
-display backend. This is per-applet code, not a ROM syscall hook. No formatter
-resolver is used. ROM `printf`, `fprintf`, and scanning functions keep their
-original paths; mixing their screen output with terminal streams is discouraged.
+Betawise character streams use the font/scrolling display backend directly.
+The unused VT100 output parser has been removed; it remains in Git history if
+a future Terminal applet needs it. ROM `printf`, `fprintf`, and scanning functions
+keep their original paths; mixing ROM output with SDK font rendering is discouraged.
 
 ## Linking and state
 
@@ -11,34 +11,35 @@ Native display APIs (`ClearScreen`, `SetCursor`, `GetCursorPos`,
 `PutStringCentered`, `PutString`) and `CallSysInt` use firmware behavior without
 linking the SDK terminal renderer. `FormatInt32` and `ConsoleKeySequence` also
 require no persistent SDK state. Standard console stream APIs link the renderer
-automatically. Output links the escape parser/reply queue; blocking input also
-links a separate key-sequence buffer. No runtime allocation or registration is
+automatically. Output links only the renderer; blocking input
+links only its separate key-sequence buffer. No runtime allocation or registration is
 needed. The default message wrapper calls weak native/no-op implementations;
 linked terminal modules replace them with their normal lifecycle handlers.
 
 For native-only applets that intentionally need the SDK font selection and
 scrolling behavior, put `OS3K_TERMINAL = 1` before `include ../../Makefile.common`
 in the applet Makefile, or pass `OS3K_TERMINAL=1` to make. This retains the
-renderer without forcing the escape parser or blocking-input buffer. Rebuilding
+renderer without forcing a blocking-input buffer. Rebuilding
 is required; this changes default font/coordinate behavior for native-only apps.
 Apps overriding `BwProcessMessage` still own their lifecycle dispatch.
 Apps selecting minimal startup must choose `OS3K_CRT=full` before adding
 terminal support, because it introduces applet RAM.
 
-On the native 68000 ABI, the renderer state is 20 bytes, output parser state is
-42 bytes and blocking-input state is 10 bytes. The linker rounds the complete
-applet RAM request to four bytes: output-only terminal apps therefore use 64
-bytes, and input/output terminal apps use 72 bytes before app-defined state.
+On the native 68000 ABI, the renderer state is 20 bytes and blocking-input
+state is 10 bytes. The linker rounds the complete
+applet RAM request to four bytes: ordinary output uses 20 bytes,
+input alone uses 12 bytes, and input/output uses 32 bytes before app-defined
+state.
 All integer fields in those states are bytes or 16-bit words. Font pointers are
 32-bit; screen width needs 16 bits for 264 pixels, scroll arithmetic is signed,
-and escape parameters support values through 999. Firmware output parameters
+and row/column counts fit in bytes. Firmware output parameters
 remain 32-bit where required by the ABI; narrowing those buffers would corrupt
 memory. The hardware cursor structure is firmware-owned and must retain its
 native field layout.
 
 `python3 betawise/tests/console/check-link.py` builds 11 isolated applets
 covering full/minimal startup, native APIs, an 80 KB ROM constant, formatting,
-key translation, explicit renderer selection, output and input. It checks
+key translation, explicit renderer selection, ordinary output and input. It checks
 header RAM/flash sizes and the presence of state and strong lifecycle hooks.
 Minimal startup is selected explicitly with `OS3K_CRT = minimal` before the
 common Makefile include; an ordinary script assertion rejects applet RAM.
@@ -82,45 +83,30 @@ Both runs used disposable flash/RAM and local deterministic readers. `make -C be
 passed; an earlier `-j2` run encountered missing/truncated MicroPython generated
 files. Raw captures and logs were discarded after this summary.
 
-## Supported behavior
+## Ordinary console and readline
 
-- `putchar`, `fputc(stdout)`, `puts`, and `fputs(stdout)` share persistent escape
-  state across calls. Other output tokens retain ROM behavior.
-- Printable bytes, CR, LF, BS, bell, and non-destructive eight-column tabs.
-- CSI `A/B/C/D` moves the cursor with a default distance of one, clamped to the
-  screen. CSI `H/f` sets one-based row/column, with omitted/zero values meaning 1.
-- CSI `J/K` erases the display/line with modes 0, 1, and 2, preserving the cursor.
-  `ESC [ 2 J` does not home the cursor: send `ESC [ H` separately.
-- CSI `6n` queues `ESC [ row ; column R` for stdin. `ConsoleReadPending()` lets
-  event-driven applets retrieve these replies without blocking on physical keys.
-- `getchar`, `getc(stdin)`, and `fgetc(stdin)` read unsigned bytes without echo.
-  Arrow keys generate normal-mode CSI A/B/C/D; ASCII Ctrl characters are encoded.
-  Existing MicroPython Home/End/Delete sequences are retained. Key releases are
-  ignored and the Applets key retains its system behavior.
-- `fgets` reads at most size-1 bytes and NUL terminates; it retains the first CR
-  or LF, does no editing/echo, and treats input escape sequences as bytes.
+`putchar`, `fputc(stdout)`, `puts`, and `fputs(stdout)` draw through the selected
+font and scrolling renderer. CR, cooked LF (implicit CR), wrapping backspace,
+bell and non-destructive eight-column tabs are supported. `puts` retains its
+historical behavior without an implicit newline. Other stream tokens use ROM
+behavior. Escape sequences do not move the cursor or erase the screen.
 
-This deliberately retains Betawise's cooked LF (implicit carriage return),
-backspace wrapping, and `puts` without an implicit newline. It is not a complete
-VT100 or POSIX terminal. CSI motion stops at the screen edges; multirow
-line-editor reflow is not implemented. Inverse video/SGR, application cursor mode, terminal
-identification, screen-size queries, scroll regions, alternate screens, and
-additional escape families are not implemented. Unsupported CSI sequences are
-consumed without rendering; overlong or excess parameters are discarded through
-the final byte. Cursor replies have a bounded 32-byte queue; a new reply is
-ignored if there is insufficient room. Focus acquisition resets parser and
-queued input/replies. The physical-key sequence already being read finishes
-before a subsequent cursor report is delivered.
+`getchar`, `getc(stdin)`, and `fgetc(stdin)` read unsigned, un-echoed keyboard
+bytes. The stateless `ConsoleKeySequence` helper encodes arrows/Home/End/Delete
+and ASCII Ctrl characters for consumers such as readline. `fgets` retains CR/LF
+and does no editing. Input does not read a terminal reply queue.
 
-DebugTool retains puts/putchar: formatted hex/address strings contain no ESC,
-and its glyph path substitutes controls before writing them. Its arrow keys
-already use physical MSG_KEY events. File Manager uses direct display/event APIs. Logo's split
-text/graphics UI and runtime are unchanged. MicroPython emits terminal cursor
-and erase controls and passes ESC output through; it retains its event-driven
-REPL and unsupported blocking Python stdin. Upstream readline's VT100 helpers
-use snprintf/vsnprintf from shared/libc/printf.c, reusing mp_vprintf. Its overlapping
-stdout functions have private build-local names and are discarded when unused,
-so the SDK output HAL cannot recurse through upstream putchar.
+MicroPython supplies direct port callbacks in `readline_display.c` with
+`MICROPY_HAL_HAS_VT100=0`. Cursor-back crosses physical rows using the renderer's
+backspace semantics. Tail erasing writes exactly the requested character count
+and returns to the starting cursor, including across wrapped rows. The upstream
+readline source is unchanged. This is visible-row editing, not a scrollback
+window for a single draft taller than the display. Raw/paste modes and
+event-driven input remain in place. Python output is plain console text, and protocol-only control bytes are
+not drawn. Blocking Python stdin remains unsupported.
+
+DebugTool and Logo retain their ordinary character streams without parser
+state. File Manager remains on direct display/event APIs.
 
 ## Checks
 
@@ -128,49 +114,31 @@ Run from the workspace root:
 
 ```sh
 bash betawise/tests/console/check.sh
-python3 betawise/tests/console/run-rom.py /tmp/betawise-console-rom
-make -C betawise/applets/MicroPython -j4
+make -C betawise/applets/MicroPython -j1
 bash betawise/tests/mame/asma3k/check.sh "$PWD/mame/mame" micropython-repl-core
 bash betawise/tests/mame/asma3k/check.sh "$PWD/mame/mame" micropython-repl-extra
-(cd betawise && python3 tests/mame/asneo/check-repl.py --case terminal)
+(cd betawise && python3 tests/mame/asneo/check-repl.py --case wrapped-editing)
 ```
 
-The host test checks split escape sequences, defaults/clamping, partial erases,
-malformed sequences, cursor reports, raw fallback streams, key sequences,
-Ctrl+Space/NUL, fgets bounds, and focus/reset input behavior. The ROM probe
-executes the production parser and renderer after original-ROM boot in MAME,
-using disposable RAM/NVRAM and hash-checked AS3000 3.01/Neo 3.15 images. It checks
-cursor invariants, position reports through getc, erase, and scroll-then-erase;
-snapshots are retained as diagnostics. Neo screen acceptance now uses the
-maintained exact-pixel reader and the `terminal` scenario below, rather than
-model/human screenshot recognition. These are emulator tests, not physical-hardware
-certification. The REPL checks exercise editing/history/control keys and Python
-output containing clear/home, absolute positioning, and erase-line sequences.
+Host checks exercise ordinary streams, keyboard encoding, and the direct
+adapter's exact-count erasing and deferred-wrap behavior. Link checks reject
+parser symbols/state in ordinary I/O fixtures. Neo acceptance reads controller
+DDRAM/flags with the maintained local reader, requiring three identical
+cursor-free samples and explicit expected text. These are emulator tests, not
+physical-device certification.
 
 The DebugTool memory check joins hex columns across rows: adding library state
 can move the scratch buffer so an edited sequence spans two display rows.
 
-Validated 2026-11-19: host contracts PASS; production ROM integration PASS on
-AS3000 3.01 and Neo 3.15 (RAM/control-flow checks); AS3000 MicroPython core and
-extra REPL suites PASS including terminal-output assertions; DebugTool memory
-suite PASS. All four MicroPython profiles, DebugTool, File Manager, and unchanged
-Logo build successfully. The extra REPL script finishes at frame 21426 on the
-50 Hz display (about 429 emulated seconds), so its harness limit is now 480
-seconds instead of 420. The two console objects contain 1907 bytes of code and
-52 bytes of BSS in the current 68000 build, excluding existing renderer/glue.
+The new Neo `wrapped-editing` scenario replaces Python-output VT100 assertions
+with LCD RAM/cursor assertions for wrapped editing. The parser-only ROM probe
+and its runner have been removed with the implementation.
 
-Reverification after the Neo reader update adds 11 exact-pixel terminal
-assertions in `tests/mame/asneo/check-repl.py --case terminal`. These exercise
-Python output on the installed applet with BetaWiseTerminal, using stable
-cursor-free captures and exact text/blank-cell regions. They pass without
-changing the production console. The native-key harness now maps @ to Shift+2
-so the scenario can define its escape-output helper through actual keyboard
-input. Cursor-position reports remain covered by the compiled ROM probe, not
-by unsupported blocking Python stdin.
-
-The full post-reapply verification passes: all four MicroPython profiles and
-SDK/BetaWiseTerminal/DebugTool/File Manager/Logo builds; 14 offline-reader/graphics
-unit tests; host console contracts; AS3000 core/extra REPL and DebugTool memory
-suites; console and formatter probes on both ROMs; 88 Neo rendered-screen/graphics
-assertions (12 baseline, 11 terminal, 65 extended REPL/Logo). Artifacts are under
-`/tmp/betawise-reverify-*`. Production code needed no fixes during this pass.
+Validation for the adapter (2026-12-05): all four MicroPython builds and
+DebugTool/Logo builds pass, with no parser symbols/state in their images.
+`make check` passed (39 native tests, one skipped, plus ABI/runtime/QEMU checks),
+as did 30 Neo reader/graphics unit tests. AS3000 core/extra REPL and DebugTool
+memory suites pass; Neo core wrapped-editing and editing pass 18 LCD RAM
+assertions plus independent cursor probes. After removing the parser entirely, the host stream/adapter checks and all 11
+isolated SDK link fixtures also pass. Generated
+run evidence is disposable; these commands and expectations reproduce checks.

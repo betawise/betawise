@@ -258,6 +258,13 @@ int _DisplayPutChar(int c) {
             _LCD_AllPixOn(false);
             SetCursorMode(cursor_mode);
             return c;
+        case '\t': {
+            uint8_t rows, cols;
+            _DisplayGetSize(&rows, &cols);
+            unsigned col = ((g_Display.col - 1) / 8 + 1) * 8 + 1;
+            _DisplaySetCursor(g_Display.row, col > cols ? cols : col, cursor_mode);
+            return c;
+        }
         case '\b':
             if(g_Display.col > 1) {
                 _DisplaySetCursor(g_Display.row, g_Display.col - 1, cursor_mode);
@@ -310,19 +317,4 @@ void _DisplayGetSize(uint8_t* rows, uint8_t* cols) {
         _OS3K_CallSysInt(0, SYS_INT_GET_LCD_WIDTH, &n);
         *cols = n;
     }
-}
-
-void _DisplayEraseCells(uint8_t row, uint8_t first, uint8_t last) {
-    uint8_t old_row, old_col;
-    CursorMode_e mode;
-    _DisplayGetCursorPos(&old_row, &old_col);
-    GetCursorMode(&mode);
-    SetCursorMode(CURSOR_MODE_HIDE);
-    if(!g_Display.font) {
-        ClearRowCols(row, first, last);
-    } else {
-        ClearPixels(ConsolePixelX(first), ConsolePixelY(row),
-                    (last - first + 1) * g_Display.font->max_width, g_Display.font->height);
-    }
-    _DisplaySetCursor(old_row, old_col, mode);
 }

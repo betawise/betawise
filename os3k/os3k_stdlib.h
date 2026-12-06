@@ -416,13 +416,7 @@ int ungetc(int c, FILE* stream);
  */
 size_t ConsoleKeySequence(KeyMod_e key, char output[8]);
 
-/** @brief Read a queued terminal reply, or -1 if none is pending. Nonblocking.
- * ESC [ 6 n queues ESC [ row ; col R for stdin; no keyboard events are consumed.
- * @return Next queued reply byte, or -1 if none is pending.
- */
-int ConsoleReadPending(void);
-
-/** @brief Read an un-echoed terminal byte; stdin includes arrow sequences and replies.
+/** @brief Read an un-echoed terminal byte; stdin includes encoded arrow sequences.
  * Other stream tokens retain the original ROM fgetc behavior.
  * @param stream Input stream token.
  * @return Next input byte, or -1 on end/error.
@@ -451,7 +445,7 @@ int getchar(void);
 
 /** @brief Write one character using Betawise's console output path.
  *
- * The stdout parser consumes basic VT100 cursor/erase sequences and delegates other
+ * Stdout uses the font/scrolling renderer without escape parsing and delegates other
  * streams to _OS3K_fputc().
  * @param c Character value.
  * @param stream Output stream token.

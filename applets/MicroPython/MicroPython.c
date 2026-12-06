@@ -92,7 +92,11 @@ static mp_obj_t os3k_open(size_t n_args, const mp_obj_t *args, mp_map_t *kwargs)
 MP_DEFINE_CONST_FUN_OBJ_KW(mp_builtin_open_obj, 1, os3k_open);
 
 void mp_hal_stdout_tx_strn_cooked(const char *str, size_t len) {
-    while (len--) putchar((unsigned char)*str++);
+    while (len--) {
+        unsigned char c = *str++;
+        // REPL protocol bytes (notably raw-mode EOF) are not LCD glyphs.
+        if(c >= 32 || c == '\r' || c == '\n' || c == '\b' || c == '\t') putchar(c);
+    }
 }
 
 mp_import_stat_t mp_import_stat(const char *path) {
@@ -229,8 +233,6 @@ void ProcessMessage(Message_e message, uint32_t param, uint32_t *status) {
         default:
             return;
     }
-    int reply;
-    while (started && (reply = ConsoleReadPending()) >= 0) input((char)reply);
     while (started && typeahead_count) {
         unsigned key = typeahead[typeahead_head];
         typeahead_head = (typeahead_head + 1) % 64;

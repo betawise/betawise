@@ -10,7 +10,6 @@ void _OS3K_GetCursorPos(uint8_t*, uint8_t*);
 __attribute__((weak)) void _DisplayProcessMessage(Message_e message, uint32_t* status) {
     (void)message; (void)status;
 }
-__attribute__((weak)) void _ConsoleReset(void) {}
 __attribute__((weak)) void _ConsoleInputReset(void) {}
 __attribute__((weak)) bool _DisplayQuery(SysInt_e info, void* output) {
     (void)info; (void)output;
@@ -26,7 +25,7 @@ __attribute__((weak)) void _DisplayGetCursorPos(uint8_t* row, uint8_t* col) {
 
 __attribute__((weak)) void BwProcessMessage(Message_e message, uint32_t param, uint32_t* status) {
     _DisplayProcessMessage(message, status);
-    if(message == MSG_SETFOCUS) _ConsoleReset();
+    if(message == MSG_SETFOCUS) _ConsoleInputReset();
     ProcessMessage(message, param, status);
 }
 

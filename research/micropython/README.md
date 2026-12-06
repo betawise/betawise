@@ -141,12 +141,12 @@ the evaluation-time interrupt hook; readline provides Ctrl+F/K/N/P/U and its
 other enabled editing bindings, while the dispatcher handles context-sensitive
 REPL commands. Tab completes global/builtin names and attributes, or
 inserts four spaces after whitespace (including a continuation newline).
-Auto-indent is disabled consistently across profiles, so indentation remains
-explicit. The LCD adapter supplies cursor movement and erasure without VT100
-output or blocking input calls. Cursor-back emits `\b` through Betawise's
-existing console handling, which owns cursor movement and wrapping. The
-`GetCursorPos()` wrapper remains available to other callers. History strings and the input buffer use the
-existing GC heap; no larger heap is reserved for readline.
+Auto-indent follows upstream profile defaults (enabled in EXTRA). The direct
+callbacks in `readline_display.c` move and erase exact character counts across
+wrapped visible rows, without VT100 output or blocking input calls. Upstream
+readline remains unchanged and `MICROPY_HAL_HAS_VT100=0` selects those callbacks.
+`GetCursorPos()` remains available to other callers. History strings and the
+input buffer use the existing GC heap; no larger heap is reserved for readline.
 
 Ctrl+C cancels unfinished input while preserving variables. Ctrl+D at an empty
 primary prompt soft-resets Python, clearing variables, imports, and history.

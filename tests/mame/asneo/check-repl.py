@@ -116,32 +116,37 @@ def scenario(name, variant):
         for _ in range(4): s.key('Left')
         s.ctrl('K'); s.enter('', 'CTRLK 1')
         s.text('print("EDIT",12)'); s.key('Left'); s.key('Left'); s.text('0'); s.enter('', 'EDIT 102')
-    elif name == 'terminal':
-        # Keep the prompt outside each asserted region. Every operation is
-        # emitted by Python through the production HAL, not injected pixels.
-        s.enter('t=lambda s: print(s.replace("@",chr(27)),end="")')
-        def screen(command, label, expected, region):
-            s.enter(command)
-            s.check(label, equals=expected, region=region)
-        screen('t("@[2J@[HVT100@[6;1H")', 'clear and home', 'VT100', [0,0,264,40])
-        screen('print(chr(27)+"[3;",end="");t("5HSPLIT@[6;1H")',
-               'escape survives separate output calls', '    SPLIT', [0,16,264,8])
-        screen('t("@[2J@[3;5HABCDE@[2D!@[6;1H")',
-               'relative cursor movement', '    ABC!E', [0,16,264,8])
-        screen('t("@[2J@[999;999H@[999A@[999DCLAMP@[6;1H")',
-               'cursor clamps to screen', 'CLAMP', [0,0,264,40])
-        for mode, expected in [(0, '    AB'), (1, '      CD'), (2, '')]:
-            screen(f't("@[2J@[3;5HABCD@[3;{7 if mode == 0 else 6}H@[{mode}K@[6;1H")',
-                   f'erase line mode {mode}', expected, [0,16,264,8])
-        screen('t("@[2J@[2;1HABOVE@[3;1HABCD@[4;1HBELOW@[3;2H@[J@[6;1H")',
-               'erase display below cursor', 'ABOVE\nA', [0,8,264,24])
-        screen('t("@[2J@[2;1HABOVE@[3;1HABCD@[4;1HBELOW@[3;2H@[1J@[6;1H")',
-               'erase display above cursor preserves below', '  CD\nBELOW', [0,16,264,16])
-        s.check('erase display above cursor clears earlier rows', equals='', region=[0,0,264,16])
-        s.enter('print("SCROLL"+chr(10),end="")')
-        s.enter('print(("SCROLL"+chr(10))*10,end="")')
-        screen('t("@[2J@[3;5HROLLED@[6;1H")',
-               'clear and position after hardware scrolling', '    ROLLED', [0,0,264,40])
+    elif name == 'wrapped-editing':
+        def draft(text):
+            visible = '>>> ' + text
+            return '\n'.join(visible[i:i+44] for i in range(0,len(visible),44))
+        line = 'w="' + 'a'*39 + 'BC"'
+        s.text(line)
+        s.check('two-row draft', suffix=draft(line))
+        s.lua.append('local wrap_x,wrap_y')
+        s.lua.append('probe(function() wrap_x=memory:read_u16(0x5c72);wrap_y=memory:read_u16(0x5c74) end)')
+        for _ in range(6): s.key('Left')
+        s.lua.append('probe(function() assert(memory:read_u16(0x5c72)==258 and memory:read_u16(0x5c74)==(wrap_y+56)%64,"wrapped Left cursor mismatch") end)')
+        s.text('X')
+        s.check('insertion across wrap', suffix=draft('w="'+'a'*36+'X'+'a'*3+'BC"'))
+        s.key('Backspace'); s.key('Delete'); s.key('End')
+        s.check('delete across wrap', suffix=draft('w="'+'a'*38+'BC"'))
+        s.enter(''); s.enter('print(w)', 'a'*38+'BC')
+        s.text('z="'+'x'*90+'"')
+        s.check('three-row draft', suffix=draft('z="'+'x'*90+'"'))
+        s.key('Home'); s.ctrl('K')
+        s.lua.append('probe(function() assert(memory:read_u16(0x5c72)==24,"wrapped erase cursor mismatch") end)')
+        s.check('erase entire wrapped tail', suffix='>>>', absent=['xxxxx'])
+        s.text('y="'+'q'*65+'"'); s.ctrl('U')
+        s.lua.append('probe(function() assert(memory:read_u16(0x5c72)==24,"wrapped Ctrl+U cursor mismatch") end)')
+        s.check('Ctrl+U clears wrapped rows', suffix='>>>', absent=['qqqqq'])
+        edge='w="'+'b'*36+'"'
+        s.text(edge);s.lua.append('probe(function() assert(memory:read_u16(0x5c72)==263,"pending wrap cursor mismatch") end)');s.check('exact right edge', suffix=draft(edge))
+        s.key('Backspace');s.text('"');s.enter('')
+        s.enter('print(len(w))', '36')
+        for _ in range(4): s.key('Up')
+        s.ctrl('U')
+        s.check('clear recalled wrapped history', equals='>>>', region=[0,48,264,16])
     elif name == 'history':
         s.enter('history=0')
         s.enter('history+=1; print("HISTORY",history)', 'HISTORY 1')
@@ -341,7 +346,7 @@ def main():
     p.add_argument('--verify-rendering', action='store_true', help='cross-check RAM reconstruction against rendered pixels')
     p.add_argument('--no-build', action='store_true', help='explicitly use existing applet binaries')
     p.add_argument('--images',type=Path,nargs='+',help='explicit packaged fixture images; requires --no-build')
-    p.add_argument('--case', choices=['all', 'editing', 'terminal', 'history', 'completion', 'interrupts', 'modes', 'logo', 'logo-graphics', 'logo-workspace', 'backspace'], nargs='+', default=['all'])
+    p.add_argument('--case', choices=['all', 'editing', 'wrapped-editing', 'history', 'completion', 'interrupts', 'modes', 'logo', 'logo-graphics', 'logo-workspace', 'backspace'], nargs='+', default=['all'])
     p.add_argument('--variant', choices=['minimal', 'core', 'basic', 'extra'], default='extra')
     p.add_argument('--mame', type=Path, default=ROOT/'mame/neodiag')
     p.add_argument('--firmware', type=Path, default=ROOT/'Ghidra/Alphasmart Neo/SmartApplets')
@@ -358,7 +363,7 @@ def main():
             print(f'FAIL: {error}', file=sys.stderr)
             return 1
     out = args.output or Path(tempfile.mkdtemp(prefix='neo-repl-'))
-    cases = ['backspace', 'editing', 'terminal', 'history', 'completion', 'interrupts', 'modes', 'logo', 'logo-graphics'] if 'all' in args.case else args.case
+    cases = ['backspace', 'editing', 'wrapped-editing', 'history', 'completion', 'interrupts', 'modes', 'logo', 'logo-graphics'] if 'all' in args.case else args.case
     try:
         out.mkdir(parents=True, exist_ok=True)
         if not args.no_build:

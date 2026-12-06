@@ -1,7 +1,7 @@
 MICROPY_DIR ?= upstream
 include variant.mk
 MP_ARCHIVE = $(BUILD)/libmicropython.a
-OBJ = $(BUILD)/MicroPython.o $(BUILD)/mphalport.o
+OBJ = $(BUILD)/MicroPython.o $(BUILD)/mphalport.o $(BUILD)/readline_display.o
 TARGET = $(BUILD)/MicroPython.OS3KApp
 
 include ../../Makefile.common

@@ -4,7 +4,7 @@ int fputc(int c, FILE* stream) {
     if(stream != stdout) {
         return _OS3K_fputc(c, stream);
     }
-    return _ConsolePutChar(c);
+    return _DisplayPutChar(c);
 }
 
 int fputs(const char* str, FILE* stream) {
