@@ -142,8 +142,9 @@ with the previously documented localization behavior.
 
 The expand-forms argument is not an inline insertion at the form marker. For
 `a A8 <FORM></FORM> terminator b`, normal plain mode yields `ab`; expansion yields
-`ab<FORM></FORM>` after the ordinary scan. The terminator is A9 on AS and 9D on
-Neo. Populated/nested expressions and localized conversion envelopes are not
+`ab<FORM></FORM>` after the ordinary scan. The terminator is A9 on AS3000 3.01 and 9D on
+Neo 3.15. A later [intermediate-ROM comparison](../display/rasterop-discovery/text-version-behavior.md)
+confirms that Neo 3.4/3.7 still use A9; it is not a model-wide Neo constant. Populated/nested expressions and localized conversion envelopes are not
 exhaustively exercised; do not infer full HTML serialization from this example.
 
 180 copies the scan state before determining its deletion end. 181 inserts

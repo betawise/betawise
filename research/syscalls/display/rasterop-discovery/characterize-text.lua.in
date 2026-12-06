@@ -1,0 +1,268 @@
+-- Disposable raw-RAM characterization. No screen decoding or screenshot oracle.
+local cpu=manager.machine.devices[':maincpu'];local m=cpu.spaces.program
+local lcd=dofile('@REPO@/tests/mame/asneo/NeoLCD.lua')
+local name='@NAME@';local handler=@HANDLER@;local delta=@DELTA@;local entry=@ENTRY@
+local cursor_font=@CURSOR_FONT@;local font=@FONT@;local classifier=@CLASSIFIER@
+local code,data,stack,buffer=0x70000,0x74000,0x7f000,@BUFFER@
+local editor,scan,form=data+0x100,data+0x200,data+0x400
+local results={};local cases={};local oldmode;local system_saved
+local timings={};local measuring
+local function hex(s)return(s:gsub('.',function(c)return string.format('%02x',c:byte())end))end
+local function bytes(a,n)local t={};for i=0,n-1 do t[#t+1]=string.char(m:read_u8(a+i))end;return table.concat(t)end
+local function fill(a,n,v)for i=0,n-1 do m:write_u8(a+i,v or 0)end end
+local function put(a,s)for i=1,#s do m:write_u8(a+i-1,s:byte(i))end;m:write_u8(a+#s,0)end
+local function file(text)
+ local clip=entry+0x48
+ fill(entry,0x90);fill(buffer,0x20000);put(buffer,text)
+ m:write_u32(entry,buffer);m:write_u32(entry+4,#text);m:write_u32(entry+8,#text);m:write_u32(entry+12,0x10000);m:write_u32(entry+0x20,6);m:write_u16(entry+0x44,1);put(entry+0x34,'Probe')
+ m:write_u32(clip,buffer+0x10000);m:write_u32(clip+12,0x10000);m:write_u32(clip+0x20,4);m:write_u16(clip+0x44,0xcb);put(clip+0x34,'Clipboard')
+ m:write_u32(0x3446+delta,clip);m:write_u32(0x354e+delta,buffer+0x20000)
+ m:write_u32(0x3442+delta,entry);m:write_u32(0x344a+delta,clip);m:write_u32(0x355c+delta,0)
+ m:write_u16(0xe02+delta,0);m:write_u32(0xf42+delta,entry);m:write_u8(0xf46+delta,1)
+ m:write_u8(0x3df2+delta,0);m:write_u32(cursor_font,font)
+end
+local function state()
+ fill(editor,96);m:write_u16(editor,1);m:write_u16(editor+0x12,264);m:write_u16(editor+0x14,64);m:write_u16(editor+0x16,64)
+ m:write_u32(editor+0x4e,font);fill(scan,44);m:write_u32(scan,editor);m:write_u32(scan+16,font)
+end
+local function record(id,kind,value)
+ results[#results+1]={id=id,kind=kind,value=value}
+ print('OBS '..name..' '..id..' '..value)
+end
+local function add(id,slot,args,prep,check,direct)cases[#cases+1]={id=id,slot=slot,args=args,prep=prep,check=check,direct=direct}end
+add('cursor-get',7,{data+0x600},nil,function()oldmode=m:read_u8(data+0x600)end)
+add('cursor-hide',6,{12},nil,function()assert(cpu.state.SP.value==stack+4)end)
+add('cursor-font',6,{12},function()
+ for i=0,15 do m:write_u8(data+0xa00+i,m:read_u8(font+i))end
+ m:write_u32(cursor_font,data+0xa00)
+end,function()record('cursor-font','font',m:read_u32(cursor_font)==data+0xa00 and 'preserved' or 'reset');m:write_u32(cursor_font,font)end)
+for _,selector in ipairs({0x1000,0x3000,0x4000,0x5000,0x8000})do
+ add('sysint-'..string.format('%04x',selector),174,{0,selector,data+0x600},function()
+  fill(data+0x600,8,0xa5)
+  if selector==0x1000 then system_saved=m:read_u32(@SYSTEM_POINTER@);m:write_u32(@SYSTEM_POINTER@,@SYSTEM_HEADER@)end
+ end,function()
+  assert(m:read_u32(data+0x604)==0xa5a5a5a5)
+  record('sysint-'..string.format('%04x',selector),'sysint',string.format('%08x',m:read_u32(data+0x600)))
+  if selector==0x1000 then m:write_u32(@SYSTEM_POINTER@,system_saved)end
+ end)
+end
+for _,s in ipairs({'INPUT>','input>',' INPUT>','INPUTTING>','INPUT/>','PRE>','/PRE>','BR>','NOBR>','/NOBR>','FORM>','/FORM>','FORMDATA>','/FORMDATA>','BODY>','X>','2>','FORM'})do
+ add('classify-'..s,0,{data+0x800},function()put(data+0x800,s)end,function()record('classify-'..s,'classify',tostring(cpu.state.D0.value&255))end,classifier)
+end
+local sources={
+ {'empty','<FORM></FORM>'},
+ {'input','<FORM><INPUT TYPE="TEXT" NAME="a" VALUE="hello"></FORM>'},
+ {'literal-lt','<FORM>1<2>3</FORM>'},
+ {'unknown','<FORM>x<FOO>y</FOO>z</FORM>'},
+ {'body','<FORM><BODY>Hello</BODY></FORM>'},
+ {'dangling-lt','<FORM>x<q</FORM>'},
+ {'literal-comparison','<FORM>1 < 2</FORM>'},
+ {'quoted-lt','<FORM><INPUT TYPE="TEXT" NAME="a" VALUE="1<2>3"></FORM>'},
+ {'wrapped-a9',string.char(0xa8)..'<FORM></FORM>'..string.char(0xa9)},
+ {'wrapped-9d',string.char(0xa8)..'<FORM></FORM>'..string.char(0x9d)},
+}
+for _,p in ipairs(sources)do
+ add('form-'..p[1],188,{1,form,1},function()file(p[2]);fill(form,76,0xa5)end,function()
+  local n=m:read_u32(entry+4);assert(n<4096)
+  record('form-'..p[1],'form',string.format('%08x:%d:%d:%s',cpu.state.D0.value,n,m:read_u16(form+0x2a),hex(bytes(buffer,n))))
+ end)
+ if p[1]=='literal-lt' or p[1]=='unknown' or p[1]=='body' then
+  local needle=p[1]=='literal-lt' and '1<2>3' or p[1]=='unknown' and 'x<FOO>y</FOO>z' or '<BODY>Hello</BODY>'
+  add('find-'..p[1],193,{form,0,data+0x800},function()put(data+0x800,needle)end,function()record('find-'..p[1],'find',tostring(cpu.state.D0.value&255))end)
+ end
+end
+for _,term in ipairs({0xa9,0x9d})do for _,expand in ipairs({0,1})do
+ add('scan-'..string.format('%02x',term)..'-'..expand,179,{scan,100,data+0x800,0,1,0,0,expand,0,0},function()
+  file('a'..string.char(0xa8)..'<FORM></FORM>'..string.char(term)..'b');state();fill(data+0x800,128,0xa5)
+ end,function()local n=cpu.state.D0.value;assert(n<100);record('scan-'..string.format('%02x',term)..'-'..expand,'scan',n..':'..hex(bytes(data+0x800,n)));assert(m:read_u8(data+0x800+n)==0xa5)end)
+end end
+for _,p in ipairs({{'plain','<FORM></FORM>'},{'a9',string.char(0xa8)..'<FORM></FORM>'..string.char(0xa9)},{'9d',string.char(0xa8)..'<FORM></FORM>'..string.char(0x9d)}})do
+ add('editor-form-'..p[1],175,{editor,1,0,1000,0,0,264,64},function()file(p[2]);fill(editor,96,0xa5)end,function()
+  local n=m:read_u32(entry+4);assert(n<4096)
+  local raw=bytes(buffer,n);local compact=raw:gsub(string.char(0xa7),'')
+  record('editor-form-'..p[1],'editor-form',string.format('%08x:%d:%s',cpu.state.D0.value,n,hex(compact)))
+ end)
+end
+for _,flags in ipairs({0,4,8,12,16,28})do
+ add('editor-flags-'..flags,175,{editor,1,flags|2,1000,0,0,264,64},function()file('abc');fill(editor,96,0xa5)end,function()
+  record('editor-flags-'..flags,'flags',string.format('%08x:%08x',cpu.state.D0.value,m:read_u32(editor+10)))
+ end)
+end
+local refresh_before
+add('refresh-init',175,{editor,1,14,1000,0,0,264,64},function()file('abc');fill(editor,96,0xa5)end,function()assert(cpu.state.D0.value==0);refresh_before=m:read_u32(editor+10)end)
+add('refresh-flags',177,{editor},nil,function()
+ record('refresh-flags','refresh',string.format('%08x:%08x:%08x',cpu.state.D0.value,refresh_before,m:read_u32(editor+10)))
+end)
+-- Read-only and deferred layout are independent policies for scanner clients.
+local readonly_source='a'..string.char(0xb1,1,0xb1)..string.rep('hidden',600)..string.char(0xb2,1,0xb2)..'bc'
+for _,flags in ipairs({1,3})do
+ add('readonly-init-'..flags,175,{editor,1,flags,0,0,0,40,4},function()file(readonly_source);fill(editor,96,0xa5)end,function()
+  assert(cpu.state.D0.value==0 and m:read_u16(editor+0x4a)==1)
+  assert(measuring and measuring.elapsed and measuring.elapsed>0,'missing init timing '..tostring(measuring and measuring.started)..' '..tostring(measuring and measuring.elapsed)..' '..tostring(measuring and measuring.writes))
+  if flags==3 then assert(timings[1].writes>measuring.writes and timings[1].microseconds>measuring.elapsed,'defer must skip work')end
+  record('readonly-work-'..flags,'work',flags==1 and 'full' or 'reduced')
+  timings[#timings+1]={flags=flags,microseconds=measuring.elapsed,writes=measuring.writes}
+  assert(m:read_u32(entry+4)==#readonly_source and bytes(buffer,#readonly_source)==readonly_source,'read-only init changed file')
+ end)
+ add('readonly-scan-init-'..flags,178,{editor,scan,0},nil,function()assert(cpu.state.D0.value==0)end)
+ add('readonly-scan-'..flags,179,{scan,100,data+0x800,0,1,1,0,1,1,0},function()fill(data+0x800,104,0xa5)end,function()
+  local n=cpu.state.D0.value;assert(n<100 and m:read_u8(data+0x800+n)==0xa5)
+  assert(m:read_u32(entry+4)==#readonly_source and bytes(buffer,#readonly_source)==readonly_source,'read-only scan changed file')
+  record('readonly-defer-'..flags,'scan',n..':'..hex(bytes(data+0x800,n)))
+ end)
+end
+-- Public redraw behavior for the scrollbar/reserved-margin flags.
+local margin_reference
+for _,flags in ipairs({0,4,8,12})do
+ add('margin-init-'..flags,175,{editor,1,flags,1000,0,0,264,64},function()file(string.rep('abc'..string.char(13),40));fill(editor,96)end,function()assert(cpu.state.D0.value==0)end)
+ add('margin-draw-'..flags,176,{editor,27,0,0,data+0x800},nil,function()
+  assert(cpu.state.D0.value==1 and m:read_u32(data+0x800)==0)
+  local outside={};local black=0
+  for y=0,63 do for x=0,263 do
+   local pixel=lcd.black(x,y)
+   if x<258 then outside[#outside+1]=pixel and '1' or '0'
+   elseif pixel then black=black+1 end
+  end end
+  local signature=table.concat(outside)
+  if flags==0 then margin_reference=signature else assert(signature==margin_reference,'margin altered text region')end
+  record('margin-'..flags,'margin',black==0 and 'blank' or 'drawn')
+ end)
+end
+-- Forty-four 6-pixel A glyphs fit exactly without the six-pixel margin.
+local margin_glyph={0xf8,0x44,0x44,0x44,0xf8,0x00,0x0f,0x00,0x00,0x00,0x0f,0x00}
+for _,flags in ipairs({0,4,8,12})do
+ add('wrap-init-'..flags,175,{editor,1,flags,1000,0,0,264,64},function()file(string.rep('A',44));fill(editor,96)end,function()assert(cpu.state.D0.value==0)end)
+ add('wrap-draw-'..flags,176,{editor,27,0,0,data+0x800},nil,function()
+  assert(cpu.state.D0.value==1 and m:read_u32(data+0x800)==0)
+  local wrapped=name~='neo_3_4' and flags~=0
+  for y=0,15 do for x=0,5 do
+   local ink=((margin_glyph[(y//8)*6+x+1]>>(y%8))&1)~=0
+   assert(lcd.black(x,16+y)==(wrapped and ink),'six-pixel margin wrap')
+  end end
+  record('wrap-'..flags,'wrap',wrapped and '43+1' or '44')
+ end)
+end
+-- 3.15-only speech feedback: hold queue processing, inspect accepted text.
+if name=='neo_3_15' then
+ for _,p in ipairs({{0,1,8},{16,1,8},{16,0,8},{16,1,0}})do
+  local flags,enabled,feedback=table.unpack(p)
+  local id=string.format('speech-%d-%d-%d',flags,enabled,feedback)
+  add(id..'-init',175,{editor,1,flags,1000,0,0,264,64},function()file('abc');fill(editor,96)end,function()assert(cpu.state.D0.value==0)end)
+  add(id..'-type',176,{editor,32,97,0,data+0x800},function()
+   m:write_u8(0x42c,enabled);m:write_u8(0x431,feedback)
+   for _,a in ipairs({0x420,0x421,0x422,0x423,0x424,0x425,0x7e06,0x7e0c})do m:write_u8(a,0)end
+   m:write_u8(0x117ec,1)
+  end,function()
+   assert(cpu.state.D0.value==1 and m:read_u32(data+0x800)==0)
+   local count=m:read_u8(0x424);assert(count<=1)
+   local text=''
+   if count==1 then
+    local ptr=m:read_u32(0x10c1e);assert(ptr>=0xf63c and ptr<0x10c1c)
+    assert(m:read_u8(ptr+1)==0);text=string.char(m:read_u8(ptr))
+   end
+   record(id,'speech',count..':'..text)
+   m:write_u8(0x42c,0);m:write_u8(0x431,0)
+  end)
+ end
+end
+for _,mask in ipairs({4,16})do
+ add('file-flag-'..mask,117,{1,mask},function()file('abc')end,function()record('file-flag-'..mask,'fileflags',string.format('%08x',cpu.state.D0.value))end)
+end
+add('serial-reset',79,{},nil,function()end)
+add('serial-disabled-status',82,{data+0x800,data+0x804},function()fill(data+0x800,8,0xa5)end,function()
+ assert(m:read_u8(data+0x801)==0xa5 and m:read_u8(data+0x805)==0xa5)
+ record('serial-disabled-status','serial',hex(bytes(data+0x800,1)..bytes(data+0x804,1)))
+end)
+-- Independently reviewed 6x16 system-font A, packed by controller pages.
+local glyph={0xf8,0x44,0x44,0x44,0xf8,0x00,0x0f,0x00,0x00,0x00,0x0f,0x00}
+local span_baseline,span_x,span_y
+local function span_check(highlight)
+ local actual=lcd.cache
+ for side=1,2 do for index=1,1188 do
+  local expected=span_baseline[side]:byte(index)
+  local page=(index-1)//132;local col=(index-1)%132
+  for bit=0,7 do
+   local x=(side-1)*132+col;local y=page*8+bit
+   if x>=span_x and x<span_x+6 and y>=span_y and y<span_y+16 then
+    local local_x=x-span_x;local local_y=y-span_y
+    local black=((glyph[(local_y//8)*6+local_x+1]>>(local_y&7))&1)~=0
+    if highlight then black=name=='neo_3_15' and not black or name~='neo_3_15' end
+    if black then expected=expected|(1<<bit)else expected=expected&(~(1<<bit))end
+   end
+  end
+  assert(actual[side].ram:byte(index)==expected,'span pixel '..side..':'..index..' expected '..expected..' actual '..actual[side].ram:byte(index))
+ end end
+ record(highlight and 'span-highlight' or 'span-restore','span',highlight and (name=='neo_3_15' and 'inverse-glyph' or 'solid') or 'glyph')
+end
+add('span-clear',0,{},function()assert(m:read_u8(cursor_font+0x26)==0,'display inhibited before span')end,function()end)
+add('span-cursor',1,{1,1,12},nil,function()end)
+add('span-shadow',15,{65},nil,function()end)
+add('span-restore',14,{1,data+0x900,data+0x902,data+0x904},function()
+ m:write_u16(data+0x900,0x0101);m:write_u16(data+0x902,0x0101);m:write_u16(data+0x904,0x0102)
+ span_x=m:read_u16(cursor_font+10);span_y=m:read_u16(cursor_font+12)
+ assert(span_x+6<=264 and span_y+16<=64,'span geometry bounds')
+ print('SPAN GEOMETRY '..name..' '..span_x..','..span_y)
+ span_baseline={lcd.cache[1].ram,lcd.cache[2].ram}
+end,function()span_check(false)end)
+add('span-highlight',14,{0,data+0x900,data+0x902,data+0x904},nil,function()span_check(true)end)
+add('cursor-restore',6,{0},function()cases[#cases].args[1]=oldmode end,function()end)
+local frame,index,phase,stable,last=0,0,'boot',0,nil
+local function readonly_call()
+ return phase=='call' and cases[index] and cases[index].id:match('^readonly%-init%-')
+end
+local work_taps={
+ m:install_write_tap(data+0xf00,data+0xf01,'readonly_init_marker',function(offset,value)
+  if readonly_call()and measuring then
+   if value==1 then measuring.started=manager.machine.time:as_double()
+   elseif value==2 then measuring.elapsed=1000000*(manager.machine.time:as_double()-measuring.started)end
+  end
+ end),
+ m:install_write_tap(editor,editor+93,'readonly_descriptor_writes',function()
+  if readonly_call()and measuring and measuring.started and not measuring.elapsed then measuring.writes=measuring.writes+1 end
+ end),
+}
+
+local function start()
+ index=index+1
+ if index>#cases then
+  local f=assert(io.open('@OUTPUT@','w'));f:write('{"name":"'..name..'","observations":[')
+  for i,r in ipairs(results)do if i>1 then f:write(',')end;f:write('{"id":'..string.format('%q',r.id)..',"kind":'..string.format('%q',r.kind)..',"value":'..string.format('%q',r.value)..'}')end
+  f:write('],"timings":[');for i,t in ipairs(timings)do if i>1 then f:write(',')end;f:write(string.format('{"flags":%d,"microseconds":%.6f,"writes":%d}',t.flags,t.microseconds,t.writes))end;f:write(']}');f:close();print('PASS live text '..name);manager.machine:exit();return
+ end
+ local p=cases[index];if p.id:match('^readonly%-init%-')then measuring={writes=0}end;if p.prep then p.prep()end
+ if p.id:match('^readonly%-init%-')then
+  m:write_u16(code,0x33fc);m:write_u16(code+2,1);m:write_u32(code+4,data+0xf00)
+  -- A-line stubs return to their caller, not the following instruction.
+  -- Drop the outer return slot, JSR the stub, then jump to our final stop.
+  m:write_u16(code+8,0x588f)
+  m:write_u16(code+10,0x4eb9);m:write_u32(code+12,code+64)
+  m:write_u16(code+64,0xa000+4*p.slot)
+  m:write_u16(code+16,0x33fc);m:write_u16(code+18,2);m:write_u32(code+20,data+0xf00)
+  p.stop=code+30;m:write_u16(code+24,0x4ef9);m:write_u32(code+26,p.stop)
+ elseif p.direct then m:write_u16(code,0x4ef9);m:write_u32(code+2,p.direct);p.stop=code+6
+ else m:write_u16(code,0xa000+4*p.slot);p.stop=code+2 end
+ m:write_u16(p.stop,0x60fe);m:write_u32(stack,p.stop)
+ for i,v in ipairs(p.args)do m:write_u32(stack+4*i,v)end
+ cpu.state.SR.value=0x2700;cpu.state.SP.value=stack;cpu.state.PC.value=code
+ phase='call';stable=0;last=nil;p.deadline=frame+120
+end
+emu.register_frame_done(function()
+ assert(#work_taps==2) -- retain passive taps for the whole probe lifetime
+ local ok,err=pcall(function()
+  frame=frame+1;assert(frame<3600,'overall deadline')
+  if phase=='boot' then
+   local ready=m:read_u8(cursor_font+0x26)==0 and m:read_u32(0x28)==handler and m:read_u32(cursor_font)>=0x400000 and m:read_u32(cursor_font)<0x800000
+   stable=ready and stable+1 or 0;if stable>=3 then start()end;return
+  end
+  local p=cases[index];if frame>=p.deadline then
+   local sp=cpu.state.SP.value;local t={};for i=0,20 do t[#t+1]=string.format('%08x',m:read_u32(sp+4*i))end
+   error('call deadline '..p.id..' PC '..string.format('%x',cpu.state.PC.value)..' SP '..string.format('%x',sp)..' STACK '..table.concat(t,' '))
+  end
+  local pc=cpu.state.PC.value;if pc~=p.stop and pc~=p.stop+2 then return end
+  assert(cpu.state.SP.value==stack+4,'stack mismatch '..p.id)
+  local sample=lcd.refresh();stable=sample==last and stable+1 or 1;last=sample
+  if stable<3 then return end
+  p.check();start()
+ end)
+ if not ok then print('FAIL text '..name..' '..(cases[index]and cases[index].id or phase)..' '..tostring(err));manager.machine:exit()end
+end)
