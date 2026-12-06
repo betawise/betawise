@@ -31,9 +31,6 @@ struct Cursor_t {
     bool pause;
 };
 
-// TODO: Resolve the Neo cursor address and layout for the running ROM version.
-#define CURSOR_STRUCT ((struct Cursor_t*)0x5C68)
-
 void _OS3K_ClearScreen(void);
 void _OS3K_SetCursor(uint8_t row, uint8_t col, CursorMode_e cursor_mode);
 void _OS3K_GetCursorPos(uint8_t* row, uint8_t* col);
@@ -106,6 +103,7 @@ void _DisplaySetCursor(uint8_t row, uint8_t col, CursorMode_e cursor_mode) {
     }
 
     bool clear_row = false;
+    struct Cursor_t* cursor = (struct Cursor_t*)_OS3K_GetBitmapCursorAddress();
     SetCursorMode(CURSOR_MODE_HIDE);
     if(row < 1 || row > g_Display.max_row) {
         if(row < 1) {
@@ -126,14 +124,14 @@ void _DisplaySetCursor(uint8_t row, uint8_t col, CursorMode_e cursor_mode) {
     }
     g_Display.row = row;
     g_Display.col = col;
-    CURSOR_STRUCT->pFont = g_Display.font;
-    CURSOR_STRUCT->x = ConsolePixelX(col);
-    if(CURSOR_STRUCT->x == g_Display.width) {
-        CURSOR_STRUCT->x--;
+    cursor->pFont = g_Display.font;
+    cursor->x = ConsolePixelX(col);
+    if(cursor->x == g_Display.width) {
+        cursor->x--;
     }
-    CURSOR_STRUCT->y = ConsolePixelY(row);
+    cursor->y = ConsolePixelY(row);
     if(clear_row) {
-        ClearPixels(0, CURSOR_STRUCT->y, g_Display.width, g_Display.font->height);
+        ClearPixels(0, cursor->y, g_Display.width, g_Display.font->height);
         uint16_t used = g_Display.max_row * g_Display.font->height;
         // In the LCD ring the bottom and top margins are adjacent.
         ClearPixels(0, ConsolePixelY(g_Display.max_row + 1),
@@ -295,10 +293,11 @@ int _DisplayPutChar(int c) {
     } else {
         SetCursorMode(CURSOR_MODE_HIDE);
     }
-    DrawGlyph(CURSOR_STRUCT->x, CURSOR_STRUCT->y, bitmap);
-    CURSOR_STRUCT->x += g_Display.font->max_width;
-    if(CURSOR_STRUCT->x == g_Display.width) {
-        CURSOR_STRUCT->x--;
+    struct Cursor_t* cursor = (struct Cursor_t*)_OS3K_GetBitmapCursorAddress();
+    DrawGlyph(cursor->x, cursor->y, bitmap);
+    cursor->x += g_Display.font->max_width;
+    if(cursor->x == g_Display.width) {
+        cursor->x--;
     }
     g_Display.col++;
     SetCursorMode(cursor_mode);

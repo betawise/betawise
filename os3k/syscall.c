@@ -17,6 +17,24 @@
 // Neo-only table marker; ROM-specific availability is cataloged under research.
 #define DEFINE_SYSCALL_NEO(index, name) DEFINE_SYSCALL(index, name)
 
+/* Read an embedded long from a reviewed Neo syscall implementation into D0.
+ * Assumes the Neo A-line dispatcher/table shape; no ROM-version address table.
+ * Keep instruction offsets private: this is not a general firmware API.
+ */
+#define DEFINE_ROM_EMBEDDED_LONG(index, offset, name) \
+    asm(".section .text." #name ",\"ax\""); \
+    asm(".balign 2"); \
+    asm(".global " #name); \
+    asm(#name ": movea.l 0x28.w,%a0"); \
+    asm("movea.l 14(%a0),%a0"); \
+    asm("movea.l 4*" #index "(%a0),%a0"); \
+    asm("move.l " #offset "(%a0),%d0"); \
+    asm("rts"); \
+    asm(".text");
+
+/* SetCursor begins with movem.l ..., then movea.l #cursor,a3. */
+DEFINE_ROM_EMBEDDED_LONG(1, 6, _OS3K_GetBitmapCursorAddress);
+
 DEFINE_SYSCALL(0, _OS3K_ClearScreen);
 DEFINE_SYSCALL(1, _OS3K_SetCursor);
 DEFINE_SYSCALL(2, _OS3K_GetCursorPos);

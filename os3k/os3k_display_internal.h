@@ -4,6 +4,8 @@
 #include "os3k.h"
 
 bool _OS3K_CallSysInt(uint32_t unused_zero, SysInt_e info, void* data);
+/* Neo-only private cursor address embedded in SetCursor; integer result in D0. */
+uintptr_t _OS3K_GetBitmapCursorAddress(void);
 
 void _DisplayClearScreen(void);
 void _DisplaySetCursor(uint8_t row, uint8_t col, CursorMode_e mode);

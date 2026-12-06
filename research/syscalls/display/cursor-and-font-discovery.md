@@ -27,8 +27,8 @@ cursor address is not stable:
 
 Neo SetCursor loads its cursor base directly (`movea.l #address,a3`). These are
 research observations, not entry points used by BibleWise. No manufacturer
-promise that this RAM remains fixed was found. BetaWise's existing `0x5C68`
-implementation is deliberately unchanged at the user's request.
+promise that this RAM remains fixed was found. BetaWise now derives the cursor
+pointer from SetCursor with an 18-byte private helper, rather than using `0x5C68`.
 
 AS3000 works through a different path: when the bitmap font query returns NULL,
 `os3k_display.c` delegates SetCursor and character output to the numbered native
@@ -120,11 +120,18 @@ claim about every firmware revision.
 
 BibleWise already uses the native editor, so its reading-view caret can continue
 to be managed by that editor. BetaWise's independent bitmap-font **console**
-renderer is the code still relying on `0x5C68`. Using the native editor for such
+renderer was the code relying on `0x5C68`. Using the native editor for such
 views would also delegate the caret, but requires editor/file/layout context.
 The discovered internal helpers do not currently supply an address-independent
 replacement for that console's cursor operations. No custom cursor or SDK
 behavior was implemented or changed by this research.
+
+The later [SetCursor decoder prototype](rasterop-discovery/cursor-discovery.md)
+derives the cursor structure itself from the public syscall's implementation,
+without calling those internal helpers or maintaining a version-address table.
+It passes the six inspected Neo images, including Scandinavian 3.8, and rejects
+AS3000. Production now uses the smaller unchecked variant described there;
+the fully validated decoder remains research code.
 
 Reproduce the vendor trace:
 
