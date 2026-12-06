@@ -1,3 +1,9 @@
+> Historical experiment: device sources, private runtime and build script have
+> moved to FileManager or been retired. Commands below describe the old layout,
+> not the maintained reproduction procedure. See
+> [FileManager USB](../../../../../applets/FileManager/USB.md) for current code
+> and tests. Historical compatibility results are not a new hardware pass.
+
 # AS3000 native-file MTP prototype
 
 This is a replaceable, uncommitted experiment for **AS3000 System 3.01** and

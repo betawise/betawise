@@ -84,6 +84,17 @@ workflow requires a script loader and `MP_PARSE_FILE_INPUT` execution, with
 source naming for tracebacks and explicit memory limits. This is proposed work,
 not functionality provided by the manager's raw move operation.
 
+## USB transfer
+
+Opening FileManager on supported hardware automatically starts MTP read/write
+mode. Connect USB; press **P** for PTP or **R/W** to change access policy.
+Reconnect after changing a connected session. Unplug and press Esc for local
+browsing; U resumes USB mode. The current backend is AS3000 System 3.01 only
+and converts AlphaWord/BetaWriter documents to UTF-8 `.txt` or `.md` views.
+Press X for optional read-only `.raw` exports. See
+[USB operation and tests](USB.md) for supported operations, ROM gating and
+host-compatibility limits.
+
 ## Later phases
 
 1. **Complete metadata and special-file handling.** Establish native enumeration,
@@ -95,14 +106,11 @@ not functionality provided by the manager's raw move operation.
    complete archive before retiring an old one; reject incomplete/checksum-invalid
    archives. Test interruption during programming and erase. No flash writes are
    implemented in this version.
-3. **USB object transport.** MTP maps naturally to applet folders and file objects
-   without exposing the allocator as a disk. First establish whether an applet
-   can control device/configuration descriptors, endpoints, setup requests,
-   transfer completion, and disconnect. Existing USB messages are still opaque;
-   their presence does not prove an applet can replace the ROM USB function.
-   A firmware change may be needed. Stage uploads until complete, resolve name
-   and tag collisions, and serialize host mutations with device-side editing.
-   Keep raw backup objects separate from converted text exports.
+3. **Extend USB object transport.** The AS3000 PTP/MTP prototype now runs in the
+   applet with explicit exclusive ownership. Qualify physical devices and desktop
+   clients, add a Neo backend, extend conversion to other applet formats, and
+   implement persistent upload recovery. Keep raw objects distinct from converted
+   text.
 
 MTP can use Windows' built-in driver ([Microsoft hardware vendor guidance](https://learn.microsoft.com/en-us/windows-hardware/drivers/portable/guidance-for-the-hardware-vendor)).
 That does not guarantee software-free transfers on every desktop platform;

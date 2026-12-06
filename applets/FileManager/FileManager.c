@@ -1,9 +1,12 @@
 #include "os3k.h"
+#include "Usb.h"
 
 APPLET_HEADER_BEGIN
-    APPLET_ID(0xA1F1)
+    APPLET_ID(FILE_MANAGER_ID)
     APPLET_NAME("File Manager")
     APPLET_INFO("Browse and manage applet files")
+    /* Allow selecting an empty folder, including USB uploads into our own. */
+    APPLET_FLAGS(0x40)
     APPLET_VERSION(0, 1, "a")
     APPLET_LANGUAGE_EN_US
 APPLET_HEADER_END
@@ -42,7 +45,7 @@ static void RedrawScreen(void) {
             name[32] = 0;
             DrawRow(2, name);
         } else DrawRow(2, "No installed applets");
-        DrawRow(4, "Up/Down  Enter:files");
+        DrawRow(4, "Up/Down Enter:files U:USB");
         return;
     }
     AppletGetName(g_state.folder, name);
@@ -68,6 +71,54 @@ static void RedrawScreen(void) {
 static void RefreshFiles(void) {
     g_state.count = g_state.choice = 0;
     g_state.scanCursor = 1;
+}
+
+static void DrawUsbScreen(bool ptp, bool writable, bool changed) {
+    ClearScreen();
+    DrawRow(1, ptp ? "PTP file transfer" : "MTP file transfer");
+    PutString(writable ? " (read/write)" : " (read only)");
+    DrawRow(2, changed ? "Mode changed: reconnect USB" :
+               writable ? "Read/write: connect USB now" : "Read only: connect USB now");
+    DrawRow(3, UsbRawEnabled() ? "UTF-8 text; raw export ON" : "UTF-8 text; raw export off");
+    DrawRow(4, ptp ? "M:MTP R/W:access X:raw Esc:files" :
+                     "P:PTP R/W:access X:raw Esc:files");
+}
+
+static void RunUsb(bool automatic) {
+    KeyMod_e key;
+    bool ptp = false, writable = true;
+    if(!UsbStart(ptp, writable)) {
+        /* Unsupported hardware keeps the ordinary browser on focus. */
+        if(!automatic) DisplayMessage(UsbErrorMessage());
+        return;
+    }
+    DrawUsbScreen(ptp, writable, false);
+    /* Own the foreground loop before cable attachment: the ROM's outer event
+     * pump must not enter its keyboard/Manager USB loop. Other IRQs still run. */
+    while(UsbActive()) {
+        UsbPoll();
+        ScanKeyboard();
+        key = GetKey(false);
+        if(key & KEY_MOD_KEY_UP) continue;
+        key &= 255;
+        if(key == KEY_ESC) break;
+        if((key == KEY_P && !ptp) || (key == KEY_M && ptp) ||
+           (key == KEY_R && writable) || (key == KEY_W && !writable) || key == KEY_X) {
+            /* A personality/access change ends the old session. Reconnection
+             * makes the host discard cached descriptors and object handles. */
+            UsbStop();
+            if(key == KEY_P || key == KEY_M) ptp = key == KEY_P;
+            else if(key == KEY_X) UsbSetRawEnabled(!UsbRawEnabled());
+            else writable = key == KEY_W;
+            if(!UsbStart(ptp, writable)) {
+                DisplayMessage(UsbErrorMessage());
+                break;
+            }
+            DrawUsbScreen(ptp, writable, true);
+        }
+    }
+    UsbStop();
+    if(g_state.files) RefreshFiles();
 }
 
 /* The public API has no enumeration call. Probe exact IDs incrementally,
@@ -229,10 +280,21 @@ void ProcessMessage(Message_e message, uint32_t param, uint32_t* status) {
             if(AppletGetName(i, name)) g_state.applets[g_state.appletCount++] = i;
         }
         RedrawScreen();
+        RunUsb(true);
+        RedrawScreen();
         return;
     }
-    if(message == MSG_KILLFOCUS) { g_state.active = false; return; }
+    if(message == MSG_KILLFOCUS) {
+        UsbStop();
+        g_state.active = false;
+        return;
+    }
     if(!g_state.active) return;
+    if(message == MSG_CHAR && (param == 'u' || param == 'U')) {
+        RunUsb(false);
+        RedrawScreen();
+        return;
+    }
     if(!g_state.files) {
         if(message != MSG_KEY || (param & KEY_MOD_KEY_UP)) return;
         if((param & 255) == KEY_UP && g_state.appletChoice) --g_state.appletChoice;
