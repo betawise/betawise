@@ -1,6 +1,7 @@
 # FileManager USB object transfer
 
-`Usb.c` owns the AS3000 PDIUSBD11 controller and EP0; `Mtp.c` handles object
+`Usb.c` owns EP0 and the AS3000 PDIUSBD11 backend; `UsbNeo.c` owns the
+Neo ISP1763 backend; `Mtp.c` handles object
 transactions; `UsbFiles.c` reads native metadata; `UsbText.c` adapts the ROM
 text scanner/inserter to UTF-8. These use ordinary applet RAM, the standard SDK
 linker and CRT. No research RAM loader, private syscall stubs, flash writer or
@@ -26,12 +27,16 @@ FileManager from inside an already-running stock keyboard USB loop.
 Unsupported hardware retains local browsing rather than showing a modal error
 on every focus.
 
-The backend currently accepts only reviewed **AS3000 System 3.01**. Source
-package SHA256:
+The AS3000 backend accepts reviewed **System 3.01**. Source package SHA256:
 `732dca63399d883071ce41cc07ad352fa19c506b7b8c307ace16d5c53e6f8708`.
 Before ROM-specific RAM/GPIO access it checks hardware level and FNV-1a
 `42ECA08F` over `4C0000..4FFFFF`. This is a revision guard, not authentication.
-Neo controller integration and physical USB acceptance remain unfinished.
+The Neo backend accepts reviewed **System 3.15 with ISP1763**, guarded by
+FNV-1a `CEF5154A` over `410000..46FFFF`, board selector and chip ID. It uses
+the native IRQ5 callback with a RAM thunk that preserves the interrupted A5.
+Other ROMs and older-controller Neo boards remain unsupported. See the
+[Neo integration notes](../../research/usb/file-manager-neo.md).
+Physical USB acceptance remains unfinished.
 
 ## Text objects
 
@@ -122,16 +127,17 @@ BetaWriter's [text source](../BetaWriter/TextSource.h) and
 [editing](../BetaWriter/Editing.c) use the same native byte repertoire.
 
 The exclusive foreground loop polls USB, ScanKeyboard and GetKey(false),
-excluding native connection/special-key applet switching. Only the USB CPU
-interrupt source stays masked; other interrupts remain enabled. Its mask,
+excluding native connection/special-key applet switching. AS3000 keeps its USB CPU
+interrupt source masked; Neo uses its owned IRQ5 callback. Other interrupts
+remain enabled. The callback, USB mask,
 GPIO, folder, idle-sleep and automatic-off settings are restored on exit.
 Physical On/Off is not blocked. Restoration does not resume an old host
 configuration: unplug before returning to native USB operation.
 
 ## Host compatibility
 
-Endpoints advertise eight-byte maximum packets. PTP versus MTP is not a
-packet-size choice. The minimal MTP personality advertises the Microsoft
+AS3000 endpoints advertise eight-byte maximum packets; Neo uses 64 bytes.
+PTP versus MTP is not a packet-size choice. The minimal MTP personality advertises the Microsoft
 extension/compatible-ID descriptor but lacks richer object-property operations;
 PTP omits that binding. Both use the same converted-object implementation.
 
@@ -150,8 +156,11 @@ From the Betawise root:
 
 ```sh
 make -C applets/FileManager -j2
+python3 tests/ui/check-small-list.py
 python3 applets/FileManager/tests/check-usb.py
+FILE_MANAGER_PACKET_SIZE=64 python3 applets/FileManager/tests/check-usb.py
 python3 applets/FileManager/tests/check-usb-applet.py
+python3 applets/FileManager/tests/check-usb-neo.py
 ```
 
 The synthetic test compiles the actual responder, native reader and converter
@@ -177,6 +186,24 @@ no screenshots/model inference or saved user session is used. Localhost socket
 permission is required, not VHCI/root. Generated RAM/flash/logs are disposable
 and deleted by default.
 
-2026-12-06: normal build, all synthetic cases, native A000 MTP read/write,
-native FF60 PTP read/write and FF60 PTP read-only cases passed. Neo USB,
-physical devices and desktop-client acceptance remain outside this result.
+The Neo runner installs FileManager with inert folder fixtures and no font
+applet. Its lists and USB status screen use the built-in nine-pixel small
+font. It covers 64-byte descriptors, odd/full/short bulk boundaries and ZLPs, interrupt events, EP0 stall recovery, native binary/text
+round trips, invalid/empty/cancelled uploads, and raw isolation. CPU assertions
+cover real IRQ5 dispatch with foreign foreground A5, Esc while attached,
+reacquisition, the compiled KillFocus handler and foreign-callback rejection.
+Screens use exact whole-screen bitmap comparison with three identical
+controller samples,
+normal cursor hide/restore calls and preserved guest registers/scratch RAM.
+See [reproduction and controller notes](../../research/usb/file-manager-neo.md).
+
+2026-12-06: build, eight- and 64-byte synthetic suites, the independent Neo
+controller contract test, all three AS3000 native cases and Neo FF60 MTP
+read/write, A000 PTP read/write and FF60 PTP read-only passed. Physical devices
+and desktop-client acceptance remain outside these results.
+
+Native-list follow-up: all Neo cases also verify seven-row list scrolling,
+Home/End selection and populated/empty file folders using the pinned ROM's
+proportional font. References are generated from explicit expected labels and
+independent geometry, never from captures. The SDK helper contract test covers
+on-demand labels and optional immediate widget drawing without retained tables.

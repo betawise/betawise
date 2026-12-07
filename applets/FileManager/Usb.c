@@ -1,6 +1,7 @@
 #include "os3k.h"
 #include "Usb.h"
-/* AS3000/PDIUSBD11 native-file MTP polling driver.
+#include "UsbNeo.h"
+/* Native-file MTP control plane; AS3000 PDIUSBD11 and Neo ISP1763 backends.
  * GPIO/I2C and EP0 are derived from the qualified MSC experiment. Transaction
  * and native-object handling live in Mtp.c; no disk image is synthesized. */
 #include "UsbFiles.h"
@@ -23,7 +24,7 @@ typedef uint32_t u32;
 static struct { u32 polls, i2c_errors, resets, setups, tx, rx, errors; } g_stats;
 #define T g_stats
 static u8 g_active, g_ptp, g_writable;
-static bool g_raw;
+static bool g_raw, g_neo;
 static u32 g_startError;
 static u8 g_savedDir, g_savedData, g_savedSel;
 static u32 g_savedImr;
@@ -49,9 +50,11 @@ const char* UsbErrorMessage(void) {
     case 5:
         return "USB controller did not respond";
     default:
-        return "USB requires AS3000 System 3.01";
+        return "USB requires AS3000 3.01 or Neo 3.15";
     }
 }
+
+uint8_t UsbPacketSize(void) { return g_neo ? 64 : 8; }
 
 bool UsbIsPtp(void) {
     return g_ptp;
@@ -75,7 +78,7 @@ static u16 ctrl_left;
 static u8 ctrlbuf[128] __attribute__((aligned(2))), halt_in, halt_out, cancel_left;
 static u8 devdesc[] = {18, 1, 0x10, 1, 0, 0, 0, 8, 0x1e, 8, 0xfd, 0xbd, 0, 1, 1, 2, 3, 1};
 /* Generic EP0 on D11 is index2/3; bulk EP1 index4/5; interrupt EP2 index6/7. */
-static const u8 cfgdesc[] = {9,    2, 39, 0, 1, 1, 0, 0x80, 50, 9, 4, 0, 0, 3, 6,    1, 1, 4, 7, 5,
+static u8 cfgdesc[] = {9,    2, 39, 0, 1, 1, 0, 0x80, 50, 9, 4, 0, 0, 3, 6,    1, 1, 4, 7, 5,
                              0x81, 2, 8,  0, 0, 7, 5, 1,    2,  8, 0, 0, 7, 5, 0x82, 3, 8, 0, 16};
 #include "Mtp.h"
 static void Lines(u8 scl, u8 sda) {
@@ -122,6 +125,7 @@ static u8 Get(u8 Last) {
     return v;
 }
 static void Cmd(u8 c) {
+    if(g_neo) return;
     Start();
     Put(0x36);
     Put(c);
@@ -141,14 +145,22 @@ static u8 Rd(void) {
     return v;
 }
 static void WriteRegister(u8 c, u8 v) {
+    if(g_neo) {
+        if(c == 0xD1) UsbNeoAddress(v & 127);
+        else if(c == 0xD8) UsbNeoConfigure(v != 0);
+        else UsbNeoStall(c == 0x42 ? 2 : c == 0x43 ? 3 : c == 0x44 ? 4 : 5, v != 0);
+        return;
+    }
     Cmd(c);
     Wr(v);
 }
 static u8 Full(u8 ep) {
+    if(g_neo) return UsbNeoFull(ep);
     Cmd(ep);
     return Rd() & 1;
 }
 static u16 Irq(void) {
+    if(g_neo) return UsbNeoPoll();
     Cmd(0xf4);
     Start();
     Put(0x35);
@@ -158,14 +170,17 @@ static u16 Irq(void) {
     return v;
 }
 static u8 Last(u8 ep) {
+    if(g_neo) return UsbNeoLast(ep);
     Cmd(0x40 + ep);
     return Rd();
 }
 static void ClearFifo(u8 ep) {
+    if(g_neo) { UsbNeoClear(ep); return; }
     Cmd(ep);
     Cmd(0xf2);
 }
 static void Transmit(u8 ep, const u8* p, u8 n) {
+    if(g_neo) { UsbNeoTransmit(ep, p, n); ++T.tx; return; }
     Cmd(ep);
     Cmd(0xf0);
     Start();
@@ -179,6 +194,7 @@ static void Transmit(u8 ep, const u8* p, u8 n) {
     T.tx++;
 }
 static u8 Receive(u8 ep, u8* p) {
+    if(g_neo) { ++T.rx; return UsbNeoReceive(ep, p); }
     Cmd(ep);
     Cmd(0xf0);
     Start();
@@ -213,8 +229,11 @@ static void Reset(void) {
     ctrl_left = 0;
     ctrl_zlp = 0;
     halt_in = halt_out = 0;
-    WriteRegister(0xd1, 0x80);
-    WriteRegister(0xd8, 0);
+    if(g_neo) UsbNeoReset();
+    else {
+        WriteRegister(0xd1, 0x80);
+        WriteRegister(0xd8, 0);
+    }
     MtpReset();
     ClearFifo(4);
     ClearFifo(5);
@@ -223,7 +242,7 @@ static void Reset(void) {
 static void Ctrl(const u8* p, u16 n, u16 requested) {
     ctrl_source = p;
     ctrl_left = n < requested ? n : requested;
-    ctrl_zlp = (ctrl_left < requested && (ctrl_left & 7) == 0);
+    ctrl_zlp = (ctrl_left < requested && (ctrl_left % UsbPacketSize()) == 0);
     control_status = 0;
 }
 static void StallControl(void) {
@@ -236,6 +255,7 @@ static void Setup(const u8* s) {
     u8 type = s[0], r = s[1];
     u16 value = Le16(s + 2), index = Le16(s + 4), len = Le16(s + 6);
     T.setups++;
+    if(g_neo) UsbNeoBeginSetup(s);
     ctrl_left = 0;
     ctrl_zlp = control_status = cancel_left = 0;
     if(type == 0x80 && r == 6) {
@@ -282,8 +302,9 @@ static void Setup(const u8* s) {
         }
     }
     if(type == 0 && r == 5 && value < 128 && index == 0 && len == 0) {
-        address_pending = 1;
+        address_pending = !g_neo;
         address_value = value;
+        if(g_neo) UsbNeoAddress(value);
         control_status = 1;
         return;
     }
@@ -356,7 +377,7 @@ static void Setup(const u8* s) {
     StallControl();
 }
 static void ControlPoll(void) {
-    u8 p[8];
+    u8 p[64];
     if(address_pending && control_status == 2 && !Full(3)) {
         WriteRegister(0xd1, 0x80 | address_value);
         address_pending = 0;
@@ -380,21 +401,24 @@ static void ControlPoll(void) {
     }
     if((ctrl_left || ctrl_zlp || control_status == 1) && !Full(3)) {
         if(ctrl_left) {
-            u8 n = ctrl_left > 8 ? 8 : ctrl_left;
+            u8 n = ctrl_left > UsbPacketSize() ? UsbPacketSize() : ctrl_left;
             Transmit(3, ctrl_source, n);
             ctrl_source += n;
             ctrl_left -= n;
+            if(g_neo && !ctrl_left && !ctrl_zlp) UsbNeoControlInDone();
         } else if(ctrl_zlp) {
             Transmit(3, ctrlbuf, 0);
             ctrl_zlp = 0;
+            if(g_neo) UsbNeoControlInDone();
         } else if(control_status == 1) {
-            Transmit(3, ctrlbuf, 0);
+            if(g_neo) UsbNeoStatusIn();
+            else Transmit(3, ctrlbuf, 0);
             control_status = 2;
         }
     }
 }
 static void BulkPoll(void) {
-    u8 p[8];
+    u8 p[64];
     if(!configuration)
         return;
     if(MtpCanReceive() && Full(5)) {
@@ -419,12 +443,19 @@ static void BulkPoll(void) {
 static bool SupportedRom(void) {
     u32 hardware = 0, hash = 2166136261u;
     g_startError = 1;
-    if(!CallSysInt(0, SYS_INT_GET_HW_LEVEL, &hardware) || hardware != 1)
+    if(!CallSysInt(0, SYS_INT_GET_HW_LEVEL, &hardware) || (hardware != 1 && hardware != 2))
         return false;
-    for(u32 a = 0x4C0000; a < 0x500000; ++a)
-        hash = (hash ^ REG8(a)) * 16777619u;
+    g_neo = hardware == 2;
+    u32 start = g_neo ? 0x410000 : 0x4C0000;
+    u32 end = g_neo ? 0x470000 : 0x500000;
+    for(u32 a = start; a < end; ++a) hash = (hash ^ REG8(a)) * 16777619u;
     g_startError = 2;
-    return hash == 0x42eca08fu;
+    if(hash != (g_neo ? 0xCEF5154Au : 0x42ECA08Fu)) return false;
+    /* Neo 3.15 chooses the older USB backend for board type 2. Do not probe
+     * ISP1763 registers on that board. Chip identity is checked before takeover. */
+    if(g_neo && REG8(0x41A) == 2) return false;
+    UsbFilesSetNeo(g_neo);
+    return true;
 }
 
 bool UsbStart(bool ptp, bool writable) {
@@ -451,28 +482,41 @@ bool UsbStart(bool ptp, bool writable) {
     g_savedAutoOff = IsAutoPowerOffEnabled();
     SetIdleSleepEnabled(false);
     SetAutoPowerOffEnabled(false);
-    g_savedDir = DIR;
-    g_savedData = DATA;
-    g_savedSel = SEL;
-    u16 sr = MaskInterrupts();
-    g_savedImr = IMR;
-    IMR = g_savedImr | 0x00100000;
-    RestoreInterrupts(sr);
+    if(!g_neo) {
+        g_savedDir = DIR;
+        g_savedData = DATA;
+        g_savedSel = SEL;
+        u16 sr = MaskInterrupts();
+        g_savedImr = IMR;
+        IMR = g_savedImr | 0x00100000;
+        RestoreInterrupts(sr);
+    }
     devdesc[10] = ptp ? 0xFD : 0xFE;
+    devdesc[7] = cfgdesc[22] = cfgdesc[29] = cfgdesc[36] = UsbPacketSize();
     configuration = address_pending = control_status = ctrl_zlp = 0;
     ctrl_left = cancel_left = halt_in = halt_out = 0;
     T.i2c_errors = T.errors = 0;
-    DATA &= ~6u;
-    SEL |= 6;
-    Lines(1, 1);
-    Cmd(0xF3);
-    Start();
-    Put(0x34);
-    Put(0x91);
-    Put(3);
-    Stop();
-    WriteRegister(0xD1, 0x80);
-    WriteRegister(0xD8, 0);
+    if(g_neo) {
+        g_startError = 5;
+        if(!UsbNeoStart()) {
+            FileSetFolder(g_savedFolder, NULL);
+            SetIdleSleepEnabled(g_savedSleep);
+            SetAutoPowerOffEnabled(g_savedAutoOff);
+            return false;
+        }
+    } else {
+        DATA &= ~6u;
+        SEL |= 6;
+        Lines(1, 1);
+        Cmd(0xF3);
+        Start();
+        Put(0x34);
+        Put(0x91);
+        Put(3);
+        Stop();
+        WriteRegister(0xD1, 0x80);
+        WriteRegister(0xD8, 0);
+    }
     g_active = 1;
     g_startError = 5;
     if(T.i2c_errors) {
@@ -499,24 +543,29 @@ void UsbStop(void) {
         return;
     /* Disconnect first; never resume an old host configuration. The user must
      * unplug before returning to native firmware USB operation. */
-    Cmd(0xF3);
-    Start();
-    Put(0x34);
-    Put(0x81);
-    Put(3);
-    Stop();
-    WriteRegister(0xD8, 0);
+    if(g_neo) UsbNeoStop();
+    else {
+        Cmd(0xF3);
+        Start();
+        Put(0x34);
+        Put(0x81);
+        Put(3);
+        Stop();
+        WriteRegister(0xD8, 0);
+    }
     MtpReset();
     FileClose();
     FileSetFolder(g_savedFolder, NULL);
-    DATA = g_savedData;
-    SEL = g_savedSel;
-    DIR = g_savedDir;
-    /* Keyboard polling may change other IMR bits while we own USB. Restore
-     * only our source, preserving those unrelated changes. */
-    u16 sr = MaskInterrupts();
-    IMR = (IMR & ~0x00100000u) | (g_savedImr & 0x00100000u);
-    RestoreInterrupts(sr);
+    if(!g_neo) {
+        DATA = g_savedData;
+        SEL = g_savedSel;
+        DIR = g_savedDir;
+        /* Keyboard polling may change other IMR bits while we own USB. Restore
+         * only our source, preserving those unrelated changes. */
+        u16 sr = MaskInterrupts();
+        IMR = (IMR & ~0x00100000u) | (g_savedImr & 0x00100000u);
+        RestoreInterrupts(sr);
+    }
     SetIdleSleepEnabled(g_savedSleep);
     SetAutoPowerOffEnabled(g_savedAutoOff);
     configuration = 0;

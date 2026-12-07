@@ -9,6 +9,7 @@ static uint8_t ram[0x40000], flash[0x100000];
 static uint32_t folder, nextAddress;
 static bool writable, ptp, raw;
 static unsigned count;
+static uint8_t packetSize = 8;
 
 uint8_t UsbFilesMemoryByte(uint32_t a) {
     if(a < sizeof ram) return ram[a];
@@ -26,6 +27,8 @@ static void Publish(void) {
     Put32(0xF4A, 0x1042); ram[0xF4E] = count;
     Put32(0x3446, 0x1042 + count*72);
 }
+uint8_t UsbPacketSize(void) { return packetSize; }
+void FixturePacketSize(uint8_t size) { packetSize = size; }
 bool UsbIsPtp(void) { return ptp; }
 bool UsbWritable(void) { return writable; }
 bool UsbRawEnabled(void) { return raw; }

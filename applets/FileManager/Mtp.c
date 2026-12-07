@@ -216,7 +216,7 @@ static u32 MatchingCount(void) {
 static void MakeResponse(u16 code, const u32* p, u8 count) {
     response_len = 12 + 4 * count;
     response_off = 0;
-    response_zlp = (response_len & 7) == 0;
+    response_zlp = (response_len % UsbPacketSize()) == 0;
     Put32(response, response_len);
     Put16(response + 4, 3);
     Put16(response + 6, code);
@@ -235,7 +235,7 @@ static void DataStart(u8 src, u32 n) {
     source = src;
     txsize = n + 12;
     txoff = 0;
-    need_zlp = (txsize & 7) == 0;
+    need_zlp = (txsize % UsbPacketSize()) == 0;
     phase = OUTPUT;
     MakeResponse(OK, 0, 0);
 }
@@ -250,7 +250,7 @@ static void QueueEvent(u16 code, u32 h) {
     Put32(event_bytes + 12, h);
     event_used = 0;
     event_left = 16;
-    event_zlp = 1;
+    event_zlp = (16 % UsbPacketSize()) == 0;
 }
 static void IndicesDeleted(u16 a, u16 i) {
     for(u16 h = 0; h < handle_count; h++)
@@ -736,7 +736,7 @@ int MtpCanReceive(void) {
     return phase != OUTPUT;
 }
 void MtpReceive(const u8* p, u8 n) {
-    if(n > 8) {
+    if(n > UsbPacketSize()) {
         MtpReset();
         return;
     }
@@ -761,7 +761,7 @@ void MtpReceive(const u8* p, u8 n) {
                 Command();
                 if(phase == OUTPUT)
                     used = 0;
-            } else if(used > len || n < 8)
+            } else if(used > len || n < UsbPacketSize())
                 MtpReset();
         }
         return;
@@ -861,7 +861,7 @@ int MtpTransmit(u8* p) {
     if(phase != OUTPUT)
         return -1;
     if(txoff < txsize) {
-        u8 n = txsize - txoff > 8 ? 8 : txsize - txoff;
+        u8 n = txsize - txoff > UsbPacketSize() ? UsbPacketSize() : txsize - txoff;
         for(u8 j = 0; j < n; j++) {
             u32 o = txoff + j;
             if(o < 12) {
@@ -897,8 +897,8 @@ int MtpTransmit(u8* p) {
     }
     if(response_off < response_len) {
         u8 n = response_len - response_off;
-        if(n > 8)
-            n = 8;
+        if(n > UsbPacketSize())
+            n = UsbPacketSize();
         for(u8 j = 0; j < n; j++)
             p[j] = response[response_off++];
         if(response_off == response_len && !response_zlp) {
@@ -918,7 +918,7 @@ int MtpTransmit(u8* p) {
 int MtpEvent(u8* p) {
 #if WRITABLE
     if(event_left) {
-        u8 n = event_left > 8 ? 8 : event_left;
+        u8 n = event_left > UsbPacketSize() ? UsbPacketSize() : event_left;
         for(u8 i = 0; i < n; i++)
             p[i] = event_bytes[event_used++];
         event_left -= n;

@@ -8,6 +8,7 @@ HEADER = struct.Struct('!5I')
 
 
 class Host:
+    packet_size = 8
     def __init__(self, reader, writer, out):
         self.r, self.w = reader, writer
         self.seq = 0
@@ -46,14 +47,14 @@ class Host:
                 if part is None:
                     return None
                 data.extend(part)
-                if len(part) < 8:
+                if len(part) < self.packet_size:
                     break
             await self.Packet(4)
             return bytes(data)
-        for offset in range(0, len(p), 8):
-            await self.Packet(4, 0, p[offset:offset+8])
+        for offset in range(0, len(p), self.packet_size):
+            await self.Packet(4, 0, p[offset:offset+self.packet_size])
         return await self.Packet(5, stall=stall)
 
     async def BulkOut(self, data):
-        for offset in range(0, len(data), 8):
-            await self.Packet(4, 1, data[offset:offset+8])
+        for offset in range(0, len(data), self.packet_size):
+            await self.Packet(4, 1, data[offset:offset+self.packet_size])

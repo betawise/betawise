@@ -1,6 +1,8 @@
 #ifndef FILE_MANAGER_USB_FILES_H
 #define FILE_MANAGER_USB_FILES_H
 #include <stdint.h>
+#include <stdbool.h>
+void UsbFilesSetNeo(bool neo);
 #define ASFS_APPS 32u
 struct UsbFilesName {
     uint32_t address;

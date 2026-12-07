@@ -1,12 +1,19 @@
-/* Read-only AS3000 System 3.01 native filesystem adapter. These addresses are
+/* AS3000 3.01 / Neo 3.15 native metadata adapter. These addresses are
  * ROM-specific: UsbStart verifies the fixed main-ROM fingerprint before entry.
- * 0xF42 is the native folder table; it is NOT a copied export directory.
+ * FOLDERS selects the native table, not a copied export directory.
  */
 #include "UsbFiles.h"
-#define RAM_END 0x40000u
-#define APP_TABLE 0x0d82u
-#define FOLDERS 0x0f42u
-#define CLIPBOARD 0x344au
+static bool g_neoFiles;
+void UsbFilesSetNeo(bool neo) { g_neoFiles = neo; }
+#define RAM_END (g_neoFiles ? 0x80000u : 0x40000u)
+#define FLASH_END (g_neoFiles ? 0x800000u : 0x500000u)
+#define APP_TABLE (g_neoFiles ? 0xE0Au : 0xD82u)
+#define FOLDERS (g_neoFiles ? 0xFD2u : 0xF42u)
+#define CLIPBOARD (g_neoFiles ? 0x34DAu : 0x344Au)
+#define HEAP_END (g_neoFiles ? 0x35DEu : 0x354Eu)
+#define HEAP_START (g_neoFiles ? 0x1509Cu : 0x4558u)
+#define LAST_FILE (g_neoFiles ? 0x34D6u : 0x3446u)
+#define FIRST_FILE (g_neoFiles ? 0x10D2u : 0x1042u)
 #define STRIDE 0x48u
 #ifndef ASFS_HOST
 uint8_t UsbFilesMemoryByte(uint32_t address) {
@@ -68,7 +75,7 @@ int UsbFilesFolder(uint16_t app, struct UsbFilesFolder* out) {
     out->name.literal = 3; /* APP fallback */
     uint32_t header = Be32(APP_TABLE + (uint32_t)app * 4);
     if(header && header != 0xffffffffu) {
-        if(header < 0x400000u || header > 0x4fff6cu || (header & 1) || Be32(header) != 0xc0ffeeadu)
+        if(header < 0x400000u || header > FLASH_END - 0x94u || (header & 1) || Be32(header) != 0xc0ffeeadu)
             return -1;
         out->app_id = Be16(header + 0x14);
         out->name.address = header + 0x18;
@@ -168,13 +175,13 @@ uint32_t UsbFilesMetadataHash(void) {
 }
 
 uint32_t UsbFilesTotalSpace(void) {
-    uint32_t ceiling = Be32(0x354E);
-    return ceiling >= 0x4558 && ceiling <= RAM_END ? ceiling - 0x4558 : 0;
+    uint32_t ceiling = Be32(HEAP_END);
+    return ceiling >= HEAP_START && ceiling <= RAM_END ? ceiling - HEAP_START : 0;
 }
 
 uint32_t UsbFilesFreeSlots(void) {
-    uint32_t last = Be32(0x3446), slots = 127;
-    while(last > 0x1042 && slots) {
+    uint32_t last = Be32(LAST_FILE), slots = 127;
+    while(last > FIRST_FILE && slots) {
         last -= 72;
         --slots;
     }

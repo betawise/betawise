@@ -10,7 +10,10 @@ USB transfer has a separate, stricter ROM/controller qualification; see
 
 Choose an installed applet with Up/Down and Enter. Its existing file table
 appears as a folder. Up/Down selects a file; R renames, M moves, D deletes,
-and Escape returns to the applet chooser. Names are limited to 15 bytes.
+and Escape returns to the applet chooser. Home/End jumps to the first/last
+entry. Neo uses its built-in proportional small font, five visible list rows
+and an inverted selection; no installed font applet is required. Names are
+limited to 15 bytes.
 The file view shows the ID, four-digit hexadecimal tag, and logical byte size.
 Delete and move require confirmation. Mutations use the native password prompt
 when file password protection is enabled.
@@ -41,7 +44,9 @@ as file extensions.
 
 There is no public enumeration call. The prototype probes exact nonzero IDs
 through `FileResolveId`, 128 per idle event, skipping clipboard and size-query
-selectors. It keeps up to 255 IDs (the inspected folder count is byte-sized).
+selectors. A flag-only timer wakes the foreground for successive slices;
+scanning is paused during USB and modal operations and cancelled on focus
+loss. It keeps up to 255 IDs (the inspected folder count is byte-sized).
 It does not assume a particular high/low byte partition or read ROM-specific
 RAM table addresses. Full enumeration costs up to 65,535 probes per refresh;
 latency on physical hardware remains to be measured. Entries appear as found.
@@ -94,8 +99,9 @@ not functionality provided by the manager's raw move operation.
 Opening FileManager on supported hardware automatically starts MTP read/write
 mode. Connect USB; press **P** for PTP or **R/W** to change access policy.
 Reconnect after changing a connected session. Unplug and press Esc for local
-browsing; U resumes USB mode. The current backend is AS3000 System 3.01 only
-and converts AlphaWord/BetaWriter documents to UTF-8 `.txt` or `.md` views.
+browsing; U resumes USB mode. Reviewed AS3000 System 3.01 and Neo System
+3.15 with ISP1763 are supported. Both convert AlphaWord/BetaWriter documents
+to UTF-8 `.txt` or `.md` views.
 Press X for optional read-only `.raw` exports. See
 [USB operation and tests](USB.md) for supported operations, ROM gating and
 host-compatibility limits.
@@ -111,9 +117,9 @@ host-compatibility limits.
    complete archive before retiring an old one; reject incomplete/checksum-invalid
    archives. Test interruption during programming and erase. No flash writes are
    implemented in this version.
-3. **Extend USB object transport.** The AS3000 PTP/MTP prototype now runs in the
+3. **Extend USB object transport.** AS3000 and Neo PTP/MTP backends run in the
    applet with explicit exclusive ownership. Qualify physical devices and desktop
-   clients, add a Neo backend, extend conversion to other applet formats, and
+   clients, extend conversion to other applet formats, and
    implement persistent upload recovery. Keep raw objects distinct from converted
    text.
 
@@ -133,7 +139,9 @@ listing and tag lookup, committed rename, and delete confirmation/cancellation h
 after fixing the odd-address stack initializer. See the
 [address-error investigation](../../research/file-manager/README.md) for the
 reproduction and extended validation workflow. Moves, full allocator/password
-policies, NEO and physical hardware remain unqualified.
+policies, Neo local rename/move UI and physical hardware remain unqualified.
+Neo USB uses a separate installed-app MAME suite with exact local screen
+assertions; see [USB validation](USB.md).
 
 The experimental B3 flash driver is private to this applet: `Flash.h`, `Flash.c`
 and `FlashWorker.S`. Both File Manager and its research probe use the standard
@@ -175,10 +183,9 @@ Validation: from the repository root, `python3 tests/ui/check-small-list.py`
 checks indexed/lazy navigation, empty/singleton lists, key filtering, callbacks,
 partial redraws, clipping and unsupported-display contracts.
 
-The Neo ISP1763 USB backend and its installed-app test runner are separate
-work in progress, outside this menu change. The USB integration results below
-were obtained with that backend in the working tree; reproducing those USB
-cases requires it. Host contracts and BibleWise/Writer picker tests do not.
+The Neo ISP1763 USB backend and installed-app test runner are included here.
+USB qualification is restricted to the reviewed firmware/controller profiles
+documented in [USB operation and tests](USB.md).
 
 The Neo USB runner
 (`python3 applets/FileManager/tests/check-usb-neo.py`) also

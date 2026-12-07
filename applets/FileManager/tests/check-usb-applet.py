@@ -48,7 +48,7 @@ async def Transaction(host, code, tid, params=(), payload=None, want=0x2001):
             data.extend(part)
         n, kind, actual_code, actual_tid = struct.unpack_from('<IHHI', data)
         assert n == len(data) and actual_tid == tid
-        if n % 8 == 0:
+        if n % host.packet_size == 0:
             assert await host.Packet(5, 1) == b''
         if kind == 3:
             assert actual_code == want, (hex(code), hex(actual_code))
@@ -234,6 +234,7 @@ async def Main():
     assert hashlib.sha256(full.read_bytes()).hexdigest() == \
         '732dca63399d883071ce41cc07ad352fa19c506b7b8c307ace16d5c53e6f8708'
     assert (args.roms/'asma3k/os3krom.os3kos').read_bytes() == full.read_bytes()
+    subprocess.run(['make', '-C', str(ROOT/'os3k'), '-j2'], check=True)
     subprocess.run(['make', '-C', str(HERE.parent), '-j2'], check=True)
     nm = ROOT/'toolchain/build/install/bin/m68k-elf-nm'
     symbols = {}

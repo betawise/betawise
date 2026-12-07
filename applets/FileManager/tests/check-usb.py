@@ -4,6 +4,7 @@
 No USB device, firmware image, network, emulator session or screen is used.
 """
 import ctypes
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -29,19 +30,21 @@ class Peer:
         self.tid = 0
 
     def Send(self, data):
-        for off in range(0, len(data), 8):
-            part = data[off:off+8]
+        size = self.lib.UsbPacketSize()
+        for off in range(0, len(data), size):
+            part = data[off:off+size]
             assert self.lib.MtpCanReceive()
             self.lib.MtpReceive(part, len(part))
 
     def Drain(self):
         packets = []
-        buf = ctypes.create_string_buffer(8)
+        size = self.lib.UsbPacketSize()
+        buf = ctypes.create_string_buffer(size)
         for _ in range(10000):
             if not self.lib.MtpHasOutput():
                 break
             n = self.lib.MtpTransmit(buf)
-            assert 0 <= n <= 8
+            assert 0 <= n <= size
             packets.append(buf.raw[:n])
         else:
             raise AssertionError('output did not finish')
@@ -53,7 +56,7 @@ class Peer:
                 data += packets[offset]
                 offset += 1
             assert len(data) == struct.unpack_from('<I', data)[0]
-            if len(data) % 8 == 0:
+            if len(data) % size == 0:
                 assert packets[offset] == b''
                 offset += 1
             containers.append(struct.unpack_from('<IHHI', data)[1:] + (data[12:],))
@@ -77,6 +80,9 @@ with tempfile.TemporaryDirectory(prefix='file-manager-usb-') as tmp:
                     str(HERE/'UsbFixture.c'),
                     '-o', str(library)], check=True)
     lib = ctypes.CDLL(str(library))
+    packetSize = int(os.environ.get('FILE_MANAGER_PACKET_SIZE', '8'))
+    assert packetSize in (8, 64)
+    lib.FixturePacketSize(packetSize)
     lib.MtpReceive.argtypes = [ctypes.c_char_p, ctypes.c_uint8]
     lib.FixtureEncoded.argtypes = [ctypes.c_char_p, ctypes.c_uint32]
     for ptp in (0, 1):
