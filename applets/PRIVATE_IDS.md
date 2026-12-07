@@ -11,6 +11,7 @@ its original header IDs/hashes; rebuild a fixture to obtain its private ID.
 | `0xFF02` | Incomplete font dialog demo | [source](../research/syscalls/dialog/demo/FontDialogDemo.c) |
 | `0xFF03` | Flash probe | [source](../research/flash-b3/FlashProbe.c) |
 | `0xFF04` | Power-key diagnostic | [source](../research/flash-b3/power-key/PowerKey.c) |
+| `0xFF05` | Dialog storage probe | [source](../tests/dialog/probe.c) |
 | `0xFF10` | Markdown editor probe | [source](../research/markdown/EditorProbe.c) |
 | `0xFF11` | Live Markdown probe | [source](../research/markdown/EditorProbe.c) |
 | `0xFF12` | Bitmap font probe | [source](../research/markdown/FontProbe.c) |

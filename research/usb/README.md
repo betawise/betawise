@@ -1,7 +1,7 @@
 # AlphaSmart device-side USB protocol
 
 For stock-ROM keyboard shortcuts and whether they can bootstrap WebUSB without
-an installed switcher applet, see [Stock USB mode entry](../../../betasync/research/usb/stock-mode-entry.md)
+an installed switcher applet, see `betasync/research/usb/stock-mode-entry.md`
 in the sibling BetaSync checkout.
 
 ## Standalone host-report sequence research

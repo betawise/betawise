@@ -1,6 +1,6 @@
 #include "os3k.h"
 APPLET_HEADER_BEGIN
- APPLET_ID(0xA1EC)
+ APPLET_ID(0xFF05)
  APPLET_NAME("Dialog storage probe")
  APPLET_INFO("Disposable SDK memory probe")
  APPLET_VERSION(1,0,' ')
