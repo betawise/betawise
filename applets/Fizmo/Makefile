@@ -21,6 +21,9 @@ build/libfizmo/%.o: build/libfizmo/%.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 build/libmonospaceif/%.o: build/libmonospaceif/%.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+# Prepared sources are shared by applet compilation and later host checks.
+# Preserve them when make infers an intermediate C -> object chain.
+.PRECIOUS: build/libfizmo/%.c build/libmonospaceif/%.c
 # Prepared sources do not exist until the preparation step.
 build/libfizmo/%.c build/libmonospaceif/%.c: build/prepared
 	@test -f $@
@@ -54,17 +57,24 @@ build/stack.o: stack.S
 HEAP_KIB ?= 64
 CPPFLAGS += -DFIZMO_HEAP_KIB=$(HEAP_KIB)
 
+HOST_LOCALE_SOURCES = $(addprefix build/libfizmo/tools/,$(addsuffix .c,i18n z_ucs stringmap list filesys)) \
+ build/libfizmo/locales/locale_data.c build/libfizmo/locales/libfizmo_locales.c
+HOST_HISTORY_SOURCES = build/libfizmo/interpreter/history.c $(HOST_LOCALE_SOURCES)
+
 .PHONY: check-locale
-check-locale: build/prepared
-	$(HOSTCC) -ffunction-sections -fdata-sections -I. -Ibuild/libfizmo tests/locale.c $(addprefix build/libfizmo/tools/,$(addsuffix .c,i18n z_ucs stringmap list filesys)) build/libfizmo/locales/locale_data.c build/libfizmo/locales/libfizmo_locales.c -Wl,--gc-sections -o build/locale-test
+check-locale: tests/locale.c $(HOST_LOCALE_SOURCES)
+	$(HOSTCC) -ffunction-sections -fdata-sections -I. -Ibuild/libfizmo $^ -Wl,--gc-sections -o build/locale-test
 	build/locale-test
 
 .PHONY: check-history
-check-history: build/prepared
-	$(HOSTCC) -ffunction-sections -fdata-sections -I. -Ibuild/libfizmo tests/history.c build/libfizmo/interpreter/history.c $(addprefix build/libfizmo/tools/,$(addsuffix .c,i18n z_ucs stringmap list filesys)) build/libfizmo/locales/locale_data.c build/libfizmo/locales/libfizmo_locales.c -Wl,--gc-sections -o build/history-test
+check-history: tests/history.c $(HOST_HISTORY_SOURCES)
+	$(HOSTCC) -ffunction-sections -fdata-sections -I. -Ibuild/libfizmo $^ -Wl,--gc-sections -o build/history-test
 	build/history-test
 
 .PHONY: check-memory
 check-memory: build/prepared
 	$(HOSTCC) -I. -Ibuild/libfizmo tests/memory.c vm_memory.c -Wl,--wrap=exit -o build/memory-test
 	build/memory-test
+
+.PHONY: check
+check: check-source check-locale check-history check-memory
