@@ -1,9 +1,9 @@
 # Fizmo for Neo (experimental)
 
-**Experimental artifact; not a general-release applet.** CI publishes Fizmo
-separately as `betawise-experimental-fizmo-*`; it is excluded from the normal
-applet bundle and default build. Install `BetaWiseTerminal-Medium.OS3KApp`
-from the fonts artifact alongside it. No stories are included.
+**Experimental; not included in CI artifacts or general releases.**
+It is built by `make all`, or build it separately as described below. Install
+`BetaWiseTerminal-Medium.OS3KApp` from the fonts artifact alongside it.
+No stories are included.
 
 This port has passed Zork RAM/ROM, save/restore and applet-switching tests in
 MAME using the 44×8 monospace display. Physical Neo hardware, other fonts,

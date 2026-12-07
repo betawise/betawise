@@ -203,21 +203,33 @@ Hello World, retain their registered IDs.
 
 ## Testing and contributing
 
-Run `python3 tests/check-doc-links.py` to check internal documentation links,
-anchors and linked images (requires `markdown-it-py` and Pillow).
-`python3 tests/check-applet-ids.py` checks local private-ID assignments.
+Initialize submodules and build the pinned toolchain with `make toolchain JOBS=2`.
+See [the CI workflow](.github/workflows/ci.yml) for system dependencies.
 
-The [CI workflow](.github/workflows/ci.yml) runs documentation and applet-ID
-checks, console parser tests, font conversion tests, and offline graphics/LCD
-reader and bitmap-comparator tests. It also builds the SDK, applets and fonts
-and runs QEMU relocation/startup, ABI bridge, setjmp and compiler-runtime checks.
-For firmware-driven applet tests and their local emulator/firmware prerequisites,
-see the [AS3000 MAME guide](tests/mame/asma3k/README.md) and
-[NEO MAME guide](tests/mame/asneo/README.md). The canonical NEO regression is
-`python3 tests/mame/asneo/check.py`; it builds current sources and validates
-LCD RAM locally with exact text and bitmap assertions using disposable sessions.
+Before each commit or push, run `make clean && make all && make check-all`.
+This verifies a fresh build followed by CI and local emulator checks.
+`make clean` removes generated build directories, test/research outputs and
+compiler/Python caches throughout the repository. It preserves `toolchain/`,
+submodule sources and private firmware inputs. Use `python3 tests/clean.py --dry-run` to inspect the cleanup list.
 
-See [TODO.md](TODO.md) for current work, known gaps, and applet ideas, and the
-[research index](research/README.md) for firmware and SDK findings.
-Contributions and bug reports are welcome through
+| Command | Purpose |
+| --- | --- |
+| `make all` | Build all applets and fonts, including experimental applets. EhBASIC remains excluded. |
+| `make check` | Run the complete firmware-free CI checks and builds. GitHub Actions uses this same command. |
+| `make check-emu` | Run the canonical Neo REPL/Logo and AS3000 firmware acceptance suites. |
+| `make check-all` | Run `check`, followed by `check-emu`. |
+
+The CI bundle excludes experimental FileManager, BetaWriter and Fizmo.
+`make -C applets built-applets` lists default build outputs; `make -C applets published-applets` selects the
+normal bundle independently of the build list.
+
+Emulator checks require private ROMs and sibling MAME executables; missing inputs
+fail validation. See the [AS3000 guide](tests/mame/asma3k/README.md) and
+[Neo guide](tests/mame/asneo/README.md). Override the runner paths with
+`make check-emu EMU_ARGS="--neo-mame /path/to/neodiag --as3000-mame /path/to/mame"`.
+Tests use disposable sessions and exact local text/bitmap assertions. Additional
+applet-specific scenarios remain required when those features change.
+
+See [TODO.md](TODO.md) for current work and the [research index](research/README.md)
+for firmware and SDK findings. Contributions and bug reports are welcome through
 [GitHub issues](https://github.com/betawise/betawise/issues).
