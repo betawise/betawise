@@ -1,0 +1,120 @@
+{
+  "story_sha256": "158f1f63b1302591bbce30e1ec23b17909d2a66e39403ed14593a75280b1e7f9",
+  "story_bytes": 84876,
+  "dynamic_bytes": 11859,
+  "read_only_bytes": 73017,
+  "firmware": "Neo 3.15 in MAME",
+  "font": "Terminal Medium 44x8",
+  "heap_reserved": 65536,
+  "stack_reserved": 8192,
+  "read_cache_with_tags": 2080,
+  "previous_full_copy": {
+    "story_sha256": "158f1f63b1302591bbce30e1ec23b17909d2a66e39403ed14593a75280b1e7f9",
+    "story_bytes": 84876,
+    "applet_ram": 153884,
+    "heap_reserved": 131072,
+    "stack_reserved": 8192,
+    "image_bytes": 89412,
+    "image_sha256": "c39236d6e630763e445b37683c5b9254f039f221db600784e7ac4db53ba5efa4",
+    "checkpoints": 20,
+    "source_unchanged": true,
+    "source_moved": true,
+    "rejected": 0,
+    "max_heap": 118636,
+    "max_stack_sp": 6370,
+    "source_and_save_allocated_after_compaction": 88064
+  },
+  "sources": {
+    "ram": {
+      "checkpoints": 20,
+      "source_unchanged": true,
+      "source_moved": true,
+      "source_initial_address": 90780,
+      "source_final_address": 331932,
+      "applet_ram": 90352,
+      "max_heap": 45620,
+      "max_stack_touched": 6372,
+      "max_stack_sp": 6370,
+      "rejected": 0,
+      "source_and_save_allocated_after_compaction": 88064,
+      "applet_and_files_after_compaction": 178416,
+      "stages": {
+        "initial room": {
+          "used": 19256,
+          "peak": 20294
+        },
+        "saved": {
+          "used": 20664,
+          "peak": 22610
+        },
+        "restored": {
+          "used": 24202,
+          "peak": 40980
+        },
+        "after switch": {
+          "used": 24352,
+          "peak": 40980
+        },
+        "restored after switch": {
+          "used": 26272,
+          "peak": 45620
+        },
+        "final inventory": {
+          "used": 26404,
+          "peak": 45620
+        }
+      }
+    },
+    "rom": {
+      "checkpoints": 20,
+      "source_unchanged": true,
+      "source_moved": false,
+      "source_initial_address": 4832858,
+      "source_final_address": 4832858,
+      "applet_ram": 90352,
+      "max_heap": 45620,
+      "max_stack_touched": 6372,
+      "max_stack_sp": 6370,
+      "rejected": 0,
+      "source_and_save_allocated_after_compaction": 3072,
+      "applet_and_files_after_compaction": 93424,
+      "stages": {
+        "initial room": {
+          "used": 19256,
+          "peak": 20294
+        },
+        "saved": {
+          "used": 20664,
+          "peak": 22610
+        },
+        "restored": {
+          "used": 24202,
+          "peak": 40980
+        },
+        "after switch": {
+          "used": 24352,
+          "peak": 40980
+        },
+        "restored after switch": {
+          "used": 26272,
+          "peak": 45620
+        },
+        "final inventory": {
+          "used": 26404,
+          "peak": 45620
+        }
+      }
+    }
+  },
+  "normal_image_bytes": 90946,
+  "normal_image_sha256": "6e85c87a13633330222bd88970eeeea9cb961b7348062f2d3498b2a211de9372",
+  "synthetic_sources": {
+    "sizes": [
+      84876,
+      131070
+    ],
+    "checkpoints_per_source": 6,
+    "heap_reserved": 65536,
+    "peak_heap": 10846
+  }
+}

@@ -2,8 +2,9 @@ APPLET_DIRS = $(patsubst %/Makefile,%,$(wildcard */Makefile))
 
 # EhBASIC's assembly workspace relocations need a separate fix.
 # FileManager is a prototype; native moves and hardware remain unqualified.
+# Fizmo ships only in its separate experimental CI artifact.
 # BetaWriter is opt-in to the repository build; its own default is A000.
-DISABLED_APPLETS ?= EhBASIC FileManager BetaWriter
+DISABLED_APPLETS ?= EhBASIC FileManager BetaWriter Fizmo
 SUBDIRS = $(filter-out $(DISABLED_APPLETS),$(APPLET_DIRS))
 
 CLEAN_SUBDIRS = $(APPLET_DIRS)

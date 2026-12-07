@@ -1,0 +1,2816 @@
+--- a/interpreter/fizmo.c
++++ b/interpreter/fizmo.c
+@@ -92,7 +92,7 @@
+ struct z_sound_interface *active_sound_interface = NULL;
+ 
+ uint8_t ver = 0;
+-uint8_t *header_extension_table;
++zaddr header_extension_table;
+ uint8_t header_extension_table_size;
+ 
+ //static int16_t maximum_z_story_size[]
+@@ -311,37 +311,11 @@
+         (long int)maximum_z_story_size[result->version-1] * 1024l);
+   */
+ 
+-  result->memory = (uint8_t*)fizmo_malloc((size_t)story_size);
+-
+-  *(result->memory) = result->version;
+-
+-  TRACE_LOG("Loading %li bytes from \"%s\".\n",
+-      story_size-1, story_stream->filename);
+-
+-  if (fsi->readchars(
+-        result->memory+1, (size_t)(story_size - 1), result->z_story_file)
+-      != (size_t)(story_size - 1))
+-  {
+-    story_filename = strdup(story_stream->filename);
+-
+-    if (fsi->closefile(result->z_story_file) == EOF)
+-      (void)i18n_translate(
+-          libfizmo_module_name,
+-          i18n_libfizmo_ERROR_WHILE_CLOSING_FILE_P0S,
+-          -0x0107,
+-          story_stream->filename);
+-
+-    i18n_translate_and_exit(
+-        libfizmo_module_name,
+-        i18n_libfizmo_ERROR_WHILE_READING_FILE_P0S,
+-        -0x0106,
+-        story_filename);
+-    free(story_filename);
+-  }
+-
+-  result->high_memory_end = result->memory + story_size - 1;
++  result->memory = vm_load(result->z_story_file, story_size);
++
++  result->high_memory_end = story_size - 1;
+   TRACE_LOG("High memory end: %x.\n",
+-      result->high_memory_end - result->memory);
++      result->high_memory_end);
+ 
+   //result->memory[0x1e] = 1;
+   //result->memory[0x1f] = 2;
+@@ -353,13 +327,13 @@
+       result->dynamic_memory_end - result->memory);
+ 
+   result->static_memory_end
+-    = result->memory + (story_size > 0xffff ? 0xffff : story_size);
++    = (story_size > 0xffff ? 0xffff : story_size);
+   TRACE_LOG("Static memory end: %x\n",
+-      result->static_memory_end - result->memory);
+-
+-  result->high_memory = result->memory + load_word(result->memory + 0x4);
++      result->static_memory_end);
++
++  result->high_memory = load_word(result->memory + 0x4);
+   TRACE_LOG("High memory: %x\n",
+-      result->high_memory - result->memory);
++      result->high_memory);
+ 
+   result->global_variables = result->memory + load_word(result->memory + 0xc);
+ 
+@@ -374,16 +348,15 @@
+     result->string_offset = 0;
+   }
+ 
+-  result->abbreviations_table = result->memory + load_word(result->memory+0x18);
+-
+-  result->property_defaults = result->memory + load_word(result->memory+0xa)-2;
++  result->abbreviations_table = load_word(result->memory+0x18);
++
++  result->property_defaults = load_word(result->memory+0xa)-2;
+ 
+   if (result->version <= 3)
+   {
+     result->object_size = 9;
+     result->object_tree
+-      = result->memory
+-      + load_word(result->memory + 0xa)
++      = load_word(result->memory + 0xa)
+       + 31*2
+       - result->object_size;
+     result->maximum_object_number = 255;
+@@ -396,8 +369,7 @@
+   {
+     result->object_size = 14;
+     result->object_tree
+-      = result->memory
+-      + load_word(result->memory + 0xa)
++      = load_word(result->memory + 0xa)
+       + 63*2
+       - result->object_size;
+     result->maximum_object_number = 65535;
+@@ -408,13 +380,13 @@
+   }
+ 
+   if (result->version == 1)
+-    result->alphabet_table = alphabet_table_v1;
++    result->alphabet_table = 0;
+   else if ((result->version >= 5) && (load_word(result->memory + 0x34)  != 0))
+-    result->alphabet_table = result->memory + load_word(result->memory + 0x34);
++    result->alphabet_table = load_word(result->memory + 0x34);
+   else
+-    result->alphabet_table = alphabet_table_after_v1;
+-
+-  result->dictionary_table = result->memory + load_word(result->memory+0x8);
++    result->alphabet_table = 0;
++
++  result->dictionary_table = load_word(result->memory+0x8);
+ 
+   // 8.2.1: In Versions 1 and 2, all games are "score games". In Version 3,
+   // if bit 1 of 'Flags 1' is clear then the game is a "score game"; if it
+@@ -441,8 +413,8 @@
+   result->serial_code[6] = (char)0;
+   result->checksum = load_word(result->memory + 0x1c);
+ 
+-  header_extension_table = result->memory + load_word(result->memory + 0x36);
+-  header_extension_table_size = load_word(header_extension_table);
++  header_extension_table = load_word(result->memory + 0x36);
++  header_extension_table_size = header_extension_table ? vm_word(header_extension_table) : 0;
+ 
+ #ifdef ENABLE_TRACING
+   if (active_sound_interface != NULL)
+@@ -1411,13 +1383,13 @@
+               errno);
+ 
+         TRACE_LOG("Loading %ld bytes.\n",
+-            (long int)(active_z_story->high_memory_end + 1 - z_mem));
++            (long int)(vm_dynamic_bytes));
+ 
+         if (fsi->readchars(
+               z_mem,
+-              (size_t)(active_z_story->high_memory_end + 1 - z_mem),
++              (size_t)(vm_dynamic_bytes),
+               active_z_story->z_story_file)
+-            != (size_t)(active_z_story->high_memory_end + 1 - z_mem))
++            != (size_t)(vm_dynamic_bytes))
+         {
+           i18n_translate_and_exit(
+               libfizmo_module_name,
+--- a/interpreter/fizmo.h
++++ b/interpreter/fizmo.h
+@@ -108,7 +108,7 @@
+ extern struct z_sound_interface *active_sound_interface;
+ extern struct z_story *active_z_story;
+ extern uint8_t ver;
+-extern uint8_t *header_extension_table;
++extern zaddr header_extension_table;
+ extern uint8_t header_extension_table_size;
+ 
+ #ifndef DISABLE_BLOCKBUFFER
+--- a/interpreter/object.c
++++ b/interpreter/object.c
+@@ -42,11 +42,11 @@
+ #include "../locales/libfizmo_locales.h"
+ 
+ 
+-/*@dependent@*/ static uint8_t *get_object_address(uint16_t object_number)
++/*@dependent@*/ static zaddr get_object_address(uint16_t object_number)
+ {
+   TRACE_LOG("Reading object address from object %d.\n", object_number);
+   TRACE_LOG("Object tree at $%lx.\n",
+-    (unsigned long int)(active_z_story->object_tree - z_mem));
++    (unsigned long int)(active_z_story->object_tree));
+   TRACE_LOG("Object size: %d bytes.\n", active_z_story->object_size);
+ 
+ #ifdef STRICT_Z
+@@ -56,13 +56,13 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_object_address",
+-        (unsigned int)(current_instruction_location - z_mem));
+-    streams_latin1_output(" ");
+-    i18n_translate(
+-        libfizmo_module_name,
+-        i18n_libfizmo_OBJECT_NUMBER_0_IS_NOT_VALID);
+-    streams_latin1_output("\n");
+-    return NULL;
++        (unsigned int)(current_instruction_location));
++    streams_latin1_output(" ");
++    i18n_translate(
++        libfizmo_module_name,
++        i18n_libfizmo_OBJECT_NUMBER_0_IS_NOT_VALID);
++    streams_latin1_output("\n");
++    return 0;
+   }
+ 
+   if (object_number > active_z_story->maximum_object_number)
+@@ -71,7 +71,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_object_address",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -79,13 +79,13 @@
+         (long int)object_number,
+         (long int)ver);
+     streams_latin1_output("\n");
+-    return NULL;
++    return 0;
+   }
+ #endif // STRICT_Z
+ 
+   TRACE_LOG("Returning $%lx as object address.\n",
+       (unsigned long int)(active_z_story->object_tree
+-      + (active_z_story->object_size * object_number) - z_mem));
++      + (active_z_story->object_size * object_number)));
+ 
+   return active_z_story->object_tree
+     + (active_z_story->object_size * object_number);
+@@ -94,7 +94,7 @@
+ 
+ static uint8_t get_object_attribute(uint16_t object_number, uint8_t attribute_number)
+ {
+-  uint8_t *object_address = get_object_address(object_number);
++  zaddr object_address = get_object_address(object_number);
+   uint8_t byte_number;
+   uint8_t attribute_byte_value;
+   uint8_t attribute_bit_mask;
+@@ -103,17 +103,17 @@
+       attribute_number, object_number);
+ 
+ #ifdef STRICT_Z
+-  if (object_address == NULL)
++  if (object_address == 0)
+   {
+     i18n_translate(
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_object_attribute",
+-        (unsigned int)(current_instruction_location - z_mem));
+-    streams_latin1_output(" ");
+-    i18n_translate(
+-        libfizmo_module_name,
+-        i18n_libfizmo_NULL_POINTER_RECEIVED);
++        (unsigned int)(current_instruction_location));
++    streams_latin1_output(" ");
++    i18n_translate(
++        libfizmo_module_name,
++        i18n_libfizmo_0_POINTER_RECEIVED);
+     streams_latin1_output("\n");
+     return 0;
+   }
+@@ -124,7 +124,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_object_attribute",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -139,7 +139,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_object_attribute",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -154,7 +154,7 @@
+   byte_number = attribute_number >> 3;
+   TRACE_LOG("Accessing attribute byte number %d.\n", byte_number);
+ 
+-  attribute_byte_value = object_address[byte_number];
++  attribute_byte_value = vm_byte(object_address + (byte_number));
+   TRACE_LOG("Attribute byte value: $%x.\n", attribute_byte_value);
+ 
+   attribute_bit_mask = (uint8_t)(0x80 >> (attribute_number & 0x7));
+@@ -170,7 +170,7 @@
+ static void set_object_attribute(uint16_t object_number, uint8_t attribute_number,
+     uint8_t new_attribute_value)
+ {
+-  uint8_t *object_address = get_object_address(object_number);
++  zaddr object_address = get_object_address(object_number);
+   uint8_t byte_number;
+   uint8_t attribute_bit_mask;
+ 
+@@ -184,7 +184,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "set_object_attribute",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -199,7 +199,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "set_object_attribute",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -210,17 +210,17 @@
+     return;
+   }
+ 
+-  if (object_address == NULL)
++  if (object_address == 0)
+   {
+     i18n_translate(
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "set_object_attribute",
+-        (unsigned int)(current_instruction_location - z_mem));
+-    streams_latin1_output(" ");
+-    i18n_translate(
+-        libfizmo_module_name,
+-        i18n_libfizmo_NULL_POINTER_RECEIVED);
++        (unsigned int)(current_instruction_location));
++    streams_latin1_output(" ");
++    i18n_translate(
++        libfizmo_module_name,
++        i18n_libfizmo_0_POINTER_RECEIVED);
+     streams_latin1_output("\n");
+     return;
+   }
+@@ -230,25 +230,25 @@
+   TRACE_LOG("Accessing attribute byte number %d.\n", byte_number);
+ 
+   TRACE_LOG("Previous attribute byte value: $%x.\n",
+-      object_address[byte_number]);
++      vm_byte(object_address + (byte_number)));
+ 
+   attribute_bit_mask = (uint8_t)(0x80 >> (attribute_number & 0x7));
+ 
+   if (new_attribute_value == 0)
+   {
+     attribute_bit_mask = ~attribute_bit_mask;
+-    object_address[byte_number] &= attribute_bit_mask;
++    vm_store_byte(object_address + (byte_number), vm_byte(object_address + (byte_number)) & (attribute_bit_mask));
+   }
+   else
+-    object_address[byte_number] |= attribute_bit_mask;
+-
+-  TRACE_LOG("Final attribute byte value: $%x.\n", object_address[byte_number]);
++    vm_store_byte(object_address + (byte_number), vm_byte(object_address + (byte_number)) | (attribute_bit_mask));
++
++  TRACE_LOG("Final attribute byte value: $%x.\n", vm_byte(object_address + (byte_number)));
+ }
+ 
+ 
+ static uint16_t get_object_node_number(uint16_t object_number, uint8_t node_type)
+ {
+-  uint8_t *object_address = get_object_address(object_number);
++  zaddr object_address = get_object_address(object_number);
+ 
+ #ifdef STRICT_Z
+   if (object_number == 0)
+@@ -257,7 +257,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_object_node_number",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -272,7 +272,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_object_node_number",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -283,17 +283,17 @@
+     return 0;
+   }
+ 
+-  if (object_address == NULL)
++  if (object_address == 0)
+   {
+     i18n_translate(
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_object_node_number",
+-        (unsigned int)(current_instruction_location - z_mem));
+-    streams_latin1_output(" ");
+-    i18n_translate(
+-        libfizmo_module_name,
+-        i18n_libfizmo_NULL_POINTER_RECEIVED);
++        (unsigned int)(current_instruction_location));
++    streams_latin1_output(" ");
++    i18n_translate(
++        libfizmo_module_name,
++        i18n_libfizmo_0_POINTER_RECEIVED);
+     streams_latin1_output("\n");
+     return 0;
+   }
+@@ -306,7 +306,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_object_node_number",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -320,10 +320,10 @@
+ 
+   if (ver <= 3)
+     return
+-      *(object_address + active_z_story->object_node_number_index + node_type);
++      vm_byte((object_address + active_z_story->object_node_number_index + node_type));
+ 
+   else
+-    return load_word(object_address
++    return vm_word(object_address
+         + active_z_story->object_node_number_index
+         + node_type*2);
+ }
+@@ -332,7 +332,7 @@
+ static void set_object_node_number(uint16_t object_number, uint8_t node_type,
+     uint16_t new_node_number)
+ {
+-  uint8_t *object_address = get_object_address(object_number);
++  zaddr object_address = get_object_address(object_number);
+ 
+ #ifdef STRICT_Z
+   if (object_number == 0)
+@@ -341,7 +341,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "set_object_node_number",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -357,7 +357,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "set_object_node_number",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -376,7 +376,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "set_object_node_number",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -386,36 +386,34 @@
+     return;
+   }
+ 
+-  if (object_address == NULL)
++  if (object_address == 0)
+   {
+     i18n_translate(
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "set_object_node_number",
+-        (unsigned int)(current_instruction_location - z_mem));
+-    streams_latin1_output(" ");
+-    i18n_translate(
+-        libfizmo_module_name,
+-        i18n_libfizmo_NULL_POINTER_RECEIVED);
++        (unsigned int)(current_instruction_location));
++    streams_latin1_output(" ");
++    i18n_translate(
++        libfizmo_module_name,
++        i18n_libfizmo_0_POINTER_RECEIVED);
+     streams_latin1_output("\n");
+     return;
+   }
+ #endif // STRICT_Z
+ 
+   if (ver <= 3)
+-    *(object_address + active_z_story->object_node_number_index + node_type)
+-      = new_node_number;
++    vm_store_byte((object_address + active_z_story->object_node_number_index + node_type), new_node_number);
+ 
+   else
+-    store_word
+-      (object_address + active_z_story->object_node_number_index + node_type*2,
++    vm_store_word(object_address + active_z_story->object_node_number_index + node_type*2,
+        new_node_number);
+ }
+ 
+ 
+-/*@dependent@*/ uint8_t *get_objects_property_table(uint16_t object_number)
+-{
+-  uint8_t *object_address = get_object_address(object_number);
++/*@dependent@*/ zaddr get_objects_property_table(uint16_t object_number)
++{
++  zaddr object_address = get_object_address(object_number);
+ 
+ #ifdef STRICT_Z
+   if (object_number == 0)
+@@ -424,13 +422,13 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_objects_property_table",
+-        (unsigned int)(current_instruction_location - z_mem));
+-    streams_latin1_output(" ");
+-    i18n_translate(
+-        libfizmo_module_name,
+-        i18n_libfizmo_OBJECT_NUMBER_0_IS_NOT_VALID);
+-    streams_latin1_output("\n");
+-    return NULL;
++        (unsigned int)(current_instruction_location));
++    streams_latin1_output(" ");
++    i18n_translate(
++        libfizmo_module_name,
++        i18n_libfizmo_OBJECT_NUMBER_0_IS_NOT_VALID);
++    streams_latin1_output("\n");
++    return 0;
+   }
+ 
+   if (object_number > active_z_story->maximum_object_number)
+@@ -439,7 +437,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_objects_property_table",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -447,20 +445,20 @@
+         (long int)object_number,
+         (long int)ver);
+     streams_latin1_output("\n");
+-    return NULL;
+-  }
+-
+-  if (object_address == NULL)
++    return 0;
++  }
++
++  if (object_address == 0)
+   {
+     i18n_translate(
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "set_object_node_number",
+-        (unsigned int)(current_instruction_location - z_mem));
+-    streams_latin1_output(" ");
+-    i18n_translate(
+-        libfizmo_module_name,
+-        i18n_libfizmo_NULL_POINTER_RECEIVED);
++        (unsigned int)(current_instruction_location));
++    streams_latin1_output(" ");
++    i18n_translate(
++        libfizmo_module_name,
++        i18n_libfizmo_0_POINTER_RECEIVED);
+     streams_latin1_output("\n");
+     return 0;
+   }
+@@ -468,10 +466,10 @@
+ 
+   TRACE_LOG("Property table of object %d is at $%x.\n",
+       object_number,
+-      load_word(object_address + active_z_story->object_property_index));
++      vm_word(object_address + active_z_story->object_property_index));
+ 
+   return
+-    z_mem + load_word(object_address + active_z_story->object_property_index);
++    vm_word(object_address + active_z_story->object_property_index);
+ }
+ 
+ 
+@@ -488,7 +486,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "unlink_object",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -503,7 +501,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "unlink_object",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -593,7 +591,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_sibling",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -611,7 +609,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_sibling",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -651,7 +649,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_child",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -669,7 +667,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_child",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -709,7 +707,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_parent",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -726,7 +724,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_parent",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -761,7 +759,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_jin",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -778,7 +776,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_jin",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -797,7 +795,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_jin",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -829,7 +827,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_set_attr",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -844,7 +842,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_set_attr",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -861,7 +859,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_set_attr",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -889,7 +887,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_test_attr",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -905,7 +903,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_test_attr",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -923,7 +921,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_test_attr",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -953,7 +951,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_remove_attr",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -994,7 +992,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_clear_attr",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -1009,7 +1007,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_clear_attr",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -1026,7 +1024,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_clear_attr",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -1054,7 +1052,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_remove_attr",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+--- a/interpreter/object.h
++++ b/interpreter/object.h
+@@ -41,7 +41,7 @@
+ #define OBJECT_NODE_SIBLING 1
+ #define OBJECT_NODE_CHILD 2
+ 
+-/*@dependent@*/ uint8_t *get_objects_property_table(uint16_t object_number);
++/*@dependent@*/ zaddr get_objects_property_table(uint16_t object_number);
+ 
+ void opcode_get_sibling(void);
+ void opcode_get_parent(void);
+--- a/interpreter/output.c
++++ b/interpreter/output.c
+@@ -263,8 +263,8 @@
+ void opcode_get_cursor_array(void)
+ {
+   TRACE_LOG("Opcode: GET_CURSOR\n");
+-  store_word(z_mem + op[0]    , active_interface->get_cursor_row());
+-  store_word(z_mem + op[0] + 1, active_interface->get_cursor_column());
++  vm_store_word(op[0]    , active_interface->get_cursor_row());
++  vm_store_word(op[0] + 1, active_interface->get_cursor_column());
+ }
+ 
+ 
+--- a/interpreter/property.c
++++ b/interpreter/property.c
+@@ -44,23 +44,23 @@
+ #include "../locales/libfizmo_locales.h"
+ 
+ 
+-static uint8_t get_property_length(uint8_t *property)
++static uint8_t get_property_length(zaddr property)
+ {
+   uint8_t length_and_number;
+   uint8_t length;
+ 
+ #ifdef STRICT_Z
+-  if (property == NULL)
++  if (property == 0)
+   {
+     i18n_translate(
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_property_length",
+-        (unsigned int)(current_instruction_location - z_mem));
+-    streams_latin1_output(" ");
+-    i18n_translate(
+-        libfizmo_module_name,
+-        i18n_libfizmo_NULL_POINTER_RECEIVED);
++        (unsigned int)(current_instruction_location));
++    streams_latin1_output(" ");
++    i18n_translate(
++        libfizmo_module_name,
++        i18n_libfizmo_0_POINTER_RECEIVED);
+     streams_latin1_output("\n");
+     return 0;
+   }
+@@ -68,16 +68,16 @@
+ 
+   if (ver <= 3)
+   {
+-    return (*property >> 5) + 1;
++    return (vm_byte(property) >> 5) + 1;
+   }
+   else
+   {
+-    length_and_number = *property;
+-    TRACE_LOG("Property-byte: %x.\n", *property);
++    length_and_number = vm_byte(property);
++    TRACE_LOG("Property-byte: %x.\n", vm_byte(property));
+ 
+     if ((length_and_number & 0x80) != 0)
+     {
+-      TRACE_LOG("Property-byte: %x.\n", *(property+1));
++      TRACE_LOG("Property-byte: %x.\n", vm_byte((property+1)));
+       // 12.4.2.1 If the top bit (bit 7) of the first size byte is set,
+       // then there are two size-and-number bytes as follows. In the
+       // first byte, bits 0 to 5 contain the property number; bit 6 is
+@@ -86,7 +86,7 @@
+       // data length, counting in bytes; bit 6 is undetermined (it is set
+       // in Infocom story files, but clear in Inform ones); bit 7 is always
+         // set.
+-      length = *(++property) & 0x3f;
++      length = vm_byte((++property)) & 0x3f;
+ 
+       // 12.4.2.1.1  A value of 0 as property data length (in the
+       // second byte) should be interpreted as a length of 64. (Inform
+@@ -108,20 +108,20 @@
+ }
+ 
+ 
+-static inline uint8_t get_property_length_code_size(uint8_t *property)
+-{
+-#ifdef STRICT_Z
+-  if (property == NULL)
++static inline uint8_t get_property_length_code_size(zaddr property)
++{
++#ifdef STRICT_Z
++  if (property == 0)
+   {
+     i18n_translate(
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_property_length_code_size",
+-        (unsigned int)(current_instruction_location - z_mem));
+-    streams_latin1_output(" ");
+-    i18n_translate(
+-        libfizmo_module_name,
+-        i18n_libfizmo_NULL_POINTER_RECEIVED);
++        (unsigned int)(current_instruction_location));
++    streams_latin1_output(" ");
++    i18n_translate(
++        libfizmo_module_name,
++        i18n_libfizmo_0_POINTER_RECEIVED);
+     streams_latin1_output("\n");
+     return 0;
+   }
+@@ -129,7 +129,7 @@
+ 
+   // 12.4.2.1 If the top bit (bit 7) of the first size byte is set,
+   // then there are two size-and-number bytes [...]
+-  if ((ver >= 4) && ((*property & 0x80) != 0))
++  if ((ver >= 4) && ((vm_byte(property) & 0x80) != 0))
+     return 2;
+   else
+     return 1;
+@@ -145,7 +145,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_default_property_value",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -160,7 +160,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_default_property_value",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -172,14 +172,14 @@
+   }
+ #endif // STRICT_Z
+ 
+-  return load_word(active_z_story->property_defaults + property_number*2);
+-}
+-
+-
+-/*@dependent@*/ /*@null@*/ static uint8_t *get_objects_first_property(
++  return vm_word(active_z_story->property_defaults + property_number*2);
++}
++
++
++/*@dependent@*/ /*@null@*/ static zaddr get_objects_first_property(
+     uint16_t object_number)
+ {
+-  uint8_t *property_table_index = get_objects_property_table(object_number);
++  zaddr property_table_index = get_objects_property_table(object_number);
+   uint8_t length_and_number;
+ 
+ #ifdef STRICT_Z
+@@ -189,13 +189,13 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_objects_first_property",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+         i18n_libfizmo_OBJECT_NUMBER_0_IS_NOT_VALID);
+     streams_latin1_output("\n");
+-    return NULL;
++    return 0;
+   }
+ 
+   if (object_number > active_z_story->maximum_object_number)
+@@ -204,7 +204,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_objects_first_property",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -212,38 +212,38 @@
+         (long int)object_number,
+         (long int)ver);
+     streams_latin1_output("\n");
+-    return NULL;
+-  }
+-
+-  if (property_table_index == NULL)
++    return 0;
++  }
++
++  if (property_table_index == 0)
+   {
+     i18n_translate(
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_objects_first_property",
+-        (unsigned int)(current_instruction_location - z_mem));
+-    streams_latin1_output(" ");
+-    i18n_translate(
+-        libfizmo_module_name,
+-        i18n_libfizmo_NULL_POINTER_RECEIVED);
+-    streams_latin1_output("\n");
+-    return NULL;
++        (unsigned int)(current_instruction_location));
++    streams_latin1_output(" ");
++    i18n_translate(
++        libfizmo_module_name,
++        i18n_libfizmo_0_POINTER_RECEIVED);
++    streams_latin1_output("\n");
++    return 0;
+   }
+ #endif // STRICT_Z
+ 
+   TRACE_LOG("Property table located at $%lx.\n",
+-    (unsigned long int)(property_table_index - z_mem));
++    (unsigned long int)(property_table_index));
+ 
+   TRACE_LOG("Skipping property name (%d+1 bytes).\n",
+-      (*property_table_index)*2);
+-  property_table_index += (*property_table_index)*2 + 1;
+-
+-  length_and_number = *property_table_index;
++      (vm_byte(property_table_index))*2);
++  property_table_index += (vm_byte(property_table_index))*2 + 1;
++
++  length_and_number = vm_byte(property_table_index);
+ 
+   if (length_and_number == 0)
+   {
+     TRACE_LOG("Object %d has no properties.\n", object_number);
+-    return NULL;
++    return 0;
+   }
+   else
+   {
+@@ -263,60 +263,60 @@
+ }
+ 
+ 
+-/*@null@*/ /*@dependent@*/ static uint8_t *get_objects_next_property(
+-    /*@dependent@*/ uint8_t *property_index)
++/*@null@*/ /*@dependent@*/ static zaddr get_objects_next_property(
++    /*@dependent@*/ zaddr property_index)
+ {
+   uint8_t length_code_size;
+   uint8_t length;
+   uint8_t length_and_number;
+ 
+ #ifdef STRICT_Z
+-  if (property_index == NULL)
++  if (property_index == 0)
+   {
+     i18n_translate(
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_objects_next_property",
+-        (unsigned int)(current_instruction_location - z_mem));
+-    streams_latin1_output(" ");
+-    i18n_translate(
+-        libfizmo_module_name,
+-        i18n_libfizmo_NULL_POINTER_RECEIVED);
+-    streams_latin1_output("\n");
+-    return NULL;
++        (unsigned int)(current_instruction_location));
++    streams_latin1_output(" ");
++    i18n_translate(
++        libfizmo_module_name,
++        i18n_libfizmo_0_POINTER_RECEIVED);
++    streams_latin1_output("\n");
++    return 0;
+   }
+ #endif // STRICT_Z
+ 
+   TRACE_LOG("Looking for next property behind property %d.\n",
+-      *property_index & 0x1f);
+-
+-  if (*property_index == 0)
+-    return NULL;
++      vm_byte(property_index) & 0x1f);
++
++  if (vm_byte(property_index) == 0)
++    return 0;
+ 
+   length_code_size = get_property_length_code_size(property_index);
+   length = get_property_length(property_index);
+   TRACE_LOG("Property %d has a length of %d and a length-code-size of %d.\n",
+-      *property_index & 0x1f, length, length_code_size);
++      vm_byte(property_index) & 0x1f, length, length_code_size);
+ 
+   property_index += length + length_code_size;
+-  length_and_number = *property_index;
++  length_and_number = vm_byte(property_index);
+ 
+ 
+   if (length_and_number == 0)
+   {
+     TRACE_LOG("No property behind current property.\n");
+-    return NULL;
++    return 0;
+   }
+   else
+   {
+ #ifdef ENABLE_TRACING
+     if (ver <= 3)
+     {
+-      TRACE_LOG("Returning address of property %d.\n", *property_index & 0x1f);
++      TRACE_LOG("Returning address of property %d.\n", vm_byte(property_index) & 0x1f);
+     }
+     else
+     {
+-      TRACE_LOG("Returning address of property %d.\n", *property_index & 0x3f);
++      TRACE_LOG("Returning address of property %d.\n", vm_byte(property_index) & 0x3f);
+     }
+ #endif
+ 
+@@ -325,10 +325,10 @@
+ }
+ 
+ 
+-/*@null@*/ /*@dependent@*/ static uint8_t *get_object_property(
++/*@null@*/ /*@dependent@*/ static zaddr get_object_property(
+     uint16_t object_number, uint16_t property_number)
+ {
+-  uint8_t *property_index;
++  zaddr property_index;
+   int current_prop_number;
+ 
+ #ifdef STRICT_Z
+@@ -338,13 +338,13 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_object_property",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+         i18n_libfizmo_OBJECT_NUMBER_0_IS_NOT_VALID);
+     streams_latin1_output("\n");
+-    return NULL;
++    return 0;
+   }
+ 
+   if (object_number > active_z_story->maximum_object_number)
+@@ -353,7 +353,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_object_property",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -361,7 +361,7 @@
+         (long int)object_number,
+         (long int)ver);
+     streams_latin1_output("\n");
+-    return NULL;
++    return 0;
+   }
+ 
+   if (property_number == 0)
+@@ -370,13 +370,13 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_object_property",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+         i18n_libfizmo_PROPERTY_NUMBER_0_IS_NOT_VALID);
+     streams_latin1_output("\n");
+-    return NULL;
++    return 0;
+   }
+ 
+   if (property_number > active_z_story->maximum_property_number)
+@@ -385,7 +385,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_object_property",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -393,34 +393,34 @@
+         (long int)property_number,
+         (long int)ver);
+     streams_latin1_output("\n");
+-    return NULL;
++    return 0;
+   }
+ #endif // STRICT_Z
+ 
+   property_index = get_objects_first_property(object_number);
+-  if (property_index != NULL)
++  if (property_index != 0)
+   {
+     if (ver >= 4)
+-      current_prop_number = (int)(*property_index & 0x3f);
++      current_prop_number = (int)(vm_byte(property_index) & 0x3f);
+     else
+-      current_prop_number = (int)(*property_index & 0x1f);
++      current_prop_number = (int)(vm_byte(property_index) & 0x1f);
+     TRACE_LOG("Processing property %d.\n", current_prop_number);
+   }
+ 
+   while (
+-      (property_index != NULL)
++      (property_index != 0)
+       &&
+-      // current_prop_number is defined, since property_index != NULL.
++      // current_prop_number is defined, since property_index != 0.
+       (/*@-usedef@*/ current_prop_number /*@+usedef@*/ != (int)property_number)
+       )
+   {
+       property_index = get_objects_next_property(property_index);
+-      if (property_index != NULL)
++      if (property_index != 0)
+       {
+         if (ver >= 4)
+-          current_prop_number = (int)(*property_index & 0x3f);
++          current_prop_number = (int)(vm_byte(property_index) & 0x3f);
+         else
+-          current_prop_number = (int)(*property_index & 0x1f);
++          current_prop_number = (int)(vm_byte(property_index) & 0x1f);
+         TRACE_LOG("Processing property %d.\n", current_prop_number);
+       }
+   }
+@@ -432,7 +432,7 @@
+ static uint16_t get_property_value(uint16_t object_number,
+     uint8_t property_number)
+ {
+-  uint8_t *property_table_index;
++  zaddr property_table_index;
+   uint8_t length;
+   uint8_t length_code_size;
+ 
+@@ -446,7 +446,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_property_value",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -461,7 +461,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_property_value",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -478,7 +478,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_property_value",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -493,7 +493,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_property_value",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -507,14 +507,14 @@
+ 
+   property_table_index = get_object_property(object_number, property_number);
+ 
+-  if (property_table_index == NULL)
++  if (property_table_index == 0)
+   {
+ #ifdef STRICT_Z
+     i18n_translate(
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_property_value",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -529,13 +529,13 @@
+   TRACE_LOG("Property length: %d\n", length);
+ 
+   if (length == 1)
+-    return *(property_table_index + length_code_size);
++    return vm_byte((property_table_index + length_code_size));
+   else if (length == 2)
+-    return load_word(property_table_index + length_code_size);
++    return vm_word(property_table_index + length_code_size);
+   else      
+   {
+ #ifdef IGNORE_TOO_LONG_PROPERTIES_ERROR
+-    return load_word(property_table_index + length_code_size);
++    return vm_word(property_table_index + length_code_size);
+ #else
+     i18n_translate_and_exit(
+         libfizmo_module_name,
+@@ -552,7 +552,7 @@
+ static void set_property_value(uint16_t object_number,
+     uint8_t property_number, uint16_t new_value)
+ {
+-  uint8_t *property_table_index;
++  zaddr property_table_index;
+   uint8_t length;
+   uint8_t length_code_size;
+ 
+@@ -566,7 +566,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_property_value",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -581,7 +581,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_property_value",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -598,7 +598,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_property_value",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -613,7 +613,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "get_property_value",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -627,14 +627,14 @@
+ 
+   property_table_index = get_object_property(object_number, property_number);
+ 
+-  if (property_table_index == NULL)
++  if (property_table_index == 0)
+   {
+ #ifdef STRICT_Z
+     i18n_translate(
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "set_property_value",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -650,9 +650,9 @@
+   length_code_size = get_property_length_code_size(property_table_index);
+ 
+   if (length == 1)
+-    *(property_table_index + length_code_size) = new_value & 0xff;
++    vm_store_byte((property_table_index + length_code_size), new_value & 0xff);
+   else if (length == 2)
+-    store_word(property_table_index + length_code_size, new_value);
++    vm_store_word(property_table_index + length_code_size, new_value);
+   else      
+     i18n_translate_and_exit(
+         libfizmo_module_name,
+@@ -678,7 +678,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_prop",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -695,7 +695,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_prop",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -714,7 +714,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_prop",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -731,7 +731,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_prop",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -746,7 +746,7 @@
+ #endif // STRICT_Z
+ 
+   // Verify if the object has the requested property.
+-  if (get_object_property(op[0], op[1]) != NULL)
++  if (get_object_property(op[0], op[1]) != 0)
+   {
+     set_variable(z_res_var, get_property_value(op[0], op[1]), false);
+   }
+@@ -772,7 +772,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_put_prop",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -787,7 +787,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_put_prop",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -804,7 +804,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_put_prop",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -819,7 +819,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_put_prop",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -837,7 +837,7 @@
+ 
+ void opcode_get_prop_addr(void)
+ {
+-  uint8_t *property_address;
++  zaddr property_address;
+ 
+   TRACE_LOG("Opcode: GET_PROP_ADDR.\n");
+   TRACE_LOG("Retrieving address of property %d in object %d.\n", op[1], op[0]);
+@@ -851,7 +851,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_prop_addr",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -868,7 +868,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_prop_addr",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -887,7 +887,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_prop_addr",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -904,7 +904,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_prop_addr",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -920,24 +920,24 @@
+ 
+   property_address = get_object_property(op[0], op[1]);
+ 
+-  if (property_address == NULL)
++  if (property_address == 0)
+     set_variable(z_res_var, 0, false);
+   else
+   {
+-    if ( (ver >= 4) && ((*property_address & 0x80) != 0) )
++    if ( (ver >= 4) && ((vm_byte(property_address) & 0x80) != 0) )
+       property_address += 2;
+     else
+       property_address += 1;
+     TRACE_LOG("Returning %lx.\n",
+-      (long unsigned int)(property_address - z_mem));
+-    set_variable(z_res_var, (uint16_t)(property_address - z_mem), false);
++      (long unsigned int)(property_address));
++    set_variable(z_res_var, (uint16_t)(property_address), false);
+   }
+ }
+ 
+ 
+ void opcode_get_prop_len(void)
+ {
+-  uint8_t *property_address;
++  zaddr property_address;
+   uint16_t result;
+ 
+   TRACE_LOG("Opcode: GET_PROP_LEN.\n");
+@@ -954,8 +954,8 @@
+   }
+   else
+   {
+-    property_address = z_mem + op[0] - 1;
+-    if ( (ver >= 4) && ((*property_address & 0x80) != 0) )
++    property_address = op[0] - 1;
++    if ( (ver >= 4) && ((vm_byte(property_address) & 0x80) != 0) )
+       property_address--;
+     result = get_property_length(property_address);
+ 
+@@ -968,7 +968,7 @@
+ 
+ void opcode_get_next_prop(void)
+ {
+-  uint8_t *property_index;
++  zaddr property_index;
+ 
+   TRACE_LOG("Opcode: GET_NEXT_PROP\n");
+ 
+@@ -981,7 +981,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_next_prop",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -996,7 +996,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_next_prop",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -1013,7 +1013,7 @@
+         libfizmo_module_name,
+         i18n_libfizmo_WARNING_FOR_P0S_AT_P0X,
+         "opcode_get_next_prop",
+-        (unsigned int)(current_instruction_location - z_mem));
++        (unsigned int)(current_instruction_location));
+     streams_latin1_output(" ");
+     i18n_translate(
+         libfizmo_module_name,
+@@ -1030,7 +1030,7 @@
+     TRACE_LOG("Looking for first property of object %d.\n", op[0]);
+     // Retrieve object's first property
+     property_index = get_objects_first_property(op[0]);
+-    if (property_index == NULL)
++    if (property_index == 0)
+     {
+       TRACE_LOG("Empty property list, returning 0.\n");
+       set_variable(z_res_var, 0, false);
+@@ -1038,14 +1038,14 @@
+     else
+     {
+       TRACE_LOG("First property of object %d is %d.\n",
+-          op[0], *property_index & 0x1f);
+-      set_variable(z_res_var, *property_index & 0x1f, false);
++          op[0], vm_byte(property_index) & 0x1f);
++      set_variable(z_res_var, vm_byte(property_index) & 0x1f, false);
+     }
+   }
+   else
+   {
+     property_index = get_object_property(op[0], op[1]);
+-    if (property_index == NULL)
++    if (property_index == 0)
+     {
+       set_variable(z_res_var, 0, false);
+     }
+@@ -1053,7 +1053,7 @@
+     {
+       property_index = get_objects_next_property(property_index);
+       TRACE_LOG("Looking for property behind property %d.\n", op[1]);
+-      if (property_index == NULL)
++      if (property_index == 0)
+       {
+         TRACE_LOG("No more properties in object %d, returning 0.\n", op[0]);
+         set_variable(z_res_var, 0, false);
+@@ -1061,8 +1061,8 @@
+       else
+       {
+         TRACE_LOG("Returning %d od resulting property number.\n",
+-            *property_index & 0x1f);
+-        set_variable(z_res_var, *property_index & 0x1f, false);
++            vm_byte(property_index) & 0x1f);
++        set_variable(z_res_var, vm_byte(property_index) & 0x1f, false);
+       }
+     }
+   }
+--- a/interpreter/routine.c
++++ b/interpreter/routine.c
+@@ -73,7 +73,7 @@
+ 
+   last_result_var = stack_word & 0xff;
+ 
+-  pc = (z_mem + ((z_stack_pull_word() << 8) | (stack_word >> 8)));
++  pc = (((z_stack_pull_word() << 8) | (stack_word >> 8)));
+ 
+   stack_words_from_active_routine = (int)z_stack_pull_word();
+   TRACE_LOG("Stack word in this routine: %d.\n",
+@@ -103,7 +103,7 @@
+   TRACE_LOG("Locals from function call: %d.\n",
+       number_of_locals_from_function_call);
+ 
+-  TRACE_LOG("Returning to %lx.\n", (unsigned long int)(pc - z_mem));
++  TRACE_LOG("Returning to %lx.\n", (unsigned long int)(pc));
+ 
+   if ( 
+       (bool_equal(discard_result, false))
+@@ -162,19 +162,19 @@
+   }
+ 
+   TRACE_LOG("Return address: %lx.\n",
+-    (unsigned long int)(pc - z_mem));
++    (unsigned long int)(pc));
+ 
+   store_followup_stack_frame_header(
+       number_of_locals_active,
+       discard_result,
+       number_of_locals_from_function_call,
+       stack_words_from_active_routine,
+-      pc - z_mem,
++      pc,
+       result_variable_number);
+ 
+-  pc = z_mem + target_routine_address;
+-
+-  number_of_locals_active = *(pc++);
++  pc = target_routine_address;
++
++  number_of_locals_active = vm_byte((pc++));
+ 
+   if (number_of_locals_active > 15)
+     i18n_translate_and_exit(
+@@ -201,7 +201,7 @@
+ 
+     for (i=0; i<number_of_locals_active; i++)
+     {
+-      local_variable_storage_index[i] = load_word(pc);
++      local_variable_storage_index[i] = vm_word(pc);
+       pc += 2;
+     }
+   }
+@@ -270,9 +270,9 @@
+ 
+   TRACE_LOG("Opcode: JUMP.\n");
+   TRACE_LOG("Jumping to %lx + %i - 2 = %lx.\n",
+-      (unsigned long int)(pc - z_mem),
++      (unsigned long int)(pc),
+       offset,
+-      (unsigned long int)((pc - z_mem) + offset - 2));
++      (unsigned long int)((pc) + offset - 2));
+ 
+   pc += offset - 2;
+ }
+--- a/interpreter/savegame.c
++++ b/interpreter/savegame.c
+@@ -580,7 +580,7 @@
+ int save_game_to_stream(uint16_t address, uint16_t length, z_file *save_file,
+   bool evaluate_result)
+ {
+-  uint32_t pc_on_restore = (uint32_t)(pc - z_mem);
++  uint32_t pc_on_restore = (uint32_t)pc;
+   uint8_t *dynamic_index;
+   uint16_t consecutive_zeros;
+   int data;
+@@ -596,7 +596,7 @@
+ 
+   if (address != 0)
+   {
+-    if ((fsi->writechars(z_mem + address, length, save_file)) != length)
++    if ((vm_write_file(address, length, save_file)) != length)
+     {
+       return _handle_save_or_restore_failure(
+           evaluate_result,
+@@ -701,7 +701,7 @@
+           i18n_libfizmo_ERROR_WRITING_SAVE_FILE, save_file, true);
+     }
+ 
+-    dynamic_index = z_mem + address;
++    dynamic_index = vm_dynamic(address, length);
+ 
+     if (
+         (active_z_story->z_story_file != NULL)
+@@ -1007,12 +1007,12 @@
+ 
+     if (number_of_operands >= 3)
+     {
+-      ptr = z_mem + (uint16_t)op[2];
+-      memsize = (*ptr) + 1;
++      ptr = NULL;
++      memsize = vm_byte(op[2]) + 1;
+       filename = (char*)fizmo_malloc(memsize);
+ 
+-      for (i=0; i<*ptr; i++)
+-        filename[i] = ptr[i+1];
++      for (i=0; i<vm_byte(op[2]); i++)
++        filename[i] = vm_byte(op[2]+i+1);
+       filename[i] = 0;
+     }
+   }
+@@ -1128,7 +1128,7 @@
+   pc_on_restore |= pc_on_restore_data[2];
+ 
+   TRACE_LOG("PC on restore: $%x.\n", (unsigned)pc_on_restore);
+-  pc = z_mem + pc_on_restore;
++  pc = pc_on_restore;
+ 
+   TRACE_LOG("Allocating %d bytes for restored dynamic memory.\n", length);
+ 
+@@ -1582,7 +1582,7 @@
+   flags2 = z_mem[0x11] & 0x3;
+   /*@-compdef@*/
+   memcpy(
+-      z_mem + address,
++      vm_dynamic(address, length),
+       restored_story_mem,
+       length);
+   /*@+compdef@*/
+@@ -1711,12 +1711,12 @@
+ 
+     if (number_of_operands >= 3)
+     {
+-      ptr = z_mem + (uint16_t)op[2];
++      ptr = NULL;
+       memsize = *ptr + 1;
+       filename = (char*)fizmo_malloc(memsize);
+ 
+-      for (i=0; i<*ptr; i++)
+-        filename[i] = ptr[i+1];
++      for (i=0; i<vm_byte(op[2]); i++)
++        filename[i] = vm_byte(op[2]+i+1);
+       filename[i] = 0;
+     }
+   }
+--- a/interpreter/streams.c
++++ b/interpreter/streams.c
+@@ -77,8 +77,8 @@
+ static zscii current_filename_buffer[MAXIMUM_SCRIPT_FILE_NAME_LENGTH+1];
+ z_ucs last_script_filename[MAXIMUM_SCRIPT_FILE_NAME_LENGTH + 1];
+ static bool script_wrapper_active = true;
+-static uint8_t *stream_3_start[MAXIMUM_STREAM_3_DEPTH];
+-static uint8_t *stream_3_index[MAXIMUM_STREAM_3_DEPTH];
++static zaddr stream_3_start[MAXIMUM_STREAM_3_DEPTH];
++static zaddr stream_3_index[MAXIMUM_STREAM_3_DEPTH];
+ static int stream_3_current_depth = -1;
+ z_file *stream_4 = NULL;
+ /*@only@*/ static char *stream_4_filename;
+@@ -1027,7 +1027,7 @@
+       else
+         zscii_char = (zscii)conversion_result;
+ 
+-      *(stream_3_index[stream_3_current_depth]++) = zscii_char;
++      vm_store_byte(stream_3_index[stream_3_current_depth]++, zscii_char);
+       TRACE_LOG("Writing ZSCII '%c' / %d to %ld.\n",
+           zscii_char,
+           zscii_char,
+@@ -1036,12 +1036,12 @@
+       src++;
+     }
+ 
+-    len = load_word(stream_3_start[stream_3_current_depth]);
++    len = vm_word(stream_3_start[stream_3_current_depth]);
+     TRACE_LOG("Loaded current stream-3-length %d.\n", len);
+ 
+     len += (src - z_ucs_output);
+ 
+-    store_word(stream_3_start[stream_3_current_depth], len);
++    vm_store_word(stream_3_start[stream_3_current_depth], len);
+     TRACE_LOG("Stored current stream-3-length %d.\n", len);
+   }
+   else
+@@ -1536,10 +1536,10 @@
+           -1,
+           MAXIMUM_STREAM_3_DEPTH);
+ 
+-    stream_3_start[stream_3_current_depth] = z_mem + op[1];
+-    stream_3_index[stream_3_current_depth] = z_mem + op[1] + 2;
+-
+-    store_word(stream_3_start[stream_3_current_depth], 0);
++    stream_3_start[stream_3_current_depth] = op[1];
++    stream_3_index[stream_3_current_depth] = op[1] + 2;
++
++    vm_store_word(stream_3_start[stream_3_current_depth], 0);
+ 
+     TRACE_LOG("stream-3 depth: %d.\n", stream_3_current_depth);
+ 
+--- a/interpreter/table.c
++++ b/interpreter/table.c
+@@ -75,8 +75,8 @@
+   {
+     if (bool_equal(scan_words, true))
+     {
+-      TRACE_LOG("Found %d at %d.\n", load_word(z_mem + index), index);
+-      if (load_word(z_mem + index) == (uint16_t)op[0])
++      TRACE_LOG("Found %d at %d.\n", vm_word(index), index);
++      if (vm_word(index) == (uint16_t)op[0])
+       {
+         entry_found = true;
+         break;
+@@ -84,7 +84,7 @@
+     }
+     else
+     {
+-      if (z_mem[index] == (uint16_t)op[0])
++      if (vm_byte(index) == (uint16_t)op[0])
+       {
+         entry_found = true;
+         break;
+@@ -113,56 +113,8 @@
+ 
+ void opcode_copy_table(void)
+ {
+-  int size =(int16_t)op[2];
+-  uint8_t *src, *dest, *last;
+-
+-  TRACE_LOG("Opcode: COPY_TABLE.\n");
+-  if (op[1] == 0)
+-  {
+-    if (size > 0)
+-    {
+-      TRACE_LOG("Zeroing first %d bytes from %ud.\n", size, op[0]);
+-      memset(z_mem + op[0], 0, size);
+-    }
+-  }
+-  else
+-  {
+-    src = z_mem + op[0];
+-    dest  = z_mem + op[1];
+-
+-    if ( (size < 0) || (op[0] > op[1]) )
+-    {
+-      size = abs(size);
+-      TRACE_LOG("Forward-copying %u bytes from %u to %u.\n",
+-          size, op[0], op[1]);
+-
+-      last = src + size - 1;
+-
+-      while (src <= last)
+-      {
+-        //TRACE_LOG("%c from %d to %d.\n", *src, src-z_mem, dest-z_mem);
+-        *dest = *src;
+-        src++;
+-        dest++;
+-      }
+-    }
+-    else
+-    {
+-      TRACE_LOG("Backward-copying %u bytes from %u to %u.\n",
+-          size, op[0], op[1]);
+-
+-      last = src;
+-      src += (size - 1);
+-      dest += (size - 1);
+-
+-      while (src >= last)
+-      {
+-        //TRACE_LOG("%c from %d to %d.\n", *src, src-z_mem, dest-z_mem);
+-        *dest = *src;
+-        src--;
+-        dest--;
+-      }
+-    }
+-  }
++  int size = (int16_t)op[2];
++  if (op[1] == 0) {
++    if (size > 0) memset(vm_dynamic(op[0], size), 0, size);
++  } else vm_copy(op[1], op[0], size);
+ }
+-
+--- a/interpreter/text.c
++++ b/interpreter/text.c
+@@ -72,6 +72,11 @@
+ 
+ static uint16_t zchar_storage_word = 0;
+ static uint16_t zchar_storage_symbols_stored = 0;
++static uint8_t alphabet_byte(unsigned index) {
++  extern uint8_t alphabet_table_v1[], alphabet_table_after_v1[];
++  return active_z_story->alphabet_table ? vm_byte(active_z_story->alphabet_table + index)
++    : (ver == 1 ? alphabet_table_v1[index] : alphabet_table_after_v1[index]);
++}
+ static uint8_t *zchar_storage_output = NULL;
+ static uint8_t *zchar_storage_output_index = NULL;
+ static uint8_t *zchar_storage_index_behind = NULL;
+@@ -84,7 +89,7 @@
+ // an abbreviation the last src pointer may be fetched here, or in case
+ // the output buffer was full while decoding a Z-Char-encoded string,
+ // we can continue decoding by using this data.
+-static uint8_t *zchar_to_z_ucs_src_index[MAX_ABBREVIATION_DEPTH + 1];
++static zaddr zchar_to_z_ucs_src_index[MAX_ABBREVIATION_DEPTH + 1];
+ static uint8_t zchar_to_z_ucs_current_alphabet[MAX_ABBREVIATION_DEPTH + 1];
+ static uint8_t zchar_to_z_ucs_current_z_char[MAX_ABBREVIATION_DEPTH + 1];
+ static uint8_t zchar_to_z_ucs_multibyte_stage[MAX_ABBREVIATION_DEPTH + 1];
+@@ -326,7 +331,7 @@
+   }
+ 
+   for (i=0; i<78; i++)
+-    if (active_z_story->alphabet_table[i] == zscii_char)
++    if (alphabet_byte(i) == zscii_char)
+       break;
+ 
+   if (i < 26)
+@@ -402,7 +407,7 @@
+ }
+ 
+ 
+-/*@dependent@*/ static uint8_t *get_current_unicode_table_address()
++/*@dependent@*/ static zaddr get_current_unicode_table_address()
+ {
+   // 3.8.5.2: In Version 5 or later, if Word 3 of the header extension
+   // table is present and non-zero then it is interpreted as the byte
+@@ -413,48 +418,54 @@
+       ||
+       (header_extension_table_size < 3)
+       ||
+-      (load_word(header_extension_table + 0x6) == 0)
++      (vm_word(header_extension_table + 0x6) == 0)
+      )
+   {
+-    return default_extra_char_to_unicode_table;
++    return 0;
+   }
+   else
+   {
+-    return z_mem + load_word(header_extension_table + 0x6);
+-  }
+-}
+-
+-
++    return vm_word(header_extension_table + 0x6);
++  }
++}
++
++
++static uint8_t unicode_byte(zaddr table, unsigned index) {
++  return table ? vm_byte(table + index) : default_extra_char_to_unicode_table[index];
++}
++static uint16_t unicode_word(zaddr table, unsigned index) {
++  return (unicode_byte(table,index)<<8)|unicode_byte(table,index+1);
++}
+ static z_ucs zscii_extra_char_to_unicode(zscii zscii_extra_char)
+ {
+-  uint8_t *unicode_table = get_current_unicode_table_address();
++  zaddr unicode_table = get_current_unicode_table_address();
+   uint8_t table_index = zscii_extra_char - 155;
+ 
+   TRACE_LOG("Extra-char-translation: %d, %p, %d.\n",
+-      *unicode_table - 1, unicode_table, table_index);
+-
+-  if (table_index > *unicode_table - 1)
++      unicode_byte(unicode_table, 0) - 1, unicode_table, table_index);
++
++  if (table_index > unicode_byte(unicode_table, 0) - 1)
+   {
+     TRACE_LOG("too large\n");
+     return latin1_char_to_zucs_char('?');
+   }
+   else
+-    return (z_ucs)load_word(unicode_table + 1 + (table_index * 2));
++    return (z_ucs)unicode_word(unicode_table, 1 + table_index * 2);
+ }
+ 
+ 
+ static zscii find_zscii_extra_char_in_unicode_table(uint16_t unicode_char)
+ {
+-  uint8_t *unicode_table = get_current_unicode_table_address();
+-  uint8_t *unicode_data = unicode_table + 1;
+-  int number_of_table_entries = (int)(*unicode_table - 1);
++  zaddr unicode_table = get_current_unicode_table_address();
++  zaddr unicode_data = unicode_table + 1;
++  int number_of_table_entries = (int)(unicode_byte(unicode_table, 0) - 1);
+   int table_index = 0;
+ 
+   TRACE_LOG("Looking for extra-char %d in unicode table.\n", unicode_char);
+ 
+   while (table_index <= number_of_table_entries)
+   {
+-    if (load_word(unicode_data + (table_index * 2)) == unicode_char)
++    if (unicode_word(unicode_table, 1 + table_index * 2) == unicode_char)
+       return (zscii)(table_index + 155);
+     table_index++;
+   }
+@@ -495,13 +506,13 @@
+     uint8_t **parse_position,
+     uint8_t word_position,
+     uint8_t token_length,
+-    uint8_t *dictionary_start,
++    zaddr dictionary_start,
+     int16_t number_of_dictionary_entries,
+     uint8_t dictionary_entry_length,
+     bool dictionary_is_unsorted,
+     bool dont_write_unrecognized_words_to_parse_buffer)
+ {
+-  uint8_t *dictionary_index = dictionary_start;
++  zaddr dictionary_index = dictionary_start;
+   uint16_t i,j;
+   uint16_t word_length;
+   int16_t word_found_at_index = -1;
+@@ -543,7 +554,7 @@
+     }
+   }
+ 
+-  TRACE_LOG("dict-start: %x\n", dictionary_start - z_mem);
++  TRACE_LOG("dict-start: %x\n", dictionary_start);
+ 
+   if (dictionary_is_unsorted == true)
+   {
+@@ -551,8 +562,8 @@
+     {
+       for (j=0; j<word_length; j++) {
+         TRACE_LOG("%d/%x: %x %x\n",
+-            j, dictionary_index-z_mem, text_buffer[j], dictionary_index[j]);
+-        if (text_buffer[j] != dictionary_index[j])
++            j, dictionary_index, text_buffer[j], vm_byte(dictionary_index + (j)));
++        if (text_buffer[j] != vm_byte(dictionary_index + (j)))
+           break;
+       }
+ 
+@@ -580,8 +591,8 @@
+ 
+       for (j=0; j<word_length; j++) {
+         TRACE_LOG("%d/%x: %x %x\n",
+-            j, dictionary_index-z_mem, text_buffer[j], dictionary_index[j]);
+-        if (text_buffer[j] != dictionary_index[j])
++            j, dictionary_index, text_buffer[j], vm_byte(dictionary_index + (j)));
++        if (text_buffer[j] != vm_byte(dictionary_index + (j)))
+           break;
+       }
+ 
+@@ -591,7 +602,7 @@
+         break;
+       }
+ 
+-      if (text_buffer[j] < dictionary_index[j]) {
++      if (text_buffer[j] < vm_byte(dictionary_index + (j))) {
+         TRACE_LOG("Word at %d is behind search term.\n", search_mid_index);
+         search_end_index = search_mid_index;
+       }
+@@ -612,7 +623,7 @@
+         (unsigned long int)(*parse_position - z_mem));
+     */
+     store_word(*parse_position, (uint16_t)((dictionary_start
+-          + (word_found_at_index * dictionary_entry_length)) - z_mem));
++          + (word_found_at_index * dictionary_entry_length))));
+     (*parse_position) += 2;
+   }
+   else
+@@ -659,7 +670,7 @@
+     uint8_t z_text_buffer_offset,
+     uint16_t input_length,
+     uint8_t *z_parse_buffer,
+-    uint8_t *dictionary,
++    zaddr dictionary,
+     bool dont_write_unrecognized_words_to_parse_buffer)
+ {
+  uint16_t dictionary_word_length = ver >= 4 ? 9 : 6;
+@@ -668,12 +679,12 @@
+ 
+   // The number and values of non-space-seperating input codes:
+   uint8_t number_of_input_codes;
+-  uint8_t *input_codes;
++  zaddr input_codes;
+ 
+   uint8_t dictionary_entry_length;
+   int16_t number_of_dictionary_entries;
+   bool dictionary_is_unsorted;
+-  uint8_t *dictionary_start;
++  zaddr dictionary_start;
+  
+   uint8_t current_char;
+   uint8_t space_found = 0;
+@@ -694,11 +705,11 @@
+ 
+   TRACE_LOG("Maximum number of parsed words: %d.\n", maximum_words);
+ 
+-  number_of_input_codes = *(dictionary++);
++  number_of_input_codes = vm_byte((dictionary++));
+   input_codes = dictionary;
+   dictionary += number_of_input_codes;
+-  dictionary_entry_length = *(dictionary++);
+-  number_of_dictionary_entries = (int16_t)load_word(dictionary);
++  dictionary_entry_length = vm_byte((dictionary++));
++  number_of_dictionary_entries = (int16_t)vm_word(dictionary);
+   TRACE_LOG("Number of dictionary entries: %d.\n",
+       number_of_dictionary_entries);
+ 
+@@ -716,7 +727,7 @@
+ #ifdef ENABLE_TRACING
+   TRACE_LOG("Number of input codes: %d.\n", number_of_input_codes);
+   for (i=0; i<number_of_input_codes; i++)
+-    TRACE_LOG("Input code[%d]:%x.\n", i, input_codes[i]);
++    TRACE_LOG("Input code[%d]:%x.\n", i, vm_byte(input_codes + (i)));
+   TRACE_LOG("entry_length: %d.\n", dictionary_entry_length);
+   TRACE_LOG("input length: %d.\n", input_length);
+   TRACE_LOG("Number entries: %d.\n", number_of_dictionary_entries);
+@@ -747,7 +758,7 @@
+       space_found = 1;
+     else
+       for (i=0; i<number_of_input_codes; i++)
+-        if (current_char == input_codes[i])
++        if (current_char == vm_byte(input_codes + (i)))
+         {
+           non_space_seperator_found = 1;
+           break;
+@@ -888,10 +899,10 @@
+ //     buffer size constraints. In this case, simply call zchar_to_z_ucs
+ //     again with zscii_src == NULL after clearing the buffer to continue
+ //     decoding.
+-/*@temp@*/ /*@null@*/ static uint8_t *zchar_to_z_ucs(
++/*@temp@*/ /*@null@*/ static zaddr zchar_to_z_ucs(
+     z_ucs *z_ucs_dest,
+     uint16_t z_ucs_dest_length,
+-    uint8_t *zchar_src)
++    zaddr zchar_src)
+ {
+   z_ucs *z_ucs_dest_index = z_ucs_dest;
+   z_ucs *z_ucs_dest_last_valid_index = z_ucs_dest + z_ucs_dest_length - 1;
+@@ -900,7 +911,7 @@
+   uint8_t current_alphabet;
+   uint8_t next_char_alphabet = 0;
+   uint8_t abbreviation_block = 0xff;
+-  uint8_t *abbreviation_entry;
++  zaddr abbreviation_entry;
+   uint8_t i;
+   uint16_t output_data = 0; // init to inhibit compiler warning
+   int output_data_ready = 0;
+@@ -908,12 +919,12 @@
+   // zchar-processing is not possible with a z-story for the abbreviation
+   // decoding.
+   if (active_z_story == NULL)
+-    return NULL;
++    return VM_ADDR_NONE;
+ 
+   // In case we continue processing an old string which was interrupted
+   // due to a full output buffer, we keep the current source-indices.
+   // Else, we initialize the source information.
+-  if (zchar_src == NULL)
++  if (zchar_src == VM_ADDR_NONE)
+   {
+     zchar_src
+       = zchar_to_z_ucs_src_index[zchar_to_z_ucs_abbreviation_level];
+@@ -933,7 +944,7 @@
+   TRACE_LOG("Starting conversion at %p, abbrlevel:%d, char[%d/3].\n",
+       zchar_src, zchar_to_z_ucs_abbreviation_level, i);
+ 
+-  current_three_zchars = load_word(zchar_src);
++  current_three_zchars = vm_word(zchar_src);
+ 
+   while (
+       ((current_three_zchars & 0x8000) == 0) ||
+@@ -950,7 +961,7 @@
+     if (z_ucs_dest_index == z_ucs_dest_last_valid_index)
+     {
+       // If there is no more space in the output buffer, we'll store all
+-      // current source-index information and return NULL as an indication
++      // current source-index information and return VM_ADDR_NONE as an indication
+       // that there's more input waiting to be processed.
+       zchar_to_z_ucs_src_index[zchar_to_z_ucs_abbreviation_level]
+         = zchar_src;
+@@ -982,7 +993,7 @@
+           i,
+           zchar_to_z_ucs_current_z_char[zchar_to_z_ucs_abbreviation_level]);
+ 
+-      return NULL;
++      return VM_ADDR_NONE;
+     }
+ 
+     if (((current_three_zchars & 0x8000) != 0) && (i == 3))
+@@ -996,7 +1007,7 @@
+       current_alphabet
+         =zchar_to_z_ucs_current_alphabet[zchar_to_z_ucs_abbreviation_level];
+       current_three_zchars
+-        = load_word(zchar_src);
++        = vm_word(zchar_src);
+       i
+         = zchar_to_z_ucs_current_z_char[zchar_to_z_ucs_abbreviation_level] + 1;
+ 
+@@ -1010,7 +1021,7 @@
+     {
+       // Read the next three Z-Chars from the input.
+       zchar_src += 2;
+-      current_three_zchars = load_word(zchar_src);
++      current_three_zchars = vm_word(zchar_src);
+       i = 0;
+     }
+ 
+@@ -1045,8 +1056,8 @@
+         + (((abbreviation_block << 5) + current_zchar) << 1);
+ 
+       current_alphabet = 0;
+-      zchar_src = z_mem + load_word(abbreviation_entry) * 2;
+-      current_three_zchars = load_word(zchar_src);
++      zchar_src = vm_word(abbreviation_entry) * 2;
++      current_three_zchars = vm_word(zchar_src);
+       i = 0;
+       zchar_to_z_ucs_abbreviation_level++;
+       zchar_to_z_ucs_multibyte_stage[zchar_to_z_ucs_abbreviation_level] = 0;
+@@ -1173,8 +1184,7 @@
+     else if (current_zchar >= 6)
+     {
+       output_data_ready = 1;
+-      output_data = (active_z_story->alphabet_table
+-          + (next_char_alphabet * 26))[current_zchar - 6];
++      output_data = alphabet_byte(26 * next_char_alphabet + current_zchar - 6);
+       i++;
+     }
+ 
+@@ -1211,10 +1221,10 @@
+ }
+ 
+ 
+-/*@dependent@*/ static uint8_t *output_zchar_to_streams(uint8_t *zchar_src)
++/*@dependent@*/ static zaddr output_zchar_to_streams(zaddr zchar_src)
+ {
+   TRACE_LOG("Converting zchars from %lx.\n",
+-    (unsigned long int)(zchar_src - z_mem));
++    (unsigned long int)(zchar_src));
+ 
+   do
+   {
+@@ -1231,7 +1241,7 @@
+ 
+     (void)streams_z_ucs_output(z_ucs_output_buffer);
+   }
+-  while (zchar_src == NULL);
++  while (zchar_src == VM_ADDR_NONE);
+ 
+   return zchar_src;
+ }
+@@ -1239,7 +1249,7 @@
+ 
+ void opcode_tokenise(void)
+ {
+-  uint8_t *dictionary_table = active_z_story->dictionary_table;
++  zaddr dictionary_table = active_z_story->dictionary_table;
+ 
+   bool dont_write_unrecognized_words_to_parse_buffer = false;
+   int offset = (ver >= 5 ? 2 : 1);
+@@ -1250,7 +1260,7 @@
+   if (number_of_operands > 2)
+   {
+     if (op[2] != 0)
+-      dictionary_table = z_mem + op[2];
++      dictionary_table = op[2];
+ 
+     if ((number_of_operands > 3) && (op[3] != 0))
+     {
+@@ -1259,9 +1269,9 @@
+   }
+ 
+   if (ver < 5)
+-    string_length = strlen((char*)(z_mem + op[0] + offset));
++    string_length = vm_string_length(op[0] + offset, vm_byte(op[0]));
+   else
+-    string_length = *(z_mem + op[0] + 1);
++    string_length = vm_byte(op[0] + 1);
+ 
+   TRACE_LOG("Offset: %d.\n", offset);
+   TRACE_LOG("dont_write_unrecognized_words_to_parse_buffer: %d.\n",
+@@ -1270,10 +1280,10 @@
+   TRACE_LOG("String length: %d.\n", (int)string_length);
+ 
+   tokenise(
+-      z_mem + op[0],
++      vm_dynamic(op[0], vm_byte(op[0]) + (ver >= 5 ? 2u : 1u)),
+       (uint8_t)offset,
+       string_length,
+-      z_mem + op[1],
++      vm_dynamic(op[1], 2u + 4u * vm_byte(op[1])),
+       dictionary_table,
+       dont_write_unrecognized_words_to_parse_buffer);
+ }
+@@ -1401,7 +1411,7 @@
+ 
+   TRACE_LOG("Printing string at %x.\n", (unsigned)unpacked_address);
+ 
+-  (void)output_zchar_to_streams(z_mem + unpacked_address);
++  (void)output_zchar_to_streams(unpacked_address);
+ }
+ 
+ 
+@@ -1769,7 +1779,7 @@
+   char *filename;
+   char *save_and_quit_file;
+   char *autosave_filename;
+-  uint8_t *pc_buf;
++  zaddr pc_buf;
+   
+   if (active_interface->do_autosave) {
+     return active_interface->do_autosave();
+@@ -1794,7 +1804,7 @@
+     pc = current_instruction_location;
+ 
+     TRACE_LOG("current_instruction_location: %lx\n",
+-      (unsigned long int)(current_instruction_location - z_mem));
++      (unsigned long int)(current_instruction_location));
+ 
+     filename = fizmo_strdup(autosave_filename);
+ 
+@@ -1940,7 +1950,7 @@
+ {
+   uint16_t maximum_length;
+   int16_t input_length = -1; // init to inhibit compiler warning
+-  zscii *z_text_buffer = z_mem + op[0];
++  zscii *z_text_buffer = vm_dynamic(op[0], vm_byte(op[0]) + (ver >= 5 ? 2u : 1u));
+   uint16_t parsebuffer_offset = op[1];
+   uint16_t tenth_seconds = op[2];
+   uint16_t timed_routine_offset = op[3];
+@@ -2242,7 +2252,7 @@
+             z_text_buffer,
+             (uint8_t)(ver >= 5 ? 2 : 1),
+             (uint16_t)input_length,
+-            z_mem + parsebuffer_offset,
++            vm_dynamic(parsebuffer_offset, 2u + 4u * vm_byte(parsebuffer_offset)),
+             active_z_story->dictionary_table,
+             false);
+       }
+@@ -2285,7 +2295,7 @@
+ 
+ void opcode_print_obj(void)
+ {
+-  uint8_t *object_property_table = get_objects_property_table(op[0]);
++  zaddr object_property_table = get_objects_property_table(op[0]);
+ 
+   TRACE_LOG("Opcode: PRINT_OBJ.\n");
+ 
+@@ -2310,7 +2320,7 @@
+   TRACE_LOG("Opcode: PRINT_ADDR.\n");
+ 
+   TRACE_LOG("Printing string at %x.\n", op[0]);
+-  (void)output_zchar_to_streams(z_mem + op[0]);
++  (void)output_zchar_to_streams(op[0]);
+ }
+ 
+ 
+@@ -2480,7 +2490,7 @@
+ 
+ void opcode_print_table(void)
+ {
+-  uint8_t *src= z_mem + (uint16_t)op[0];
++  zaddr src= (uint16_t)op[0];
+   uint16_t width = (uint16_t)op[1];
+   uint16_t height = 1;
+   uint16_t skip = 0;
+@@ -2532,7 +2542,7 @@
+         buffer_index = 0;
+       }
+ 
+-      z_ucs_output_buffer[buffer_index++] = zscii_output_char_to_z_ucs(*src);
++      z_ucs_output_buffer[buffer_index++] = zscii_output_char_to_z_ucs(vm_byte(src));
+       src++;
+     }
+ 
+@@ -2553,9 +2563,9 @@
+ 
+ void opcode_encode_text(void)
+ {
+-  uint8_t *src = z_mem + (uint16_t)op[0] + (uint16_t)op[2];
++  zaddr src = (uint16_t)op[0] + (uint16_t)op[2];
+   uint16_t length = (uint16_t)op[1], chars_written = 0;
+-  uint8_t *dest = z_mem + (uint16_t)op[3];
++  uint8_t *dest = vm_dynamic((uint16_t)op[3], 6);
+ 
+   TRACE_LOG("Opcode: ENCODE_TEXT.\n");
+ 
+@@ -2564,10 +2574,10 @@
+   zchar_storage_start(dest, 6);
+   TRACE_LOG("Encoding to %x / %p.\n", (uint16_t)op[3], dest);
+ 
+-  while ( (*src != 0) && (chars_written < length) )
+-  {
+-    TRACE_LOG("Encoding char '%c'.\n", *src);
+-    store_ZSCII_as_zchar(*src);
++  while ( (vm_byte(src) != 0) && (chars_written < length) )
++  {
++    TRACE_LOG("Encoding char '%c'.\n", vm_byte(src));
++    store_ZSCII_as_zchar(vm_byte(src));
+     src++;
+     chars_written++;
+   }
+--- a/interpreter/undo.c
++++ b/interpreter/undo.c
+@@ -50,7 +50,7 @@
+ struct undo_frame
+ {
+   uint8_t *dynamic_memory;
+-  uint8_t *pc;
++  zaddr pc;
+ 
+   uint16_t *stack;
+   int z_stack_size;
+--- a/interpreter/variable.c
++++ b/interpreter/variable.c
+@@ -154,7 +154,7 @@
+ {
+   uint16_t value = 0;
+   uint16_t spare_slots;
+-  uint8_t *user_stack;
++  zaddr user_stack;
+ 
+   TRACE_LOG("Opcode: PULL.\n");
+ 
+@@ -182,11 +182,11 @@
+   }
+   else
+   {
+-    user_stack = z_mem + (uint16_t)op[0];
+-    spare_slots = load_word(user_stack);
++    user_stack = (uint16_t)op[0];
++    spare_slots = vm_word(user_stack);
+     spare_slots++;
+-    value = load_word(user_stack + spare_slots);
+-    store_word(user_stack, spare_slots);
++    value = vm_word(user_stack + spare_slots);
++    vm_store_word(user_stack, spare_slots);
+   }
+ 
+   if (ver == 6)
+@@ -217,18 +217,18 @@
+ void opcode_push_user_stack(void)
+ {
+   uint16_t spare_slots;
+-  uint8_t *user_stack;
++  zaddr user_stack;
+ 
+   TRACE_LOG("Opcode: PUSH_USER_STACK.\n");
+ 
+   (void)read_z_result_variable();
+-  user_stack = z_mem + (uint16_t)op[1];
+-
+-  if ((spare_slots = load_word(user_stack)) > 0)
+-  {
+-    store_word(user_stack + spare_slots, (uint16_t)op[0]);
++  user_stack = (uint16_t)op[1];
++
++  if ((spare_slots = vm_word(user_stack)) > 0)
++  {
++    vm_store_word(user_stack + spare_slots, (uint16_t)op[0]);
+     spare_slots--;
+-    store_word(user_stack, spare_slots);
++    vm_store_word(user_stack, spare_slots);
+     evaluate_branch((uint8_t)1);
+   }
+   else
+@@ -249,11 +249,11 @@
+ 
+ void opcode_storew(void)
+ {
+-  uint8_t *address = z_mem + (uint16_t)(op[0] + ((int16_t)op[1])*2);
++  zaddr address = (uint16_t)(op[0] + ((int16_t)op[1])*2);
+ 
+   TRACE_LOG("Opcode: STOREW.\n");
+ 
+-  if (address > active_z_story->dynamic_memory_end)
++  if (address >= vm_dynamic_bytes)
+   {
+     TRACE_LOG("Trying to storew to %x which is above dynamic memory.\n",
+         address);
+@@ -261,7 +261,7 @@
+   else
+   {
+     TRACE_LOG("Storing %x to %x.\n", op[2], address);
+-    store_word(z_mem + (uint16_t)(op[0] + ((int16_t)op[1])*2), op[2]);
++    vm_store_word((uint16_t)(op[0] + ((int16_t)op[1])*2), op[2]);
+   }
+ }
+ 
+@@ -269,7 +269,7 @@
+ void opcode_loadw(void)
+ {
+   uint16_t value;
+-  uint8_t *address = z_mem + (uint16_t)(op[0] + ((int16_t)op[1])*2);
++  zaddr address = (uint16_t)(op[0] + ((int16_t)op[1])*2);
+ 
+   TRACE_LOG("Opcode: LOADW.\n");
+ 
+@@ -283,7 +283,7 @@
+   }
+   else
+   {
+-    value = load_word(address);
++    value = vm_word(address);
+     TRACE_LOG("Loading %x from %x var %x.\n", value, address, z_res_var);
+     set_variable(z_res_var, value, false);
+   }
+@@ -292,25 +292,25 @@
+ 
+ void opcode_storeb(void)
+ {
+-  uint8_t *address = z_mem + (uint16_t)(op[0] + ((int16_t)op[1]));
++  zaddr address = (uint16_t)(op[0] + ((int16_t)op[1]));
+ 
+   TRACE_LOG("Opcode: STOREB.\n");
+ 
+-  if (address > active_z_story->dynamic_memory_end)
++  if (address >= vm_dynamic_bytes)
+   {
+     TRACE_LOG("Trying to storeb to %x which is above dynamic memory.", address);
+   }
+   else
+   {
+     TRACE_LOG("Storing %x to %x.\n", op[2], address);
+-    *(z_mem + (uint16_t)(op[0] + (int16_t)op[1])) = op[2];
++    vm_store_byte((uint16_t)(op[0] + (int16_t)op[1]), op[2]);
+   }
+ }
+ 
+ 
+ void opcode_loadb(void)
+ {
+-  uint8_t *address = z_mem + (uint16_t)(op[0] + (int16_t)op[1]);
++  zaddr address = (uint16_t)(op[0] + (int16_t)op[1]);
+ 
+   TRACE_LOG("Opcode: LOADB.\n");
+ 
+@@ -326,9 +326,9 @@
+   else
+   {
+     TRACE_LOG("Loading from %x to var %x.\n",
+-        *address,
++        vm_byte(address),
+         z_res_var);
+-    set_variable(z_res_var, *address, false);
++    set_variable(z_res_var, vm_byte(address), false);
+   }
+ }
+ 
+--- a/interpreter/zpu.c
++++ b/interpreter/zpu.c
+@@ -61,7 +61,7 @@
+ 
+ 
+ uint8_t *z_mem;
+-/*@dependent@*/ uint8_t *pc;
++/*@dependent@*/ zaddr pc;
+ static uint8_t z_instr;
+ static uint8_t z_instr_form;
+ uint8_t number_of_operands;
+@@ -69,7 +69,7 @@
+ uint8_t z_res_var;
+ int terminate_interpreter;
+ uint8_t number_of_locals_from_function_call;
+-uint8_t *current_instruction_location;
++zaddr current_instruction_location;
+ int zpu_step_number = 0;
+ //uint16_t start_interrupt_routine = 0;
+ 
+@@ -134,7 +134,7 @@
+     uint8_t *z_instr,
+     uint8_t *z_instr_form,
+     uint8_t *result_number_of_operands,
+-    uint8_t **instr_ptr)
++    zaddr *instr_ptr)
+ {
+   // uint32_t for "operand_types" to be sure we have at least 18 bits
+   // capacity. 16 are used to encode the possible 8 operand types
+@@ -144,7 +144,7 @@
+   uint8_t current_operand_type;
+   uint8_t operand_index;
+   uint16_t variable_number;
+-  uint8_t instrbyte0 = *((*instr_ptr)++);
++  uint8_t instrbyte0 = vm_byte((*instr_ptr)++);
+   uint16_t current_operand_value = 0; // compiler complains, init not required
+ 
+   *z_instr_form = INSTRUCTION_UNDEF;
+@@ -160,22 +160,22 @@
+     {
+       // 8 operands, so interpret 2nd operand byte, too.
+       *z_instr_form = INSTRUCTION_VAR;
+-      operand_types  = (*((*instr_ptr)++) << 24);
+-      operand_types |= (*((*instr_ptr)++) << 16);
++      operand_types  = (vm_byte((*instr_ptr)++) << 24);
++      operand_types |= (vm_byte((*instr_ptr)++) << 16);
+       operand_types |= 0xffff;
+     }
+     else if ((instrbyte0 & 0x20) == 0)
+     {
+       // 4.3.3 In variable form, if bit 5 is 0 then the count is 2OP; [...]
+       *z_instr_form = INSTRUCTION_2OP;
+-      operand_types = (*((*instr_ptr)++) << 24) | 0xffffff;
++      operand_types = (vm_byte((*instr_ptr)++) << 24) | 0xffffff;
+     }
+     else
+     {
+       // ... if it is 1, then the count is VAR. The opcode number is given
+       // in the bottom 5 bits.
+       *z_instr_form = INSTRUCTION_VAR;
+-      operand_types = (*((*instr_ptr)++) << 24) | 0xffffff;
++      operand_types = (vm_byte((*instr_ptr)++) << 24) | 0xffffff;
+     }
+   }
+ 
+@@ -192,8 +192,8 @@
+       TRACE_LOG("Instruction has extended form.\n");
+ 
+       *z_instr_form = INSTRUCTION_EXT;
+-      *z_instr = *((*instr_ptr)++);
+-      operand_types = (*((*instr_ptr)++) << 24) | 0xffffff;
++      *z_instr = vm_byte((*instr_ptr)++);
++      operand_types = (vm_byte((*instr_ptr)++) << 24) | 0xffffff;
+     }
+     else
+     {
+@@ -261,17 +261,17 @@
+     if (current_operand_type == OPERAND_TYPE_LARGE_CONSTANT)
+     {
+       TRACE_LOG("Reading large constant.\n");
+-      current_operand_value  = (**instr_ptr << 8);
+-      current_operand_value |= *(++(*instr_ptr));
++      current_operand_value  = (vm_byte(*instr_ptr) << 8);
++      current_operand_value |= vm_byte(++(*instr_ptr));
+     }
+     else if (current_operand_type == OPERAND_TYPE_SMALL_CONSTANT)
+     {
+       TRACE_LOG("Reading small constant.\n");
+-      current_operand_value = **instr_ptr;
++      current_operand_value = vm_byte(*instr_ptr);
+     }
+     else if (current_operand_type == OPERAND_TYPE_VARIABLE)
+     {
+-      variable_number = **instr_ptr;
++      variable_number = vm_byte(*instr_ptr);
+       TRACE_LOG("Reading variable with code %x.\n", variable_number);
+       current_operand_value = get_variable(variable_number, false);
+     }
+@@ -328,7 +328,7 @@
+     return;
+ 
+   TRACE_LOG("Starting interpreting at %lx.\n",
+-    (unsigned long int)(pc - z_mem));
++    (unsigned long int)(pc));
+ 
+   if ((frame_index_to_quit_on != -1)
+       && (frame_index_to_quit_on >= number_of_stack_frames))
+@@ -362,7 +362,7 @@
+       }
+     }
+ 
+-    TRACE_LOG("\nPC: %lx.\n", (unsigned long int)(pc - z_mem));
++    TRACE_LOG("\nPC: %lx.\n", (unsigned long int)(pc));
+ 
+ #ifdef ENABLE_DEBUGGER
+     do_breakpoint_actions();
+@@ -404,7 +404,7 @@
+   }
+ 
+   TRACE_LOG("End of interpreting, PC now at %lx.\n",
+-    (unsigned long int)(pc - z_mem));
++    (unsigned long int)(pc));
+ 
+   /*
+   // Restore the interpreter's state as it was before this function was
+@@ -428,7 +428,7 @@
+ {
+   store_first_stack_frame();
+   number_of_stack_frames = 1;
+-  pc = z_mem + start_address;
++  pc = start_address;
+   interpret(-1);
+ }
+ 
+@@ -458,8 +458,8 @@
+ void read_z_result_variable(void)
+ {
+   TRACE_LOG("Reading z_result var from %lx.\n",
+-    (unsigned long int)((pc - z_mem)));
+-  z_res_var = *(pc++);
++    (unsigned long int)((pc)));
++  z_res_var = vm_byte((pc++));
+   TRACE_LOG("Current result variable code is %x.\n", z_res_var);
+ }
+ 
+@@ -479,7 +479,7 @@
+ // Address after branch data + Offset - 2.
+ void evaluate_branch(uint8_t test_result)
+ {
+-  uint8_t branchbyte0 = *(pc++);
++  uint8_t branchbyte0 = vm_byte((pc++));
+   int16_t branch_offset;
+ 
+   if ((branchbyte0 & 0x40) != 0)
+@@ -494,7 +494,7 @@
+     branch_offset <<= 8;
+     /*@+shiftimplementation@*/
+     TRACE_LOG("Branch offset is: $%x.\n", branch_offset);
+-    branch_offset |= *(pc++);
++    branch_offset |= vm_byte((pc++));
+     TRACE_LOG("Branch offset is: $%x.\n", branch_offset);
+ 
+     if ((branchbyte0 & 0x20) != 0)
+@@ -520,7 +520,7 @@
+     else
+     {
+       TRACE_LOG("Branching to: %lx.\n",
+-        (unsigned long int)(pc + branch_offset - 2 - z_mem));
++        (unsigned long int)(pc + branch_offset - 2));
+       pc += branch_offset - 2;
+     }
+   }
+--- a/interpreter/zpu.h
++++ b/interpreter/zpu.h
+@@ -36,6 +36,7 @@
+ #define zpu_h_INCLUDED
+ 
+ #include <inttypes.h>
++#include "vm_memory.h"
+ 
+ #define OPERAND_TYPE_LARGE_CONSTANT 0
+ #define OPERAND_TYPE_SMALL_CONSTANT 1
+@@ -56,12 +57,12 @@
+ 
+ #ifndef zpu_c_INCLUDED
+ extern uint8_t *z_mem;
+-/*@dependent@*/ extern uint8_t *pc;
++/*@dependent@*/ extern zaddr pc;
+ extern uint16_t op[8];
+ extern uint8_t number_of_operands;
+ extern uint8_t number_of_locals_from_function_call;
+ extern uint8_t z_res_var;
+-extern uint8_t *current_instruction_location;
++extern zaddr current_instruction_location;
+ extern int zpu_step_number;
+ extern uint16_t start_interrupt_routine;
+ 
+@@ -73,7 +74,7 @@
+ #endif // zpu_c_INCLUDED
+ 
+ void parse_opcode(uint8_t *z_instr, uint8_t *z_instr_form,
+-    uint8_t *result_number_of_operands, uint8_t **instr_ptr);
++    uint8_t *result_number_of_operands, zaddr *instr_ptr);
+ void interpret_from_address(uint32_t start_address);
+ void interpret_resume();
+ uint16_t interpret_from_call(uint32_t routine_address);
+--- a/tools/types.h
++++ b/tools/types.h
+@@ -34,6 +34,7 @@
+ 
+ #ifndef types_h_INCLUDED 
+ #define types_h_INCLUDED
++#include "vm_memory.h"
+ 
+ #include <inttypes.h>
+ #include <stdbool.h>
+@@ -145,23 +146,23 @@
+   long story_file_exec_offset;
+   uint8_t *dynamic_memory_end;
+   uint8_t *static_memory;
+-  uint8_t *static_memory_end;
+-  uint8_t *high_memory;
+-  uint8_t *high_memory_end;
++  zaddr static_memory_end;
++  zaddr high_memory;
++  zaddr high_memory_end;
+   uint32_t routine_offset;
+   uint32_t string_offset;
+   uint8_t *global_variables;
+-  uint8_t *abbreviations_table;
+-  uint8_t *property_defaults;
+-  uint8_t *object_tree;
++  zaddr abbreviations_table;
++  zaddr property_defaults;
++  zaddr object_tree;
+   uint8_t object_size;
+   uint16_t maximum_object_number;
+   uint8_t maximum_property_number;
+   uint8_t maximum_attribute_number;
+   uint8_t object_node_number_index;
+   uint8_t object_property_index;
+-  uint8_t *alphabet_table;
+-  uint8_t *dictionary_table;
++  zaddr alphabet_table;
++  zaddr dictionary_table;
+   uint8_t score_mode;
+ 
+   /*

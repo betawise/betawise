@@ -89,3 +89,26 @@ jobs:
         name: betawise-applets-${{ steps.get_tag.outputs.TAG }}
         path: ${{ steps.artifacts.outputs.path }}
         if-no-files-found: error
+
+    # Keep the development player out of the normal published applet bundle.
+    - name: Build and check experimental Fizmo.
+      run: |
+        make -C applets/Fizmo
+        make -C applets/Fizmo check-source check-locale check-history check-memory
+    - name: Collect experimental Fizmo artifact.
+      id: experimental_fizmo
+      shell: bash
+      run: |
+        artifact_dir=$(mktemp -d "$RUNNER_TEMP/betawise-experimental-fizmo.XXXXXX")
+        mkdir -p "$artifact_dir/libfizmo" "$artifact_dir/libmonospaceif"
+        cp applets/Fizmo/build/Fizmo.OS3KApp "$artifact_dir/"
+        cp applets/Fizmo/README.md applets/Fizmo/MEMORY.md applets/Fizmo/LICENSE.md "$artifact_dir/"
+        cp applets/Fizmo/libfizmo/LICENSE.md "$artifact_dir/libfizmo/"
+        cp applets/Fizmo/libmonospaceif/LICENSE.md "$artifact_dir/libmonospaceif/"
+        echo "path=$artifact_dir" >> "$GITHUB_OUTPUT"
+    - name: Upload experimental Fizmo artifact.
+      uses: actions/upload-artifact@v6
+      with:
+        name: betawise-experimental-fizmo-${{ steps.get_tag.outputs.TAG }}
+        path: ${{ steps.experimental_fizmo.outputs.path }}
+        if-no-files-found: error

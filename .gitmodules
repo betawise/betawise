@@ -19,3 +19,9 @@
 [submodule "fonts/upstream/misc"]
 	path = fonts/upstream/misc
 	url = https://gitlab.freedesktop.org/xorg/font/misc-misc.git
+[submodule "applets/Fizmo/libfizmo"]
+	path = applets/Fizmo/libfizmo
+	url = https://github.com/chrender/libfizmo.git
+[submodule "applets/Fizmo/libmonospaceif"]
+	path = applets/Fizmo/libmonospaceif
+	url = https://github.com/chrender/libmonospaceif.git
