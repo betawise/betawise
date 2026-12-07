@@ -1,0 +1,100 @@
+{
+  "cases": [
+    {
+      "name": "13.1 ",
+      "versions": [
+        "13.1"
+      ],
+      "source": "int f(int x){return x/3;}",
+      "flags": "-m68000 -malign-int -Os "
+    },
+    {
+      "name": "13.1 -maccumulate-outgoing-args",
+      "versions": [
+        "13.1"
+      ],
+      "source": "int f(int x){return x/3;}",
+      "flags": "-m68000 -malign-int -Os -maccumulate-outgoing-args"
+    },
+    {
+      "name": "13.1 -mno-strict-align",
+      "versions": [
+        "13.1"
+      ],
+      "source": "int f(int x){return x/3;}",
+      "flags": "-m68000 -malign-int -Os -mno-strict-align"
+    },
+    {
+      "name": "13.1 -fno-tree-sra",
+      "versions": [
+        "13.1"
+      ],
+      "source": "int f(int x){return x/3;}",
+      "flags": "-m68000 -malign-int -Os -fno-tree-sra"
+    },
+    {
+      "name": "13.1 -fno-inline",
+      "versions": [
+        "13.1"
+      ],
+      "source": "int f(int x){return x/3;}",
+      "flags": "-m68000 -malign-int -Os -fno-inline"
+    },
+    {
+      "name": "13.1 -fno-optimize-sibling-calls",
+      "versions": [
+        "13.1"
+      ],
+      "source": "int f(int x){return x/3;}",
+      "flags": "-m68000 -malign-int -Os -fno-optimize-sibling-calls"
+    },
+    {
+      "name": "16.1 ",
+      "versions": [
+        "16.1"
+      ],
+      "source": "typedef unsigned long J[13]; extern int sj(J) __attribute__((returns_twice)); extern void *g(unsigned char, void**, void*); void*f(void**p,unsigned char c,void*v){J b; if(!sj(b)) return g(c,p,v); return 0;}",
+      "flags": "-m68000 -malign-int -Os "
+    },
+    {
+      "name": "16.1 -maccumulate-outgoing-args",
+      "versions": [
+        "16.1"
+      ],
+      "source": "typedef unsigned long J[13]; extern int sj(J) __attribute__((returns_twice)); extern void *g(unsigned char, void**, void*); void*f(void**p,unsigned char c,void*v){J b; if(!sj(b)) return g(c,p,v); return 0;}",
+      "flags": "-m68000 -malign-int -Os -maccumulate-outgoing-args"
+    },
+    {
+      "name": "16.1 -mno-strict-align",
+      "versions": [
+        "16.1"
+      ],
+      "source": "typedef unsigned long J[13]; extern int sj(J) __attribute__((returns_twice)); extern void *g(unsigned char, void**, void*); void*f(void**p,unsigned char c,void*v){J b; if(!sj(b)) return g(c,p,v); return 0;}",
+      "flags": "-m68000 -malign-int -Os -mno-strict-align"
+    },
+    {
+      "name": "16.1 -fno-tree-sra",
+      "versions": [
+        "16.1"
+      ],
+      "source": "typedef unsigned long J[13]; extern int sj(J) __attribute__((returns_twice)); extern void *g(unsigned char, void**, void*); void*f(void**p,unsigned char c,void*v){J b; if(!sj(b)) return g(c,p,v); return 0;}",
+      "flags": "-m68000 -malign-int -Os -fno-tree-sra"
+    },
+    {
+      "name": "16.1 -fno-inline",
+      "versions": [
+        "16.1"
+      ],
+      "source": "typedef unsigned long J[13]; extern int sj(J) __attribute__((returns_twice)); extern void *g(unsigned char, void**, void*); void*f(void**p,unsigned char c,void*v){J b; if(!sj(b)) return g(c,p,v); return 0;}",
+      "flags": "-m68000 -malign-int -Os -fno-inline"
+    },
+    {
+      "name": "16.1 -fno-optimize-sibling-calls",
+      "versions": [
+        "16.1"
+      ],
+      "source": "typedef unsigned long J[13]; extern int sj(J) __attribute__((returns_twice)); extern void *g(unsigned char, void**, void*); void*f(void**p,unsigned char c,void*v){J b; if(!sj(b)) return g(c,p,v); return 0;}",
+      "flags": "-m68000 -malign-int -Os -fno-optimize-sibling-calls"
+    }
+  ]
+}

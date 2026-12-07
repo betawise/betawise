@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neo WebUSB connection test</title>
+<style>
+  body{font:16px system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 20px;color:#20262d;background:#fafafa}
+  h1{font-size:26px} section{background:white;border:1px solid #ccd3db;border-radius:10px;padding:20px;margin:18px 0}
+  label{display:inline-block;margin:8px 16px 12px 0} button,select{font:inherit;padding:8px}
+  button{cursor:pointer} pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#17212b;color:#e4edf6;padding:16px;min-height:180px}
+  .note{color:#4d5967} #environment{font-weight:600}
+</style>
+<h1>Neo WebUSB connection test</h1>
+<p>Two separate tests: can this browser switch a stock Neo, and can it open its direct USB interface?</p>
+<p id="environment"></p>
+<section>
+  <h2>1. Switch from keyboard mode</h2>
+  <p>Connect the Neo in keyboard mode. Reconnect before each trial. Select it in the browser chooser.</p>
+  <label>Sequence <select id="sequence">
+    <option value="led-a">led-a: 01 02 04 03 07</option>
+    <option value="manager">manager: e0 e1 e2 e3 e4</option>
+    <option value="led-b">led-b: 07 03 01 04 02</option>
+    <option value="legacy">legacy: f0 f1 f2 f3 f4</option>
+  </select></label>
+  <label>Request setup <select id="setup">
+    <option value="neotools">neotools: class/device, index 1</option>
+    <option value="interface">class/interface, index 0</option>
+  </select></label>
+  <p><button id="switch">Choose keyboard Neo and send sequence</button></p>
+  <p class="note">The default device-recipient test does not claim the keyboard interface. The interface-recipient variant first requests interface 0 and may be blocked there. Neither detaches a kernel driver.</p>
+</section>
+<section>
+  <h2>2. Open the direct interface</h2>
+  <p>Run this after a successful switch, or switch using the Python tool first. Select the direct-mode Neo in the chooser.</p>
+  <label>Entry route <select id="route"><option value="normal direct mode">Normal direct mode</option><option value="Small ROM boot chord and password">Small ROM boot chord and password</option></select></label>
+  <button id="direct">Choose direct Neo and test interface access</button>
+  <p class="note">Opens and claims the discovered bulk interface, then releases it. No bulk payloads, document requests, applet commands or firmware updates are sent.</p>
+</section>
+<button id="save">Save diagnostic log</button>
+<pre id="log" role="log" aria-live="polite"></pre>
+<script>
+'use strict';
+const VID=0x081e, KEYBOARD=0xbd04, DIRECT=0xbd01;
+const sequences={manager:[0xe0,0xe1,0xe2,0xe3,0xe4], 'led-a':[1,2,4,3,7],
+                 legacy:[0xf0,0xf1,0xf2,0xf3,0xf4], 'led-b':[7,3,1,4,2]};
+const hex=n=>n.toString(16).padStart(2,'0');
+const log=message=>{document.querySelector('#log').textContent+=new Date().toISOString()+' '+message+'\n';};
+const ready=isSecureContext && 'usb' in navigator;
+document.querySelector('#environment').textContent=ready?'WebUSB is available.':'WebUSB unavailable: use Chrome/Edge and open this page on localhost.';
+log('Browser: '+navigator.userAgent);
+log('Secure context='+isSecureContext+'; WebUSB='+('usb' in navigator));
+
+function describe(device) {
+  log('Selected '+hex(device.vendorId)+':'+hex(device.productId));
+  for(const config of device.configurations) for(const iface of config.interfaces)
+    for(const alt of iface.alternates)
+      log('config='+config.configurationValue+' interface='+iface.interfaceNumber+
+          ' alternate='+alt.alternateSetting+' class=0x'+hex(alt.interfaceClass)+
+          ' endpoints='+alt.endpoints.map(ep=>ep.direction+':'+ep.endpointNumber+'/'+ep.type).join(','));
+}
+async function cleanup(device) {
+  if(device && device.opened) try{await device.close();log('Device handle closed.');}
+  catch(error){log('Close: '+error.name+': '+error.message);}
+}
+async function sendSequence(device, values, setup) {
+  for(let i=0;i<values.length;i++) {
+    log('Sending report '+(i+1)+'/5: '+hex(values[i])+'; '+JSON.stringify(setup));
+    const result=await device.controlTransferOut(setup,new Uint8Array([values[i]]));
+    log('Report '+(i+1)+': status='+result.status+' bytesWritten='+result.bytesWritten);
+    if(result.status!=='ok'||result.bytesWritten!==1) throw new Error('Report failed or was short; sequence stopped.');
+  }
+}
+function bulkCandidate(device) {
+  const configs=[...device.configurations].sort((a,b)=>
+    Number(b.configurationValue===device.configuration?.configurationValue)-Number(a.configurationValue===device.configuration?.configurationValue));
+  for(const config of configs) for(const iface of config.interfaces) for(const alt of iface.alternates) {
+    const input=alt.endpoints.find(ep=>ep.type==='bulk'&&ep.direction==='in');
+    const output=alt.endpoints.find(ep=>ep.type==='bulk'&&ep.direction==='out');
+    if(input&&output) return {config,iface,alt,input,output};
+  }
+  throw new Error('No interface with both bulk IN and bulk OUT endpoints found.');
+}
+async function claimDirect(device) {
+  const candidate=bulkCandidate(device);
+  if(device.configuration?.configurationValue!==candidate.config.configurationValue)
+    await device.selectConfiguration(candidate.config.configurationValue);
+  await device.claimInterface(candidate.iface.interfaceNumber);
+  try {
+    const current=device.configuration.interfaces.find(iface=>iface.interfaceNumber===candidate.iface.interfaceNumber);
+    if(current.alternate.alternateSetting!==candidate.alt.alternateSetting)
+      await device.selectAlternateInterface(candidate.iface.interfaceNumber,candidate.alt.alternateSetting);
+    log('PASS direct access: claimed interface '+candidate.iface.interfaceNumber+
+        '; bulk IN='+candidate.input.endpointNumber+' OUT='+candidate.output.endpointNumber);
+    log('Enumeration and interface access verified. Transfer protocol remains untested.');
+  } finally {await device.releaseInterface(candidate.iface.interfaceNumber);}
+}
+async function action(kind) {
+  let device, stage='device chooser';
+  const buttons=[document.querySelector('#switch'),document.querySelector('#direct')];
+  buttons.forEach(button=>button.disabled=true);
+  try {
+    log('BEGIN '+kind+' test');
+    if(kind==='direct') log('User-reported entry route: '+document.querySelector('#route').value+' (label only; PID alone does not distinguish firmware modes)');
+    // Called directly from a click, preserving the chooser user gesture.
+    device=await navigator.usb.requestDevice({filters:[{vendorId:VID,productId:kind==='switch'?KEYBOARD:DIRECT}]});
+    describe(device);
+    stage='open';await device.open();
+    log('Opened device.');
+    if(kind==='switch') {
+      stage='select configuration';
+      if(!device.configuration) await device.selectConfiguration(device.configurations[0].configurationValue);
+      const setupName=document.querySelector('#setup').value;
+      const name=document.querySelector('#sequence').value;
+      if(setupName==='interface') {
+        stage='claim keyboard interface 0';
+        await device.claimInterface(0);
+        log('Claimed keyboard interface 0.');
+      }
+      const setup={requestType:'class',recipient:setupName==='neotools'?'device':'interface',
+                   request:9,value:0x0200,index:setupName==='neotools'?1:0};
+      stage='HID SET_REPORT ('+name+', '+setupName+')';
+      await sendSequence(device,sequences[name],setup);
+      log('All five reports acknowledged. Use test 2 to verify the resulting direct identity.');
+    } else {stage='claim direct interface';await claimDirect(device);}
+  } catch(error) {
+    log('STOP at '+stage+': '+error.name+': '+error.message);
+    if(kind==='switch') log('A rejection before report 5 is not a successful switch. An error on report 5 can be caused by re-enumeration; test 2 must verify it.');
+  } finally {await cleanup(device);buttons.forEach(button=>button.disabled=!ready);}
+}
+document.querySelector('#switch').disabled=!ready;
+document.querySelector('#direct').disabled=!ready;
+document.querySelector('#switch').addEventListener('click',()=>action('switch'));
+document.querySelector('#direct').addEventListener('click',()=>action('direct'));
+document.querySelector('#save').addEventListener('click',()=>{
+  const url=URL.createObjectURL(new Blob([document.querySelector('#log').textContent],{type:'text/plain'}));
+  const anchor=document.createElement('a');anchor.href=url;anchor.download='neo-webusb-test.txt';anchor.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+if('usb' in navigator) {
+  navigator.usb.addEventListener('connect',event=>log('Previously permitted device connected: '+hex(event.device.vendorId)+':'+hex(event.device.productId)));
+  navigator.usb.addEventListener('disconnect',event=>log('Device disconnected: '+hex(event.device.vendorId)+':'+hex(event.device.productId)));
+}
+</script>
+</html>

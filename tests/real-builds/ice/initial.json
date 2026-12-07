@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "name": "ptrdiff-0",
+      "source": "struct S { void *a,*b,*c; }; extern void sink(void*); long f(struct S*p,struct S*q,int n){return p-q;}\n"
+    },
+    {
+      "name": "ptrdiff-1",
+      "source": "struct S { void *a,*b,*c; }; extern void sink(void*); long f(struct S*p,struct S*q,int n){long x; sink(&x); return p-q;}\n"
+    },
+    {
+      "name": "ptrdiff-2",
+      "source": "struct S { void *a,*b,*c; }; extern void sink(void*); long f(struct S*p,struct S*q,int n){volatile long x[4]; sink(x); return p-q;}\n"
+    },
+    {
+      "name": "ptrdiff-3",
+      "source": "struct S { void *a,*b,*c; }; extern void sink(void*); long f(struct S*p,struct S*q,int n){void *x=__builtin_alloca(n); sink(x); return p-q;}\n"
+    },
+    {
+      "name": "aligned-call",
+      "source": "struct S{long a,b,c,d;}; extern int g(struct S*); int f(int x){struct S s={x,x,x,x}; return g(&s);}\n"
+    }
+  ]
+}

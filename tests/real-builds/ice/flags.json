@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "name": "without--m68000",
+      "versions": [
+        "13.1"
+      ],
+      "flags": " -msoft-float -malign-int -msep-data -fomit-frame-pointer -Os",
+      "source": "struct S{int a,b,c;}; long f(struct S*p,struct S*q){return p-q;}"
+    },
+    {
+      "name": "without--msoft-float",
+      "versions": [
+        "13.1"
+      ],
+      "flags": "-m68000  -malign-int -msep-data -fomit-frame-pointer -Os",
+      "source": "struct S{int a,b,c;}; long f(struct S*p,struct S*q){return p-q;}"
+    },
+    {
+      "name": "without--malign-int",
+      "versions": [
+        "13.1"
+      ],
+      "flags": "-m68000 -msoft-float  -msep-data -fomit-frame-pointer -Os",
+      "source": "struct S{int a,b,c;}; long f(struct S*p,struct S*q){return p-q;}"
+    },
+    {
+      "name": "without--msep-data",
+      "versions": [
+        "13.1"
+      ],
+      "flags": "-m68000 -msoft-float -malign-int  -fomit-frame-pointer -Os",
+      "source": "struct S{int a,b,c;}; long f(struct S*p,struct S*q){return p-q;}"
+    },
+    {
+      "name": "without--fomit-frame-pointer",
+      "versions": [
+        "13.1"
+      ],
+      "flags": "-m68000 -msoft-float -malign-int -msep-data  -Os",
+      "source": "struct S{int a,b,c;}; long f(struct S*p,struct S*q){return p-q;}"
+    },
+    {
+      "name": "without--Os",
+      "versions": [
+        "13.1"
+      ],
+      "flags": "-m68000 -msoft-float -malign-int -msep-data -fomit-frame-pointer ",
+      "source": "struct S{int a,b,c;}; long f(struct S*p,struct S*q){return p-q;}"
+    },
+    {
+      "name": "divide-6",
+      "versions": [
+        "13.1",
+        "16.1"
+      ],
+      "source": "long f(long a){return a/3;}"
+    },
+    {
+      "name": "divide-7",
+      "versions": [
+        "13.1",
+        "16.1"
+      ],
+      "source": "long f(long a){return a/12;}"
+    },
+    {
+      "name": "divide-8",
+      "versions": [
+        "13.1",
+        "16.1"
+      ],
+      "source": "unsigned f(unsigned a){return a/3;}"
+    },
+    {
+      "name": "divide-9",
+      "versions": [
+        "13.1",
+        "16.1"
+      ],
+      "source": "long f(char*p,char*q){return (p-q)/12;}"
+    }
+  ]
+}

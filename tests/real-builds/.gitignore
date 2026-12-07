@@ -1,0 +1,23 @@
+build/
+cache/
+__pycache__/
+build-interpreters/
+cache-interpreters/
+
+# Generated reports and diagnostic assembly; keep authored probe specs.
+*.json
+*.jsonl
+*.s
+*.log
+*.gz
+!ice/alignment.json
+!ice/controls16.json
+!ice/flags.json
+!ice/initial.json
+!ice/matrix.json
+!ice/minimal16.json
+!ice/reduce16.json
+!ice/refine.json
+!ice/returns-twice.json
+!ice/targets.json
+!ice/workarounds.json

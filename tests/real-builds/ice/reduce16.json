@@ -1,0 +1,37 @@
+{
+  "versions": [
+    "16.1"
+  ],
+  "cases": [
+    {
+      "name": "call char c,void*p,void*q",
+      "source": "extern void*g(char c,void*p,void*q); void*f(char c,void*p,void*q){return g(c,p,q);}",
+      "flags": "-m68000 -malign-int -Os"
+    },
+    {
+      "name": "call int c,void*p,void*q",
+      "source": "extern void*g(int c,void*p,void*q); void*f(int c,void*p,void*q){return g(c,p,q);}",
+      "flags": "-m68000 -malign-int -Os"
+    },
+    {
+      "name": "call void*p,void*q",
+      "source": "extern void*g(void*p,void*q); void*f(void*p,void*q){return g(p,q);}",
+      "flags": "-m68000 -malign-int -Os"
+    },
+    {
+      "name": "call void*p",
+      "source": "extern void*g(void*p); void*f(void*p){return g(p);}",
+      "flags": "-m68000 -malign-int -Os"
+    },
+    {
+      "name": "sj",
+      "source": "extern int sj(void*) __attribute__((returns_twice)); extern int g(int); int f(int x){long b[13]; if(sj(b))return 0; return g(x);}",
+      "flags": "-m68000 -malign-int -Os "
+    },
+    {
+      "name": "sj-maccumulate-outgoing-args",
+      "source": "extern int sj(void*) __attribute__((returns_twice)); extern int g(int); int f(int x){long b[13]; if(sj(b))return 0; return g(x);}",
+      "flags": "-m68000 -malign-int -Os -maccumulate-outgoing-args"
+    }
+  ]
+}

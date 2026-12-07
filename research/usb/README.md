@@ -1,5 +1,184 @@
 # AlphaSmart device-side USB protocol
 
+For stock-ROM keyboard shortcuts and whether they can bootstrap WebUSB without
+an installed switcher applet, see [Stock USB mode entry](../../../betasync/research/usb/stock-mode-entry.md)
+in the sibling BetaSync checkout.
+
+## Standalone host-report sequence research
+
+With neotools/PyUSB already installed for your `python3`, no uv, virtual
+environment, extra package, or Python 3.12 is required. The standalone
+[`switch-sequence.py`](switch-sequence.py) was checked with local Python 3.11.2.
+It imports PyUSB only; the script can be copied and run outside this checkout.
+From the workspace root:
+
+```sh
+python3 betawise/research/usb/switch-sequence.py --dry-run led-a
+python3 betawise/research/usb/switch-sequence.py manager
+python3 betawise/research/usb/switch-sequence.py led-a
+```
+
+Reconnect in keyboard mode before **each** live command. Names are `manager`
+(`e0..e4`), `led-a` (`01 02 04 03 07`), `legacy` (`f0..f4`), and `led-b`
+(`07 03 01 04 02`); five explicit hex bytes also work. The default request setup
+matches neotools: class/device `20`, request `09`, value `0200`, index `1`.
+`--setup interface` independently tests class/interface `21`, index `0`.
+
+The script only sends mode-switch reports and checks replacement of keyboard
+PID `bd04` by direct PID `bd01`. It does not install applets or access document
+contents. It fails on an already-direct device, ambiguous devices, short writes,
+early errors and missing re-enumeration. A final-report USB error is accepted
+only if replacement enumeration is observed. Driver ownership is restored when
+the original keyboard device remains available. Native USB permissions/libusb
+must work just as for neotools.
+
+Offline checks: `python3 betawise/research/usb/test-switch-sequence.py` (8 tests,
+PASS); both request-format dry runs pass. No physical sequence outcome is
+claimed from those checks.
+
+## Browser connection test
+
+[`webusb-test.html`](webusb-test.html) has no external assets, packages or server
+API. Serve this research directory locally, from workspace root:
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1 --directory betawise/research/usb
+```
+
+Open `http://localhost:8765/webusb-test.html` in Chrome/Edge. Use an ordinary
+browser configuration; record its version and OS along with the saved log.
+
+1. Reconnect the Neo in keyboard mode. Leave sequence `led-a` and setup
+   `neotools` selected, then run test 1. Device selection, opening, setup fields,
+   individual report results and exceptions are recorded. The default does not
+   claim the keyboard interface; the interface-recipient variant explicitly
+   requests interface 0 and records a failure at that stage if blocked.
+2. If switching appears successful, run test 2 and choose `bd01` to establish
+   direct interface access. USB re-enumeration can invalidate the final report's
+   promise, so a final-report error alone is inconclusive. Test 2 is separate
+   because the new USB identity can require its own chooser permission.
+3. If test 1 is blocked, switch with Python, then run test 2. This distinguishes
+   an inaccessible keyboard bootstrap from an inaccessible direct interface.
+4. Save the log. Reconnect before another switching trial; close Manager/native
+   clients so they do not own the direct interface.
+
+The browser test claims/releases the discovered bulk pair but sends no bulk
+payloads, files, applet commands or firmware commands. A direct-interface PASS
+does not establish the Manager protocol. No LED settings are changed by this
+page. No browser flags/extensions or protection bypasses are used.
+
+Offline JavaScript checks pass for exact payloads, permission rejection stopping
+the sequence, stall rejection, direct-interface claim/release, and no PASS on a
+failed claim. No physical WebUSB outcome is claimed. The user reports successful
+native switching with `led-a`, `led-b` and `legacy`; these are user-observed
+hardware results, separate from the original static audit and browser testing.
+
+## Linux/X11 LED-only switch: physical-device result
+
+On 2026-12-01, [`linux-led-switch.py`](linux-led-switch.py) successfully switched
+the connected physical Neo from `081e:bd04` to `081e:bd01` using **only XKB LED
+state requests**, targeting the Neo's own XInput keyboard (ID 14 in that run).
+The device kernel LED masks independently read back `01 02 04 03 07`, then the
+same USB port `1-1` re-enumerated as direct mode in approximately three seconds.
+No raw USB reports, driver detachment, file operations or applet installation
+were used by the LED test. Neotools was used beforehand only to return the
+already-direct device to keyboard mode.
+
+Run from workspace root in a normal terminal in the X11 desktop session:
+
+```sh
+python3 betawise/research/usb/linux-led-switch.py --inspect
+python3 betawise/research/usb/linux-led-switch.py led-a
+```
+
+The default identifies `AlphaSmart, Inc. AlphaSmart` with `xinput`; it does not
+assume the ID remains 14. For another reported name, inspect `xinput list` and
+use `--device ID`. Requires local Python 3, libX11 and xinput, not uv or a new
+Python package. This experiment is X11-specific, not a Wayland implementation.
+Reconnect in keyboard mode before another trial. A successful switch leaves
+the Neo in direct mode for WebUSB; the script sends no protocol/file requests.
+`led-b` is supported but was not exercised through this XKB tool in this run.
+
+Relevant implementation findings:
+
+- Core-keyboard state changes were applied and read back in XKB but did not
+  switch the Neo. Targeting its **own** XInput feedback succeeded.
+- The installed Num/Caps indicator maps have `XkbIM_NoExplicit` (`80`). The
+  tool temporarily clears that and LEDDrivesKB, sets NoAutomatic, and sends each
+  whole indicator state via `XkbSetDeviceInfo`. Logical lock modifiers are not
+  toggled. Unrelated indicator map fields/state bits are preserved.
+- `XkbSetDeviceLedInfo` in the installed libX11 is a false-returning stub;
+  disassembly confirmed this. The working general API is `XkbSetDeviceInfo`.
+- Reading all indicator names/maps/state (`1c`) avoids the local libX11's
+  state-only GetDeviceInfo length error. The Python ctypes layout was independently
+  checked against installed X11 C headers: IndicatorMap 12 bytes, LedInfo 664,
+  DeviceInfo 56, DeviceInfo.leds offset 48, LedInfo.state offset 16.
+- On failure/interruption while the keyboard remains, original maps and state
+  are restored. On successful per-device re-enumeration, the temporary keyboard
+  feedback disappears with that device. The core keyboard was independently
+  rechecked afterward: all three LEDs off and original map flags `80 80 00`.
+
+This proves the LED-only switch on this Linux/X11 laptop and Neo, not exact USB
+packet timing, all Linux desktops, Wayland, or browser control of system LEDs.
+There was no usbmon capture or model-based screen oracle. No user document or
+saved emulator session was changed. The retained inputs/procedure and this brief
+result replace raw logs; generated ABI-check files under `/tmp` are disposable.
+
+### Manual laptop lock keys (2026-12-01)
+
+A read-only sysfs monitor confirmed that physical laptop Num Lock presses do
+propagate to this Neo under X11: `00 -> 01 -> 00`, with PID remaining `bd04`.
+This differs from changing the virtual core keyboard's explicit LED feedback.
+The tested near-simultaneous Caps+Num presses produced observed kernel states
+`00 -> 02 -> 03`, followed on the return attempt by `03 -> 01 -> 00`. Both locks
+were returned off. Thus the manual attempt exposed intermediate states rather
+than an atomic logical update. No full manual five-report switching sequence
+was attempted in this test.
+
+Reproduce the read-only monitor, reconnect in keyboard mode, and press the
+laptop keys while it runs:
+
+```sh
+python3 betawise/research/usb/linux-led-switch.py --watch 180
+```
+
+This monitor opens no X11 or USB handle and makes no settings changes. It polls
+kernel LED state every 10 ms: it can establish propagation and record observed
+intermediate states, but cannot prove the exact USB report sequence or exclude
+short-lived states/duplicate reports. A USB capture would be required for that.
+
+The ROM recognizer at `440b8e` accepts five consecutive expected **output-report
+values**; mismatch `440d1c` clears progress and does not reconsider the same
+value as a fresh first byte. Duplicate/unexpected output reports can therefore
+break a sequence. The recognizer itself has no timing deadline; simultaneous
+delivery is unnecessary. Other USB traffic and keyboard input reports are not
+automatically sequence bytes. Connection reset/initialization clears progress.
+
+### Generic host utilities (candidates, not Neo acceptance results)
+
+[`hidapitester`](https://github.com/todbot/hidapitester) supports Linux, Windows
+and macOS, and supports repeated `--send-output` operations in one process.
+An illustrative led-a invocation is:
+
+```sh
+hidapitester --vidpid 081e:bd04 --open --length 2 \
+  --send-output 0,1 --send-output 0,2 --send-output 0,4 \
+  --send-output 0,3 --send-output 0,7 --close
+```
+
+The leading zero is the HIDAPI report-ID placeholder, not another LED payload.
+macOS has a documented `--nonexclusive` option before `--open`. OS permissions,
+keyboard-collection restrictions and backend behavior still apply. This command
+has **not** been tested with this Neo on any platform and is not a guarantee of
+access; the native Python and X11 results above are the actually tested routes.
+
+macOS also has [`setledsmac`](https://github.com/damieng/setledsmac), which
+supports choosing keyboards by name and setting Num/Caps/Scroll LEDs. Its
+multiple-element update behavior would need USB capture before claiming it
+delivers an exact sequence. Linux `setleds` targets virtual-console feedback;
+it is not a substitute for the tested per-device X11 path. A generic LED utility
+is not automatically an exact HID-report sender.
+
 For applet callbacks, raw endpoint payloads and the feasibility of a different
 USB device class, start with [Native applet USB messages](native-usb.md). That
 follow-up documents both `300xx` keyboard and `400xx` binary USB workflows,

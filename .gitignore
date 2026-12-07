@@ -22,3 +22,8 @@ build/
 /tests/.evidence/
 
 /toolchain/build
+
+# Disposable emulator screenshots and generated research output
+/snap/
+/research/markdown/find-replace-fields.dis
+/research/lcd-benchmark/results-summary.json

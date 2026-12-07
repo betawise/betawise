@@ -222,7 +222,12 @@ def scenario(name, variant):
         s.text('print("RUNNING",1);exec("while True:pass")\r', busy=True)
         s.check('execution started', lines=['RUNNING 1'], busy=True)
         s.ctrl('C', hold=30)
-        s.check('Ctrl+C interrupts execution', lines=['  File "<stdin>", line 1, in <module>', '  File "<string>", line 1, in <module>', 'KeyboardInterrupt:'], suffix='>>>')
+        # mpconfig.h enables source-line bytecode only at the extra ROM level.
+        location = ', line 1' if variant == 'extra' else ''
+        s.check('Ctrl+C interrupts execution', lines=[
+            '  File "<stdin>"' + location + ', in <module>',
+            '  File "<string>"' + location + ', in <module>',
+            'KeyboardInterrupt:'], suffix='>>>')
         s.enter('assert completionvalue==37; print("INTERRUPT",1)', 'INTERRUPT 1')
         if variant == 'extra':
             s.enter('import micropython; f=getattr(micropython,"kbd"+chr(95)+"intr"); print("HOOK",1)', 'HOOK 1')

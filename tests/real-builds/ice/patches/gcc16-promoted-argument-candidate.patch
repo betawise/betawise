@@ -1,0 +1,11 @@
+--- a/gcc/expr.cc
++++ b/gcc/expr.cc
+@@ -5341,7 +5341,7 @@
+ 	  size = gen_int_mode (GET_MODE_SIZE (mode), Pmode);
+ 	  if (!MEM_P (xinner))
+ 	    {
+-	      temp = assign_temp (type, 1, 1);
++	      temp = assign_stack_temp (mode, GET_MODE_SIZE (mode));
+ 	      emit_move_insn (temp, xinner);
+ 	      xinner = temp;
+ 	    }

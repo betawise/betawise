@@ -1,0 +1,23 @@
+{
+  "versions": [
+    "16.1",
+    "16.2"
+  ],
+  "cases": [
+    {
+      "name": "without-align-int",
+      "file": "gcc16-char-call.c",
+      "flags": "-m68000 -Os"
+    },
+    {
+      "name": "without-optimization",
+      "file": "gcc16-char-call.c",
+      "flags": "-m68000 -malign-int -O0"
+    },
+    {
+      "name": "widen-callee",
+      "source": "extern void g(int);\nvoid f(char x) { g(x); }\n",
+      "flags": "-m68000 -malign-int -Os"
+    }
+  ]
+}

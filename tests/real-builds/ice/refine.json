@@ -1,0 +1,29 @@
+{
+  "versions": [
+    "13.1",
+    "16.1"
+  ],
+  "flags": "-m68000 -malign-int -Os",
+  "cases": [
+    {
+      "name": "variant-0",
+      "source": "extern int __divsi3(int,int); int f(int x){return __divsi3(x,3);}"
+    },
+    {
+      "name": "variant-1",
+      "source": "int f(int x,int y){return x*y;}"
+    },
+    {
+      "name": "variant-2",
+      "source": "float f(float x,float y){return x/y;}"
+    },
+    {
+      "name": "variant-3",
+      "source": "extern void g(char);void f(void){g(1);}"
+    },
+    {
+      "name": "variant-4",
+      "source": "extern void*g(char,void*,void*);void*f(void*p,void*q){return g(1,p,q);}"
+    }
+  ]
+}

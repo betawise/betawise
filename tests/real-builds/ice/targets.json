@@ -1,0 +1,23 @@
+{
+  "versions": [
+    "13.1",
+    "16.1"
+  ],
+  "cases": [
+    {
+      "name": "pragma0",
+      "source": "struct S{char a;int b;};\n#pragma GCC target(\"no-align-int\")\nint f(int x){return x/3;} int size(void){return sizeof(struct S);}",
+      "flags": "-m68000 -malign-int -Os"
+    },
+    {
+      "name": "pragma1",
+      "source": "struct S{char a;int b;};\nint f(int x){return x/3;} int size(void){return sizeof(struct S);}",
+      "flags": "-m68000 -malign-int -Os"
+    },
+    {
+      "name": "target-attribute",
+      "source": "__attribute__((target(\"no-align-int\"))) int f(int x){return x/3;}",
+      "flags": "-m68000 -malign-int -Os"
+    }
+  ]
+}

@@ -1,5 +1,46 @@
 # Runtime allocation and borrowed-memory re-audit
 
+## Shared-code baseline, 2026-12-06
+
+Forced source rebuilds of os3k and all ten estimator applets passed with the
+local OS3K GCC 12.2.0 toolchain. The estimator now includes Fizmo and preserves
+the original six- and nine-applet cohorts for comparison. Builds use Neo
+defaults, MicroPython core, BibleWise KJV, production BetaWriter A000 and
+CoWriter journal; no test ROM/story options are enabled.
+
+| Cohort | Attributed text bytes | One-copy estimate | Gross duplicate bytes |
+| --- | ---: | ---: | ---: |
+| Original six | 30,786 | 25,210 | 5,576 |
+| Original nine | 36,358 | 26,472 | 9,886 |
+| Nine plus Fizmo | 40,314 | 27,722 | 12,592 |
+
+Fizmo adds 2,706 gross duplicate bytes. For ten applets, the largest duplicate
+categories are os3k core (3,556), font picker (2,858), terminal display (2,700)
+and libgcc (2,062). These are symbol-name estimates of SDK/runtime overlap,
+not total applet sizes, semantic clone detection or net shared-runtime savings.
+The script documents attribution and shared-runtime overhead exclusions.
+
+Reproduce from the workspace root with initialized applet submodules, the local
+OS3K toolchain and BibleWise KJV source data:
+
+```sh
+(
+set -e
+make -B -C betawise/os3k -j2
+for app in HelloWorld DebugTool UCBLogo BibleWise BrainWise BetaWriter FileManager CoWriterBetaWise Fizmo; do
+    make -B -C "betawise/applets/$app" -j2
+done
+make -B -C betawise/applets/MicroPython -j2 VARIANT=core
+python3 betawise/research/memory-allocation/measure-shared-code.py
+)
+```
+
+Run the estimator only after every build succeeds. This baseline validates
+compilation/linking and estimator execution; it does not rerun device or
+emulator acceptance tests. Raw build logs and estimator output are disposable.
+
+## Firmware allocation audit
+
 Checked 2026-11-23 against the three inventoried system ROMs and all 56 original
 applet images in the current vendor inventory. This investigation distinguishes
 an allocation of independently owned RAM from a pointer to already reserved

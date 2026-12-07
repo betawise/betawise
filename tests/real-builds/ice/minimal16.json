@@ -1,0 +1,28 @@
+{
+  "versions": [
+    "16.1"
+  ],
+  "flags": "-m68000 -malign-int -Os",
+  "cases": [
+    {
+      "name": "0",
+      "source": "extern void g(char); void f(char x){g(x);}"
+    },
+    {
+      "name": "1",
+      "source": "extern int g(char); int f(char x){return g(x);}"
+    },
+    {
+      "name": "2",
+      "source": "extern void *g(char); void *f(char x){return g(x);}"
+    },
+    {
+      "name": "3",
+      "source": "extern void g(char,void*,void*); void f(char x,void*p,void*q){g(x,p,q);}"
+    },
+    {
+      "name": "4",
+      "source": "extern void *g(int,void*,void*); void *f(char x,void*p,void*q){return g(x,p,q); }"
+    }
+  ]
+}

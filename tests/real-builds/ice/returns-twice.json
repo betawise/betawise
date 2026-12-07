@@ -1,0 +1,27 @@
+{
+  "versions": [
+    "16.1"
+  ],
+  "cases": [
+    {
+      "name": "returns-twice-0",
+      "source": "typedef unsigned long J[13]; extern int sj(J) __attribute__((returns_twice)); extern void *g(unsigned char, void**, void*); void*f(void**p,unsigned char c,void*v){J b; if(!sj(b)) return g(c,p,v); return 0;}"
+    },
+    {
+      "name": "returns-twice-1",
+      "source": "typedef unsigned long J[13]; extern int sj(J) __attribute__((returns_twice)); extern void *g(unsigned char, void**, void*); void*f(void**p,unsigned char c,void*v){J b; for(;;) if(!sj(b)) p=g(c,p,v);}"
+    },
+    {
+      "name": "returns-twice-2",
+      "source": "typedef unsigned long J[13]; extern int sj(J) __attribute__((returns_twice)); extern void *g(unsigned char, void**, void*); void*f(void**p,unsigned char c,void*v){J b; void *volatile x=v; if(!sj(b)) return g(c,p,x); return 0;}"
+    },
+    {
+      "name": "slice-3",
+      "source": "extern void use(void*); struct S{void*a,*b,*c,*d;}; __attribute__((noinline)) void*g(unsigned char c,void**p,void*v){struct S x={p,p[1],p[2],v};use(&x);return p;} void*f(void**p,unsigned char c,void*v){return g(c,p-2,v);}"
+    },
+    {
+      "name": "slice-4",
+      "source": "extern int sj(void*) __attribute__((returns_twice));extern void use(void*); struct S{void*a,*b,*c,*d;}; __attribute__((noinline)) void*g(unsigned char c,void**p,void*v){struct S x={p,p[1],p[2],v};use(&x);return p;} void*f(void**p,unsigned char c,void*v){long b[13];if(sj(b))return 0;return g(c,p-2,v);}"
+    }
+  ]
+}

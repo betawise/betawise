@@ -1,0 +1,16 @@
+# Retain audit procedures and authored probes, not generated evidence.
+*.json
+*.jsonl
+*.log
+*.zip
+*.gz
+*.disasm
+*.s
+/images/
+/v0.3/images/
+/v0.3/symbols/
+/v0.3/disassembly/
+/v0.3/first-*/
+/v0.3/import-*/
+/v0.3/incomplete-*/
+/v0.3/runtime-*/

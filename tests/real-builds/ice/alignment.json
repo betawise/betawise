@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "name": "packed",
+      "versions": [
+        "13.1",
+        "16.1"
+      ],
+      "source": "struct __attribute__((packed)) S{char c;unsigned x;}; unsigned f(struct S*p){return p->x;}",
+      "flags": "-m68000 -malign-int -Os "
+    },
+    {
+      "name": "packed-mno-strict-align",
+      "versions": [
+        "13.1",
+        "16.1"
+      ],
+      "source": "struct __attribute__((packed)) S{char c;unsigned x;}; unsigned f(struct S*p){return p->x;}",
+      "flags": "-m68000 -malign-int -Os -mno-strict-align"
+    }
+  ]
+}

@@ -121,7 +121,7 @@ AS3000 applets require System 3 firmware.
 | --- | :---: | :---: | :---: | --- |
 | [MicroPython](applets/MicroPython/README.md) | ✓ | ✓ | ✓ | An interactive Python prompt, with four profiles to choose from. See the guide for features, keys, and limitations. |
 | [UCBLogo](applets/UCBLogo/README.md) | — | ✓ | ✓ | Turtle graphics and small Logo procedures. Requires the NEO graphics display. |
-| [BrainWise](applets/BrainWise/README.md) | ✓ | ✓ | ✓ | Math Defense and Number Hunt with selectable topics and levels. Neo renders fractions/powers; a separate AS3000 build uses infix text. |
+| [BrainWise](applets/BrainWise/README.md) | ✓ | ✓ | ✓ | Math Defender, Number Hunter, Word Defense and Word Hunter, with optional installed-Thesaurus groups. Separate Neo graphics and AS3000 text builds. |
 | [BetaWise Terminal](fonts/README.md) | — | ✓ | ✓ | Monospaced fonts for more characters on the screen; also usable in AlphaWord. |
 | [BetaWise reading fonts](fonts/README.md#font-specimens) | — | ✓ | ✓ | Serif, Sans, Book and Mono in four sizes, with bold and italic styles. |
 | [Hello World](applets/HelloWorld/README.md) | ✓ | ✓ | ✓ | A minimal demonstration applet and starting point for developers. |
