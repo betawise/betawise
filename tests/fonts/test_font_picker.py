@@ -30,42 +30,44 @@ uint16_t AppletGetId(uint32_t index) {
 }
 int main(void) {
  assert(sizeof(FontPickerState)==6);
- FontPickerBegin(read_name,3);
+ FontPickerBegin(read_name,3,NULL);
  assert(FontPickerChoice()==3 && g_font_picker.target_lines==5);
- assert(FontPickerCanResize(-1) && FontPickerCanResize(1));
- FontPickerMove(1,0);assert(FontPickerChoice()==5); /* BetaWise Terminal. */
- FontPickerMove(1,0);assert(FontPickerChoice()==6); /* Neo Font five lines. */
- FontPickerMove(1,0);assert(FontPickerChoice()==0); /* System four lines. */
- FontPickerMove(0,1);assert(FontPickerChoice()==32 && g_font_picker.target_lines==7);
- FontPickerMove(-1,0);assert(FontPickerChoice()==7); /* Closest Neo: six. */
- FontPickerMove(-1,0);assert(FontPickerChoice()==5);
- FontPickerMove(-1,0);assert(FontPickerChoice()==1); /* Closest Book: six. */
+ FontPickerNavigate(SMALL_LIST_LEFT);assert(FontPickerChoice()==4);
+ FontPickerNavigate(SMALL_LIST_RIGHT);assert(FontPickerChoice()==3);
+ FontPickerNavigate(SMALL_LIST_NEXT);assert(FontPickerChoice()==5); /* BetaWise Terminal. */
+ FontPickerNavigate(SMALL_LIST_NEXT);assert(FontPickerChoice()==6); /* Neo Font five lines. */
+ FontPickerNavigate(SMALL_LIST_NEXT);assert(FontPickerChoice()==0); /* System four lines. */
+ FontPickerNavigate(SMALL_LIST_RIGHT);assert(FontPickerChoice()==32 && g_font_picker.target_lines==7);
+ FontPickerNavigate(SMALL_LIST_PREVIOUS);assert(FontPickerChoice()==7); /* Closest Neo: six. */
+ FontPickerNavigate(SMALL_LIST_PREVIOUS);assert(FontPickerChoice()==5);
+ FontPickerNavigate(SMALL_LIST_PREVIOUS);assert(FontPickerChoice()==1); /* Closest Book: six. */
  assert(g_font_picker.target_lines==7);
- FontPickerMove(0,-1);assert(FontPickerChoice()==3 && g_font_picker.target_lines==5);
- FontPickerMove(0,-1);assert(FontPickerChoice()==4 && g_font_picker.target_lines==4);
- FontPickerMove(1,0);FontPickerMove(-1,0);assert(FontPickerChoice()==4);
+ FontPickerNavigate(SMALL_LIST_LEFT);assert(FontPickerChoice()==3 && g_font_picker.target_lines==5);
+ FontPickerNavigate(SMALL_LIST_LEFT);assert(FontPickerChoice()==4 && g_font_picker.target_lines==4);
+ FontPickerNavigate(SMALL_LIST_NEXT);FontPickerNavigate(SMALL_LIST_PREVIOUS);assert(FontPickerChoice()==4);
  names[4]=0;
- FontPickerBegin(read_name,3);FontPickerMove(0,-1);assert(FontPickerChoice()==2);
- assert(!FontPickerCanResize(-1) && FontPickerCanResize(1));
- FontPickerMove(0,-1);assert(FontPickerChoice()==2);
- FontPickerEdge(true);assert(FontPickerChoice()==8);
- assert(!FontPickerCanResize(-1) && !FontPickerCanResize(1));
- FontPickerEdge(false);assert(FontPickerChoice()==2);
- FontPickerBegin(read_name,31);assert(FontPickerChoice()==0);
+ FontPickerBegin(read_name,3,NULL);FontPickerNavigate(SMALL_LIST_LEFT);assert(FontPickerChoice()==2);
+ FontPickerNavigate(SMALL_LIST_LEFT);assert(FontPickerChoice()==2);
+ FontPickerNavigate(SMALL_LIST_LAST);assert(FontPickerChoice()==8);
+ FontPickerNavigate(SMALL_LIST_LEFT);assert(FontPickerChoice()==8);
+ FontPickerNavigate(SMALL_LIST_RIGHT);assert(FontPickerChoice()==8);
+ FontPickerNavigate(SMALL_LIST_FIRST);assert(FontPickerChoice()==2);
+ FontPickerBegin(read_name,31,NULL);assert(FontPickerChoice()==0);
  names[10]="Neo Font - Micro (7 lines)";
  names[11]="Neo Font - Small (6 lines)";
- FontPickerBegin(read_name,10);
- FontPickerMove(1,0);assert(FontPickerChoice()==7); /* Native Neo Font family. */
- FontPickerMove(1,0);assert(FontPickerChoice()==11); /* Community Small stays separate. */
- assert(!FontPickerCanResize(-1) && !FontPickerCanResize(1));
+ FontPickerBegin(read_name,10,NULL);
+ FontPickerNavigate(SMALL_LIST_NEXT);assert(FontPickerChoice()==7); /* Native Neo Font family. */
+ FontPickerNavigate(SMALL_LIST_NEXT);assert(FontPickerChoice()==11); /* Community Small stays separate. */
+ FontPickerNavigate(SMALL_LIST_LEFT);assert(FontPickerChoice()==11);
+ FontPickerNavigate(SMALL_LIST_RIGHT);assert(FontPickerChoice()==11);
  for(unsigned index=1;index<32;++index)names[index]=0;
- FontPickerBegin(read_name,7);assert(FontPickerChoice()==0);
- FontPickerMove(1,0);assert(FontPickerChoice()==0);
- FontPickerMove(-1,0);assert(FontPickerChoice()==0);
- FontPickerMove(0,1);assert(FontPickerChoice()==32);
- FontPickerEdge(true);assert(FontPickerChoice()==32);
- FontPickerMove(0,1);assert(FontPickerChoice()==32);
- FontPickerMove(0,-1);assert(FontPickerChoice()==0);
+ FontPickerBegin(read_name,7,NULL);assert(FontPickerChoice()==0);
+ FontPickerNavigate(SMALL_LIST_NEXT);assert(FontPickerChoice()==0);
+ FontPickerNavigate(SMALL_LIST_PREVIOUS);assert(FontPickerChoice()==0);
+ FontPickerNavigate(SMALL_LIST_RIGHT);assert(FontPickerChoice()==32);
+ FontPickerNavigate(SMALL_LIST_LAST);assert(FontPickerChoice()==32);
+ FontPickerNavigate(SMALL_LIST_RIGHT);assert(FontPickerChoice()==32);
+ FontPickerNavigate(SMALL_LIST_LEFT);assert(FontPickerChoice()==0);
  assert(reads>32);return 0;
 }
 
@@ -76,7 +78,8 @@ int main(void) {
             subprocess.run(['gcc','-std=c11','-ffunction-sections','-fdata-sections',
                 '-I'+str(ROOT/'os3k'),
                 str(directory/'test.c'),str(ROOT/'os3k/os3k_font_picker.c'),
-                '-Wl,--gc-sections','-o',str(directory/'test')],check=True,capture_output=True)
+                str(ROOT/'os3k/os3k_small_list.c'),
+                '-Wl,--gc-sections','-o',str(directory/'test')],check=True)
             subprocess.run([str(directory/'test')],check=True)
 
 if __name__=='__main__': unittest.main()
