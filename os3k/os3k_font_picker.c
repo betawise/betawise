@@ -1,7 +1,7 @@
 /* Uncached picker: at most 32 installed applets, searched through SDK names. */
 #include "os3k.h"
 #include <string.h>
-#define NO_PROVIDER UINT16_MAX
+#define NO_PROVIDER SMALL_LIST_NO_CHOICE
 /* Parsed names exist only on the stack for the duration of a search. */
 typedef struct {
     uint16_t handle;
@@ -10,10 +10,11 @@ typedef struct {
 } Face;
 FontPickerState g_font_picker;
 static FontPickerReadName read_name;
-static FontHeader_t* menu_font;
+static const char* menu_title;
 /* Previous paint coordinates only: no provider names or lists are retained. */
-static FontPickerState painted;
+static SmallListState painted;
 static bool painted_valid;
+_Static_assert(sizeof(SmallListState) == 4, "list state layout");
 _Static_assert(sizeof(FontPickerState) == 6, "picker state layout");
 
 static bool ReadFace(unsigned handle, Face* face) {
@@ -129,128 +130,79 @@ static unsigned SearchSize(const Face* anchor, int direction) {
     }
     return found ? best.handle : NO_PROVIDER;
 }
-static unsigned Rows(void) { return 6; }
-/* Fill the viewport backwards from the selection, without retaining names. */
-static void PositionWindow(void) {
+/* Family membership/order and preferred size are domain policy. The common
+ * menu only asks for neighbors and owns selection/viewport movement. */
+static SmallListItem Neighbor(SmallListItem item, int direction) {
     Face face;
-    unsigned previous;
-    g_font_picker.top = g_font_picker.choice;
-    g_font_picker.row = 0;
-    while((unsigned)g_font_picker.row+1 < Rows()) {
-        ReadFace(g_font_picker.top,&face);
-        previous = SearchFamily(&face,-1,false);
-        if(previous == NO_PROVIDER) break;
-        g_font_picker.top = previous; ++g_font_picker.row;
-    }
+    if(item == NO_PROVIDER) return SearchFamily(NULL, -direction, true);
+    if(!ReadFace(item, &face)) return NO_PROVIDER;
+    return SearchFamily(&face, direction, false);
 }
-void FontPickerBegin(FontPickerReadName source, uint16_t current) {
+
+void FontPickerBegin(FontPickerReadName source, uint16_t current, const char* title) {
     Face face;
     read_name = source;
+    menu_title = title ? title : "Select a font, then press Enter.";
     if(current > FONT_PICKER_SYSTEM_SMALL || !ReadFace(current,&face)) { current=0; ReadFace(0,&face); }
-    g_font_picker.choice = current;
     g_font_picker.target_lines = face.lines ? face.lines : 4;
-    PositionWindow();
+    SmallListBegin(&g_font_picker.list, current, SMALL_LIST_FULL_ROWS, Neighbor);
+    painted_valid = false;
 }
-void FontPickerMove(int family_direction, int size_direction) {
+static void Resize(int direction) {
     Face current;
-    unsigned next;
-    if(!ReadFace(g_font_picker.choice,&current)) return;
-    if(family_direction) {
-        family_direction = family_direction < 0 ? -1 : 1;
-        next = SearchFamily(&current,family_direction,false);
-        if(next == NO_PROVIDER) return;
-        g_font_picker.choice = next;
-        if(family_direction < 0) {
-            if(g_font_picker.row) --g_font_picker.row;
-            else g_font_picker.top = next;
-        } else if((unsigned)g_font_picker.row+1 < Rows()) ++g_font_picker.row;
-        else {
-            ReadFace(g_font_picker.top,&current);
-            g_font_picker.top = SearchFamily(&current,1,false);
-        }
-    } else if(size_direction) {
-        next = SearchSize(&current,size_direction < 0 ? -1 : 1);
-        if(next == NO_PROVIDER) return;
-        g_font_picker.choice = next;
-        ReadFace(next,&current);
-        g_font_picker.target_lines = current.lines;
-    }
-}
-void FontPickerEdge(bool last) {
-    Face current;
-    if(!ReadFace(g_font_picker.choice,&current)) return;
-    g_font_picker.choice = SearchFamily(&current,last ? 1 : -1,true);
-    PositionWindow();
-}
-bool FontPickerCanResize(int direction) {
-    Face current;
-    return ReadFace(g_font_picker.choice,&current) && current.variant != 255 &&
-        SearchSize(&current,direction < 0 ? -1 : 1) != NO_PROVIDER;
-}
-uint16_t FontPickerChoice(void) { return g_font_picker.choice; }
-
-static void Text(unsigned x, unsigned y, unsigned limit, const char* text) {
-    while(*text) {
-        unsigned c = (uint8_t)*text++;
-        unsigned w = menu_font->width_table ? menu_font->width_table[c] : menu_font->max_width;
-        unsigned offset = menu_font->offset_table ? menu_font->offset_table[c] : c * menu_font->max_bytes;
-        if(x+w > limit) break;
-        DrawBitmap(x, y, w, menu_font->height, menu_font->bitmap_data+offset);
-        x += w;
-    }
-}
-
-static void PaintRow(const Face* face, unsigned row, bool erase) {
-    static const uint8_t left_triangle[] = {0x08,0x1c,0x3e,0x7f};
-    static const uint8_t right_triangle[] = {0x7f,0x3e,0x1c,0x08};
-    unsigned pitch = menu_font->height;
-    unsigned y = 10+row*pitch;
-    if(erase) RasterOp(0,y,264,pitch,NULL,ROP_WHITENESS);
-    if(face->variant == 255) Text(6,y,258,face->label);
+    if(!ReadFace(g_font_picker.list.choice, &current)) return;
+    unsigned next = SearchSize(&current, direction);
+    if(next == NO_PROVIDER) return;
+    g_font_picker.list.choice = next;
+    ReadFace(next, &current);
+    g_font_picker.target_lines = current.lines;
+    if(!g_font_picker.list.row) g_font_picker.list.top = next;
     else {
-        char family[37];
-        unsigned length = FamilyLength(face);
-        memcpy(family,Family(face),length); family[length]=0;
-        Text(6,y,face->handle == g_font_picker.choice ? 108 : 258,family);
-        if(face->handle == g_font_picker.choice) {
-            Text(120,y,246,face->label+face->variant);
-            if(FontPickerCanResize(-1)) DrawBitmap(112,y+(pitch-7)/2,4,7,left_triangle);
-            if(FontPickerCanResize(1)) DrawBitmap(250,y+(pitch-7)/2,4,7,right_triangle);
+        ReadFace(g_font_picker.list.top, &current);
+        g_font_picker.list.top = SearchSize(&current, 0);
+    }
+    painted_valid = false;
+}
+void FontPickerNavigate(SmallListAction action) {
+    if(action == SMALL_LIST_LEFT || action == SMALL_LIST_RIGHT)
+        Resize(action == SMALL_LIST_LEFT ? -1 : 1);
+    else
+        SmallListNavigate(&g_font_picker.list, action, SMALL_LIST_FULL_ROWS, Neighbor);
+}
+uint16_t FontPickerChoice(void) { return g_font_picker.list.choice; }
+
+static void PaintFace(const FontHeader_t* font, SmallListItem item,
+                      uint16_t y, bool selected, void* context) {
+    (void)context;
+    Face face;
+    if(!ReadFace(item, &face)) return;
+    if(face.variant == 255) SmallListText(font, 6, y, 258, face.label);
+    else {
+        unsigned length = FamilyLength(&face);
+        char saved = face.label[length];
+        face.label[length] = 0;
+        SmallListText(font, 6, y, selected ? 108 : 258, Family(&face));
+        face.label[length] = saved;
+        if(selected) {
+            SmallListText(font, 120, y, 246, face.label + face.variant);
+            SmallListArrows(y, SearchSize(&face, -1) != NO_PROVIDER,
+                           SearchSize(&face, 1) != NO_PROVIDER);
         }
     }
-    if(face->handle == g_font_picker.choice) RasterOp(0,y,264,pitch,NULL,ROP_DSTINVERT);
 }
 void FontPickerDraw(void) {
-    Face face;
-    unsigned handle, row;
-    if(!menu_font) return;
-    if(painted_valid && painted.top == g_font_picker.top &&
-       painted.target_lines == g_font_picker.target_lines) {
-        if(painted.choice != g_font_picker.choice) {
-            if(ReadFace(painted.choice,&face)) PaintRow(&face,painted.row,true);
-            if(ReadFace(g_font_picker.choice,&face)) PaintRow(&face,g_font_picker.row,true);
-        }
-    } else {
-        if(!ReadFace(g_font_picker.top,&face)) return;
-        handle = SearchSize(&face,0);
-        ClearScreen();
-        Text(6,0,258,"Select a font, then press Enter.");
-        RasterOp(0,0,264,menu_font->height,NULL,ROP_DSTINVERT);
-        for(row = 0; row < Rows() && handle != NO_PROVIDER; ++row) {
-            if(!ReadFace(handle,&face)) break;
-            PaintRow(&face,row,false);
-            handle = SearchFamily(&face,1,false);
-        }
-    }
-    painted=g_font_picker; painted_valid=true;
+    if(!menu_title) return;
+    SmallListView view = { menu_title, NULL, PaintFace, NULL, Neighbor, 0 };
+    bool drawn = painted_valid ? SmallListDrawSelection(&view, &painted, &g_font_picker.list)
+                               : SmallListDraw(&view, &g_font_picker.list);
+    painted = g_font_picker.list;
+    painted_valid = drawn;
 }
 void FontPickerRedraw(void) { painted_valid=false; FontPickerDraw(); }
 bool FontPickerOpen(void) {
-    FontPickerClose();
-    CallSysInt(0,SYS_INT_GET_SMALL_FONT_PTR,&menu_font);
-    if(!menu_font || menu_font->height != 9) {
-        menu_font=NULL; return false;
-    }
-    FontPickerDraw(); return true;
+    painted_valid = false;
+    FontPickerDraw();
+    if(!painted_valid) FontPickerClose();
+    return painted_valid;
 }
-void FontPickerClose(void) { menu_font=NULL; painted_valid=false; }
+void FontPickerClose(void) { painted_valid=false; read_name=NULL; menu_title=NULL; }

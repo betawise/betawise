@@ -1560,7 +1560,7 @@ static void ShowReadingFontMenu(void) {
     ClearScreen();
     SetCursor(1, 1, CURSOR_MODE_HIDE);
     ReaderProbeSet(phase,601);
-    FontPickerBegin(FontAppletName,g_settings.font_applet);
+    FontPickerBegin(FontAppletName,g_settings.font_applet,NULL);
     if(!FontPickerOpen()) { RedrawChapter(); return; }
     g_font_menu_visible = true;
     ReaderProbeSet(phase,602);
@@ -1947,12 +1947,7 @@ void ProcessMessage(Message_e message, uint32_t parameter, uint32_t* reply) {
                     } else RedrawChapter();
                 } else {
                     ReaderProbeSet(phase,601);
-                    if(key == KEY_UP) FontPickerMove(-1, 0);
-                    else if(key == KEY_DOWN) FontPickerMove(1, 0);
-                    else if(key == KEY_LEFT) FontPickerMove(0, -1);
-                    else if(key == KEY_RIGHT) FontPickerMove(0, 1);
-                    else if(key == KEY_HOME) FontPickerEdge(false);
-                    else if(key == KEY_END) FontPickerEdge(true);
+                    FontPickerNavigate(SmallListDecode(message, parameter));
                     ReaderProbeSet(phase,603);
                     FontPickerDraw();
                     ReaderProbeSet(phase,602);

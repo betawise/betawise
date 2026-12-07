@@ -1288,6 +1288,10 @@ else:
 config=dict(output=str(out),lcd_module=str(HERE/'NeoLCD.lua'),symbols=symbols,
             applet_id=0xff60 if args.private else 0xa000,stock=stock,resume=bool(args.session),
             legacy_rom=legacy_rom,measure_stack=args.case in ('foundation','word-menu','packed-portable','spelling','thesaurus','thesaurus-spanish','fonts-wordtools'),initialize_legacy_font=args.case=='fonts-initial',font_setup_keys=setup_keys,font_height=16 if legacy_rom or args.case=='fonts-no-providers' else (7 if args.fixed_font=='Small'else 6) if args.case=='fonts-fixed' else 13 if args.font=='sans' else 8,checks=checks)
+if args.case == 'fonts-resume':
+    # A retained session starts with its owned font, not the setup font that
+    # fresh sessions select before their first checkpoint.
+    config['font_height'] = checks[0]['font_height']
 script='\n'.join('local '+k+'='+lua(v) for k,v in config.items())+'\n'+(HERE/'WriterHarness.lua').read_text()
 if legacy_rom:
     # Hash-pinned old-ROM test addresses from independent dispatcher, file and

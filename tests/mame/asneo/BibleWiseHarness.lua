@@ -75,7 +75,8 @@ local function park()
  -- forms reset the console cursor, while status/copy preserve native geometry.
  local check=checks[index]
  if check.family_picker then
-  assert(memory:read_u16(0x5c72)==0 and memory:read_u16(0x5c74)==0,'font-dialog preserved console cursor geometry '..memory:read_u16(0x5c72)..','..memory:read_u16(0x5c74))
+  -- Native SetCursor(1,1) uses the console's 12-pixel left origin, not x=0.
+  assert(memory:read_u16(0x5c72)==12 and memory:read_u16(0x5c74)==0,'font-dialog system-grid cursor geometry '..memory:read_u16(0x5c72)..','..memory:read_u16(0x5c74))
  elseif check.font_menu then
   assert(memory:read_u16(0x5c72)==12,'font menu cursor column '..memory:read_u16(0x5c72)..' row '..memory:read_u16(0x5c74)..' choice '..memory:read_u8(0x3ebf)..' top '..memory:read_u8(0x3eba))
   local top=memory:read_u8(0x3eba);local choice=memory:read_u8(0x3ebf)
@@ -240,9 +241,9 @@ emu.register_frame_done(function()
    local field_ready=true
    if check.font_menu then field_ready=memory:read_u8(0x3ebf)==check.font_menu end
    if check.family_picker then
-    local a=ram+picker_offset;local id=memory:read_u16(a)
+    local a=ram+picker_offset;local id=memory:read_u8(a)
     field_ready=applet_header_id(id)==check.family_picker.id and memory:read_u8(a+4)==check.family_picker.target
-    assert(memory:read_u16(a+2)<=32 and memory:read_u8(a+5)<6,'uncached viewport state')
+    assert(memory:read_u8(a+1)<=32 and memory:read_u8(a+2)<6,'uncached viewport state')
    end
    if check.search_notice then field_ready=field_ready and memory:read_u8(ram+search_notice_offset)==check.search_notice end
    if check.find_form then

@@ -178,6 +178,24 @@ OS3K applets must support two-byte alignment for their RAM and flash bases.
 Firmware placement may put either base two bytes past a four-byte boundary,
 even when the linker aligns offsets within an applet image.
 
+Neo small-font menus share [SmallList](os3k/os3k_small_list.h). The caller owns
+selection and viewport state. Indexed navigation uses a count and direct
+arithmetic; lazy navigation takes a neighbor function for opaque item identities.
+Neither constructs a model descriptor. The common layer decodes navigation keys,
+scrolls the viewport, draws bounded text and selection rows, and supports partial
+redraws. Five rows leave room for a footer; six rows use the full panel. Font
+discovery is per draw, with no retained descriptors, labels or allocations.
+Neighbor and drawing callbacks are borrowed only for the current call. Item
+identities are bytes (0–254, with 255 meaning no selection), matching the
+existing 255-entry FileManager limit. State occupies four word-aligned bytes,
+so aggregate snapshots remain safe on the 68000. Full and partial redraws have
+separate entry points, allowing the linker to omit unused partial painting.
+
+The font picker specializes this layer with family ordering, size preference
+and provider resolution. FileManager specializes it with applet/file enumeration
+and move-destination filtering. Applets own acceptance, cancellation, focus,
+event pumping and file mutations; the menu core does not perform those actions.
+
 Use the [SmartApplet ID block registry](applets/REGISTRY.md) to look up
 assignments or request a public block. Tests and local fixtures use the
 unregistered private range `0xFF00`–`0xFFFE`. Bundled public applets, including

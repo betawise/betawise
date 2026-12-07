@@ -40,23 +40,6 @@ static void CaptureInitialFont(const TextEditor_t* editor) {
 static bool ValidFont(const FontHeader_t* font) {
     return font && font->bitmap_data && font->height && font->height <= 65 && font->max_width;
 }
-static void DrawInstructions(void) {
-    FontHeader_t* font = NULL;
-    CallSysInt(0, SYS_INT_GET_SMALL_FONT_PTR, &font);
-    if(!font) return;
-    RasterOp(0, 0, 264, font->height, NULL, ROP_WHITENESS);
-    unsigned x = 6;
-    const char* text = "Enter:use  Esc:cancel";
-    while(*text) {
-        unsigned c = (uint8_t)*text++;
-        unsigned width = font->width_table ? font->width_table[c] : font->max_width;
-        unsigned offset = font->offset_table ? font->offset_table[c] : c * font->max_bytes;
-        if(x + width > 258) break;
-        DrawBitmap(x, 0, width, font->height, font->bitmap_data + offset);
-        x += width;
-    }
-    RasterOp(0, 0, 264, font->height, NULL, ROP_DSTINVERT);
-}
 #endif
 
 int32_t FontMenuApply(TextEditor_t* editor) {
@@ -125,9 +108,8 @@ bool FontMenuOpen(void) {
                        : font_preference == SYSTEM_SMALL ? FONT_PICKER_SYSTEM_SMALL
                                                          : 0;
     SetCursorMode(CURSOR_MODE_HIDE);
-    FontPickerBegin(ReadFontName, current);
+    FontPickerBegin(ReadFontName, current, "Enter:use  Esc:cancel");
     if(!FontPickerOpen()) return false;
-    DrawInstructions();
     return true;
 #endif
 }
@@ -141,7 +123,6 @@ void FontMenuDraw(void) {
     FontMenuOpen();
 #else
     FontPickerRedraw();
-    DrawInstructions();
 #endif
 }
 int32_t FontMenuHandle(uint32_t message, uint32_t parameter, bool* closed) {
@@ -198,16 +179,8 @@ int32_t FontMenuHandle(uint32_t message, uint32_t parameter, bool* closed) {
         *closed = true;
         return status;
     }
-    if(!(parameter & 0xfc00)) {
-        if(key == KEY_UP) FontPickerMove(-1, 0);
-        if(key == KEY_DOWN) FontPickerMove(1, 0);
-        if(key == KEY_LEFT) FontPickerMove(0, -1);
-        if(key == KEY_RIGHT) FontPickerMove(0, 1);
-        if(key == KEY_HOME) FontPickerEdge(false);
-        if(key == KEY_END) FontPickerEdge(true);
-        FontPickerDraw();
-        DrawInstructions();
-    }
+    FontPickerNavigate(SmallListDecode(message, parameter));
+    FontPickerDraw();
     return 0;
 #endif
 }

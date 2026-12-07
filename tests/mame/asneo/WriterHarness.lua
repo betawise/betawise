@@ -262,7 +262,7 @@ local function capture()
  if check.catalog then assert(m:read_u16(a+symbols.g_list_count)==check.catalog.count,'catalog count');assert(m:read_u16(a+symbols.g_list_choice)==check.catalog.choice,'catalog selection')end
  if check.font_height then assert(m:read_u8(m:read_u32(ed+78))==check.font_height,'selected font height')end
  if check.family_picker then
-  local fp=a+symbols.g_font_picker;local handle=m:read_u16(fp)
+  local fp=a+symbols.g_font_picker;local handle=m:read_u8(fp)
   local id=handle==32 and 0x10000 or 0
   if handle>0 and handle<32 then id=m:read_u16(m:read_u32(0xe0a+4*handle)+20)end
   assert(id==check.family_picker.id,'picker provider identity '..id)

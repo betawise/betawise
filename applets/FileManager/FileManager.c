@@ -13,26 +13,106 @@ APPLET_HEADER_END
 
 static struct {
     uint32_t folder, scanCursor;
-    uint16_t ids[255], count, choice;
-    uint8_t applets[31], appletCount, appletChoice;
-    bool files, active;
+    uint16_t ids[255], count;
+    SmallListState fileList;
+    uint8_t applets[31], appletCount;
+    SmallListState appletList;
+    bool files, active, smallList;
 } g_state;
+
+/* A flag-only one-shot wakes the ROM idle dispatcher between scan slices.
+ * No ISR calls into applet code, and no label buffers are retained. */
+static TimerId_t g_scanTimer;
+static volatile uint8_t g_scanDue;
+static bool g_scanArmed, g_modal;
+
+static void CancelScanTimer(void) {
+    if(g_scanArmed) TimerCancel(g_scanTimer);
+    g_scanArmed = false;
+    g_scanDue = 0;
+}
+
+static void ScheduleScan(void) {
+    if(g_scanArmed || g_modal || !g_state.active || !g_state.files ||
+       g_state.scanCursor > 65535) return;
+    g_scanDue = 0;
+    g_scanArmed = TimerStart(3, &g_scanDue, NULL, &g_scanTimer) == TIMER_OK;
+}
 
 static void DrawRow(uint8_t r, const char* text) {
     SetCursor(r, 1, CURSOR_MODE_HIDE);
     PutString(text);
 }
 
-static void DrawHex(uint16_t value) {
-    char text[5];
+static void HexText(uint16_t value, char* text) {
     const char digits[] = "0123456789ABCDEF";
     unsigned i;
     for(i = 0; i < 4; ++i) text[i] = digits[(value >> (12 - 4*i)) & 15];
     text[4] = 0;
+}
+
+static void DrawHex(uint16_t value) {
+    char text[5];
+    HexText(value, text);
     PutString(text);
 }
 
+static bool ReadListRow(uint16_t index, char* label, void* context) {
+    (void)context;
+    if(!g_state.files) {
+        if(index >= g_state.appletCount) return false;
+        return AppletGetName(g_state.applets[index], label);
+    }
+    if(!g_state.count) {
+        strcpy(label, g_state.scanCursor <= 65535 ? "Scanning..." : "No files");
+        return true;
+    }
+    if(index >= g_state.count) return false;
+    uint16_t id = g_state.ids[index];
+    if(!FileAccessName(id, label, 0)) return false;
+    label[15] = 0;
+    char number[12], hex[5];
+    uint16_t tag = 0;
+    if(FormatInt32(FileQuerySize(id), 10, number)) {
+        strcat(label, "  "); strcat(label, number); strcat(label, "B");
+    }
+    HexText(id, hex); strcat(label, " ID:"); strcat(label, hex);
+    if(FileAccessTag(id, 0, &tag) == 0) {
+        HexText(tag, hex); strcat(label, " Tag:"); strcat(label, hex);
+    }
+    return true;
+}
+
+static void PaintListRow(const FontHeader_t* font, SmallListItem item,
+                         uint16_t y, bool selected, void* context) {
+    (void)selected;
+    char label[SMALL_LIST_LABEL_SIZE] __attribute__((aligned(2)));
+    label[0] = 0;
+    if(ReadListRow(item, label, context)) {
+        label[sizeof label - 1] = 0;
+        SmallListText(font, 6, y, 258, label);
+    }
+}
+
+static void DrawSmallBrowser(void) {
+    char title[38] __attribute__((aligned(2)));
+    const char* footer = "Up/Down Enter:files U:USB";
+    strcpy(title, "File Manager: applets");
+    unsigned count = g_state.appletCount;
+    const SmallListState* state = &g_state.appletList;
+    if(g_state.files) {
+        AppletGetName(g_state.folder, title);
+        title[36] = 0;
+        count = g_state.count ? g_state.count : 1;
+        state = &g_state.fileList;
+        footer = "R:rename M:move D:delete Esc:back";
+    }
+    SmallListView view = { title, footer, PaintListRow, NULL, NULL, count };
+    SmallListDraw(&view, state);
+}
+
 static void RedrawScreen(void) {
+    if(g_state.smallList) { DrawSmallBrowser(); return; }
     /* Keep ROM output and compiler-generated aggregate stores word-aligned.
      * A 37-byte initialized array generated MOVE.L to an odd stack address. */
     char name[38] __attribute__((aligned(2)));
@@ -41,7 +121,7 @@ static void RedrawScreen(void) {
     if(!g_state.files) {
         DrawRow(1, "File Manager: applets");
         if(g_state.appletCount) {
-            AppletGetName(g_state.applets[g_state.appletChoice], name);
+            AppletGetName(g_state.applets[g_state.appletList.choice], name);
             name[32] = 0;
             DrawRow(2, name);
         } else DrawRow(2, "No installed applets");
@@ -52,7 +132,7 @@ static void RedrawScreen(void) {
     name[32] = 0;
     DrawRow(1, name);
     if(g_state.count) {
-        uint16_t id = g_state.ids[g_state.choice], tag = 0;
+        uint16_t id = g_state.ids[g_state.fileList.choice], tag = 0;
         char number[12];
         name[0] = 0;
         FileAccessName(id, name, 0);
@@ -69,11 +149,37 @@ static void RedrawScreen(void) {
 }
 
 static void RefreshFiles(void) {
-    g_state.count = g_state.choice = 0;
+    g_state.count = 0;
+    g_state.fileList = (SmallListState){ SMALL_LIST_NO_CHOICE, SMALL_LIST_NO_CHOICE, 0 };
     g_state.scanCursor = 1;
+    CancelScanTimer();
+    ScheduleScan();
+}
+
+static void PaintStatusRow(const FontHeader_t* font, SmallListItem item,
+                           uint16_t y, bool selected, void* context) {
+    (void)selected;
+    const char* const* lines = context;
+    SmallListText(font, 6, y, 258, lines[item]);
 }
 
 static void DrawUsbScreen(bool ptp, bool writable, bool changed) {
+    if(g_state.smallList) {
+        const char* lines[] = {
+            changed ? "Mode changed: reconnect USB" :
+                writable ? "Read/write: connect USB now" : "Read only: connect USB now",
+            UsbRawEnabled() ? "UTF-8 text; raw export ON" : "UTF-8 text; raw export off"
+        };
+        SmallListView view = {
+            ptp ? (writable ? "PTP file transfer (read/write)" : "PTP file transfer (read only)") :
+                  (writable ? "MTP file transfer (read/write)" : "MTP file transfer (read only)"),
+            ptp ? "M:MTP R/W:access X:raw Esc:files" : "P:PTP R/W:access X:raw Esc:files",
+            PaintStatusRow, lines, NULL, 2
+        };
+        SmallListState state __attribute__((aligned(2))) = { SMALL_LIST_NO_CHOICE, 0, 0 };
+        SmallListDraw(&view, &state);
+        return;
+    }
     ClearScreen();
     DrawRow(1, ptp ? "PTP file transfer" : "MTP file transfer");
     PutString(writable ? " (read/write)" : " (read only)");
@@ -92,6 +198,7 @@ static void RunUsb(bool automatic) {
         if(!automatic) DisplayMessage(UsbErrorMessage());
         return;
     }
+    CancelScanTimer();
     DrawUsbScreen(ptp, writable, false);
     /* Own the foreground loop before cable attachment: the ROM's outer event
      * pump must not enter its keyboard/Manager USB loop. Other IRQs still run. */
@@ -134,6 +241,7 @@ static void ScanFiles(void) {
             g_state.ids[g_state.count++] = id;
         }
     }
+    if(!oldCount && g_state.count) g_state.fileList = (SmallListState){ 0 };
     if(oldCount != g_state.count || g_state.scanCursor == 65536) RedrawScreen();
 }
 
@@ -169,7 +277,49 @@ static void RenameFile(uint16_t id) {
     SetCursorMode(CURSOR_MODE_HIDE);
 }
 
-static uint32_t SelectDestination(void) {
+static uint32_t DestinationAt(unsigned choice, char* label) {
+    unsigned found = 0;
+    for(unsigned i = 0; i < g_state.appletCount; ++i) {
+        unsigned app = g_state.applets[i];
+        if(app == g_state.folder) continue;
+        char name[38] __attribute__((aligned(2)));
+        if(!AppletGetName(app, name)) continue;
+        if(found++ == choice) {
+            if(label) { name[36] = 0; strcpy(label, name); }
+            return app;
+        }
+    }
+    return 0;
+}
+
+static void PaintDestinationRow(const FontHeader_t* font, SmallListItem item,
+                                uint16_t y, bool selected, void* context) {
+    (void)selected; (void)context;
+    char label[38] __attribute__((aligned(2)));
+    if(DestinationAt(item, label)) SmallListText(font, 6, y, 258, label);
+}
+
+static uint32_t SelectSmallDestination(void) {
+    unsigned count = 0;
+    while(DestinationAt(count, NULL)) ++count;
+    if(!count) return 0;
+    SmallListView view = { "Move to applet", "Enter:move  Esc:cancel",
+                           PaintDestinationRow, NULL, NULL, count };
+    SmallListState state;
+    SmallListBeginIndexed(&state, 0, count, SMALL_LIST_ROWS);
+    while(g_state.active) {
+        SmallListDraw(&view, &state);
+        KeyMod_e key;
+        do { ScanKeyboard(); key = GetKey(true); } while(key == KEY_NONE);
+        SmallListAction action = SmallListDecode(MSG_KEY, key);
+        if(action == SMALL_LIST_CANCEL) return 0;
+        if(action == SMALL_LIST_ACCEPT) return DestinationAt(state.choice, NULL);
+        SmallListNavigateIndexed(&state, action, count, SMALL_LIST_ROWS);
+    }
+    return 0;
+}
+
+static uint32_t __attribute__((noinline)) SelectLegacyDestination(void) {
     /* Keep labels alive: DialogAddItem retains pointers. */
     char names[31][38] __attribute__((aligned(2)));
     unsigned i, count = 0;
@@ -192,6 +342,10 @@ static uint32_t SelectDestination(void) {
     DialogDraw();
     if((DialogRun() & 255) != KEY_ENTER) return 0;
     return DialogGetChoiceId();
+}
+
+static uint32_t SelectDestination(void) {
+    return g_state.smallList ? SelectSmallDestination() : SelectLegacyDestination();
 }
 
 /* A move copies logical bytes, verifies them, then removes the source.
@@ -272,24 +426,28 @@ void ProcessMessage(Message_e message, uint32_t param, uint32_t* status) {
         param = KEY_ENTER;
     }
     if(message == MSG_SETFOCUS) {
+        g_modal = false;
+        g_state.smallList = SmallListAvailable();
         g_state.active = true;
         g_state.files = false;
-        g_state.appletCount = g_state.appletChoice = 0;
+        g_state.appletCount = 0;
         for(i = 1; i < 32; ++i) {
             char name[38] __attribute__((aligned(2)));
             if(AppletGetName(i, name)) g_state.applets[g_state.appletCount++] = i;
         }
+        SmallListBeginIndexed(&g_state.appletList, 0, g_state.appletCount, SMALL_LIST_ROWS);
         RedrawScreen();
         RunUsb(true);
         RedrawScreen();
         return;
     }
     if(message == MSG_KILLFOCUS) {
+        CancelScanTimer();
         UsbStop();
         g_state.active = false;
         return;
     }
-    if(!g_state.active) return;
+    if(!g_state.active || g_modal) return;
     if(message == MSG_CHAR && (param == 'u' || param == 'U')) {
         RunUsb(false);
         RedrawScreen();
@@ -297,10 +455,10 @@ void ProcessMessage(Message_e message, uint32_t param, uint32_t* status) {
     }
     if(!g_state.files) {
         if(message != MSG_KEY || (param & KEY_MOD_KEY_UP)) return;
-        if((param & 255) == KEY_UP && g_state.appletChoice) --g_state.appletChoice;
-        if((param & 255) == KEY_DOWN && g_state.appletChoice + 1 < g_state.appletCount) ++g_state.appletChoice;
-        if((param & 255) == KEY_ENTER && g_state.appletCount) {
-            g_state.folder = g_state.applets[g_state.appletChoice];
+        SmallListAction action = SmallListDecode(message, param);
+        SmallListNavigateIndexed(&g_state.appletList, action, g_state.appletCount, SMALL_LIST_ROWS);
+        if(action == SMALL_LIST_ACCEPT && g_state.appletCount) {
+            g_state.folder = g_state.applets[g_state.appletList.choice];
             g_state.files = true;
             RefreshFiles();
         }
@@ -309,14 +467,20 @@ void ProcessMessage(Message_e message, uint32_t param, uint32_t* status) {
     }
     previous = FileSetFolder(g_state.folder, NULL);
     if(previous < 0) { g_state.files = false; DisplayMessage("Folder unavailable"); return; }
-    if(message == MSG_IDLE && g_state.scanCursor <= 65535) ScanFiles();
+    if(message == MSG_IDLE && g_state.scanCursor <= 65535) {
+        CancelScanTimer();
+        ScanFiles();
+        ScheduleScan();
+    }
     if(message == MSG_KEY && !(param & KEY_MOD_KEY_UP)) {
-        if((param & 255) == KEY_ESC) g_state.files = false;
-        if((param & 255) == KEY_UP && g_state.choice) --g_state.choice;
-        if((param & 255) == KEY_DOWN && g_state.choice + 1 < g_state.count) ++g_state.choice;
+        SmallListAction action = SmallListDecode(message, param);
+        SmallListNavigateIndexed(&g_state.fileList, action, g_state.count, SMALL_LIST_ROWS);
+        if(action == SMALL_LIST_CANCEL) { g_state.files = false; CancelScanTimer(); }
     }
     if(message == MSG_CHAR && g_state.count) {
-        uint16_t id = g_state.ids[g_state.choice];
+        CancelScanTimer();
+        g_modal = true;
+        uint16_t id = g_state.ids[g_state.fileList.choice];
         switch(param) {
         case 'r': case 'R': RenameFile(id); break;
         case 'm': case 'M': MoveFile(id); break;
@@ -328,6 +492,8 @@ void ProcessMessage(Message_e message, uint32_t param, uint32_t* status) {
             break;
         }
     }
+    g_modal = false;
+    ScheduleScan();
     if(message != MSG_IDLE) RedrawScreen();
     FileSetFolder(previous, NULL);
 }
