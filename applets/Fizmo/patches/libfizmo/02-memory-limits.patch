@@ -1,0 +1,42 @@
+Subject: Bound Neo history, command and restore buffers
+Base-Commit: e618b946626542f001ee45e1023a4d4879765d01
+Upstream-Status: Downstream; Neo memory or platform adaptation
+Tests: make -C applets/Fizmo check; Zork RAM/ROM acceptance
+
+--- a/interpreter/history.h
++++ b/interpreter/history.h
+@@ -48,9 +48,9 @@
+ 
+ #define HISTORY_METADATA_DATA_OFFSET 13
+ 
+-#define Z_HISTORY_INCREMENT_SIZE 8*1024 // given in units of z_ucs
+-#define Z_HISTORY_MAXIMUM_SIZE 128*1024*1024 // given in units of z_ucs
+-#define Z_HISTORY_METADATA_STATE_BLOCK_SIZE 16*1024 // given in units of z_ucs
++#define Z_HISTORY_INCREMENT_SIZE 256 // given in units of z_ucs
++#define Z_HISTORY_MAXIMUM_SIZE 2048 // given in units of z_ucs
++#define Z_HISTORY_METADATA_STATE_BLOCK_SIZE 64 // given in units of z_ucs
+ 
+ #define Z_HISTORY_OUTPUT_WITHOUT_EXTRAS 0
+ #define Z_HISTORY_OUTPUT_FROM_BUFFERBACK 1
+--- a/interpreter/config.h
++++ b/interpreter/config.h
+@@ -67,7 +67,7 @@
+ 
+ #define MAXIMUM_STREAM_3_DEPTH 16
+ 
+-#define NUMBER_OF_REMEMBERED_COMMANDS 100
++#define NUMBER_OF_REMEMBERED_COMMANDS 8
+ 
+ #define SYSTEM_CHARSET_ASCII 0
+ #define SYSTEM_CHARSET_ISO_8859_1 1
+--- a/interpreter/savegame.c
++++ b/interpreter/savegame.c
+@@ -58,7 +58,7 @@
+ #include "config.h"
+ #include "../locales/libfizmo_locales.h"
+ 
+-#define HISTORY_BUFFER_INPUT_SIZE 1024
++#define HISTORY_BUFFER_INPUT_SIZE 64
+ 
+ 
+ z_ucs last_savegame_filename[MAXIMUM_SAVEGAME_NAME_LENGTH + 1];

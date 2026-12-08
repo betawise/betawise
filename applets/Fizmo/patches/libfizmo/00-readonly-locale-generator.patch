@@ -1,0 +1,25 @@
+Subject: Generate immutable locale templates for ROM
+Base-Commit: e618b946626542f001ee45e1023a4d4879765d01
+Upstream-Status: Downstream; Neo memory or platform adaptation
+Tests: make -C applets/Fizmo check; Zork RAM/ROM acceptance
+
+--- a/locales/locale_setup.c
++++ b/locales/locale_setup.c
+@@ -62,7 +62,7 @@
+ 
+   locale_file = fsi->openfile(filename, FILETYPE_DATA, FILEACCESS_READ);
+ 
+-  fprintf(output_file, "static z_ucs locale_data_%s[] = {\n  ", locale_code);
++  fprintf(output_file, "static const z_ucs locale_data_%s[] = {\n  ", locale_code);
+   do {
+     input = parse_utf8_char_from_file(locale_file);
+     if (input != UEOF) {
+@@ -109,7 +109,7 @@
+     else if (output_index != 0) {
+       fprintf(output_file, ", ");
+     }
+-    fprintf(output_file, "locale_data_%s+%4zu", locale_code,
++    fprintf(output_file, "(z_ucs *)locale_data_%s+%4zu", locale_code,
+         (size_t)get_list_element(message_indices, message_index));
+     output_index++;
+   }

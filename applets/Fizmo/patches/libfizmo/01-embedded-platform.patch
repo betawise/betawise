@@ -1,0 +1,153 @@
+Subject: Remove host services and floating point random scaling
+Base-Commit: e618b946626542f001ee45e1023a4d4879765d01
+Upstream-Status: Downstream; Neo memory or platform adaptation
+Tests: make -C applets/Fizmo check; Zork RAM/ROM acceptance
+
+--- a/tools/filesys.c
++++ b/tools/filesys.c
+@@ -40,7 +40,7 @@
+ #include "filesys_c.h"
+ 
+ 
+-struct z_filesys_interface *fsi = &z_filesys_interface_c;
++struct z_filesys_interface *fsi = NULL;
+ 
+ 
+ void fizmo_register_filesys_interface(
+--- a/interpreter/fizmo.c
++++ b/interpreter/fizmo.c
+@@ -40,7 +40,7 @@
+ #include <errno.h>
+ #include <unistd.h>
+ //#include <pwd.h>
+-#include <dirent.h>
++
+ #include <sys/stat.h>
+ 
+ #include "fizmo.h"
+--- a/interpreter/misc.c
++++ b/interpreter/misc.c
+@@ -55,9 +55,9 @@
+ #include "debugger.h"
+ #endif // ENABLE_DEBUGGER
+ 
+-#if !defined(__WIN32__) && !defined(__wasi__)
++#if 0 /* No POSIX process services on System 3 */
+ static struct sigaction fizmo_sigactions;
+-#endif // !defined(__WIN32__) && !defined(__wasi__)
++#endif // 0 /* No POSIX process services on System 3 */
+ 
+ 
+ void opcode_restart(void)
+@@ -182,7 +182,7 @@
+ }
+ 
+ 
+-#if !defined(__WIN32__) && !defined(__wasi__)
++#if 0 /* No POSIX process services on System 3 */
+ static void catch_signal_and_abort(int sig_num)
+ {
+   TRACE_LOG("Caught signal %d.\n", sig_num);
+@@ -193,12 +193,12 @@
+       -1,
+       (long)sig_num);
+ }
+-#endif // !defined(__WIN32__) && !defined(__wasi__)
++#endif // 0 /* No POSIX process services on System 3 */
+ 
+ 
+ void init_signal_handlers(void)
+ {
+-#if !defined(__WIN32__) && !defined(__wasi__)
++#if 0 /* No POSIX process services on System 3 */
+   TRACE_LOG("Initialiazing signal handlers.\n");
+ 
+   sigemptyset(&fizmo_sigactions.sa_mask);
+@@ -211,13 +211,13 @@
+   sigaction(SIGQUIT, &fizmo_sigactions, NULL);
+   sigaction(SIGBUS, &fizmo_sigactions, NULL);
+   sigaction(SIGILL, &fizmo_sigactions, NULL);
+-#endif // !defined(__WIN32__) && !defined(__wasi__)
++#endif // 0 /* No POSIX process services on System 3 */
+ }
+ 
+ 
+ void deactivate_signal_handlers(void)
+ {
+-#if !defined(__WIN32__) && !defined(__wasi__)
++#if 0 /* No POSIX process services on System 3 */
+   TRACE_LOG("Deactivating signal handlers.\n");
+ 
+   sigemptyset(&fizmo_sigactions.sa_mask);
+@@ -230,6 +230,6 @@
+   sigaction(SIGQUIT, &fizmo_sigactions, NULL);
+   sigaction(SIGBUS, &fizmo_sigactions, NULL);
+   sigaction(SIGILL, &fizmo_sigactions, NULL);
+-#endif // !defined(__WIN32__) && !defined(__wasi__)
+-}
+-
++#endif // 0 /* No POSIX process services on System 3 */
++}
++
+--- a/interpreter/config.c
++++ b/interpreter/config.c
+@@ -40,9 +40,9 @@
+ #include <stdarg.h>
+ #include <unistd.h>
+ #include <sys/types.h>
+-#if !defined(__WIN32__) && !defined(__wasi__)
++#if 0 /* No POSIX process services on System 3 */
+ #include <pwd.h>
+-#endif // !defined(__WIN32__) && !defined(__wasi__)
++#endif // 0 /* No POSIX process services on System 3 */
+ 
+ #include "../tools/tracelog.h"
+ #include "config.h"
+@@ -749,13 +749,13 @@
+ 
+ char *get_user_homedir()
+ {
+-#if !defined(__WIN32__) && !defined(__wasi__)
++#if 0 /* No POSIX process services on System 3 */
+   struct passwd *pw_entry;
+-#endif // !defined(__WIN32__) && !defined(__wasi__)
++#endif // 0 /* No POSIX process services on System 3 */
+ 
+   if (user_homedir_initialized == false)
+   {
+-#if !defined(__WIN32__) && !defined(__wasi__)
++#if 0 /* No POSIX process services on System 3 */
+     pw_entry = getpwuid(getuid());
+     if (pw_entry->pw_dir == NULL)
+       user_homedir = NULL;
+@@ -764,7 +764,7 @@
+ #else
+     if ((user_homedir = getenv("HOME")) == NULL)
+       user_homedir = getenv("HOMEPATH");
+-#endif // !defined(__WIN32__) && !defined(__wasi__)
++#endif // 0 /* No POSIX process services on System 3 */
+     user_homedir_initialized = true;
+   }
+ 
+--- a/interpreter/mathemat.c
++++ b/interpreter/mathemat.c
+@@ -316,16 +316,16 @@
+ 
+       TRACE_LOG("Random number drawn: %ld.\n", random_number);
+ 
+-      multiplier = (double)(op[0] - 1) / (double)GENRAND_INT32_MAX;
++      
+       // Subtract 1 from op[0] since we want to cover the range from 1 to op[0],
+       // not 0 to op[0].
+ 
+       TRACE_LOG("Result: %d.\n",
+-          ((uint16_t)rint((double)random_number * multiplier)) + 1);
++          ((uint16_t)(((uint64_t)random_number * (op[0] - 1) + 2147483647u) / 4294967295u)) + 1);
+ 
+       set_variable(
+           z_res_var,
+-          ((uint16_t)rint((double)random_number * multiplier)) + 1,
++          ((uint16_t)(((uint64_t)random_number * (op[0] - 1) + 2147483647u) / 4294967295u)) + 1,
+           false);
+     }
+     else

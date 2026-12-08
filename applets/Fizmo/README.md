@@ -23,16 +23,29 @@ From the Betawise root:
 git submodule update --init applets/Fizmo/libfizmo applets/Fizmo/libmonospaceif
 make -C os3k
 make -C applets/Fizmo
-make -C applets/Fizmo check-source check-locale check-history check-memory
+make -C applets/Fizmo check
 ```
 
 Output: `applets/Fizmo/build/Fizmo.OS3KApp`. Uses the SDK compiler, linker, CRT
-and terminal font provider. Both submodules remain unmodified: `prepare.py`
-prepares disposable build copies and English locales. Explicit adaptations
-preserve byte access to unaligned Z-code words, remove POSIX services, bound
-history, correct ring wrapping/metadata, disable hyphenation, use integer random-range arithmetic, and keep
-read-only locale templates in ROM. `split-memory.patch` converts story addresses
-to checked VM offsets and separates writable state from the original source.
+and terminal font provider.
+
+`libfizmo/` and `libmonospaceif/` are pristine upstream submodules pinned to
+reviewed post-release commits. [Patch maintenance](patches/README.md) explains
+why these snapshots were selected, the release-tag policy and how to refresh
+patches from scratch Git commits.
+
+`prepare.py` prepares fresh temporary copies and applies `patches/series` in
+two phases. Generator patches emit read-only English locale data; target
+patches then adapt the embedded platform and VM. Memory limits and generic
+history fixes are separate. No generated locale tables are patched directly.
+Each patch carries its base revision, purpose, upstream status and tests.
+
+Make checks an input/output receipt on every invocation. Upstream revisions,
+source additions/deletions/content, patches and compiler configuration all
+invalidate it. Unchanged inputs preserve object-file reuse. Preparation
+rejects dirty or unreviewed upstream sources, failed hunks, fuzz and offsets;
+failed preparation leaves no successful receipt. See
+[the series](patches/series) and [upstream bases](patches/upstream.json).
 
 The native backend supports cell output, inverse video, rectangular copies and
 clears. Libmonospaceif provides windows, wrapping, paging, editing and scrollback.

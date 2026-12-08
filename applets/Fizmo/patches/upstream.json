@@ -1,0 +1,14 @@
+{
+  "libfizmo": {
+    "url": "https://github.com/chrender/libfizmo.git",
+    "base_commit": "e618b946626542f001ee45e1023a4d4879765d01",
+    "release_ancestor": "libfizmo_0-7-15",
+    "selection": "Upstream clone HEAD used for initial Neo port; not a release tag."
+  },
+  "libmonospaceif": {
+    "url": "https://github.com/chrender/libmonospaceif.git",
+    "base_commit": "366364cfaff299a33eced4566c03cff9f46f3fb2",
+    "release_ancestor": "libmonospaceif_0-7-15",
+    "selection": "Upstream clone HEAD used for initial Neo port; not a release tag."
+  }
+}

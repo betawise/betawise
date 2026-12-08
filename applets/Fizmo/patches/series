@@ -1,0 +1,9 @@
+# Phase and path; order within each phase is significant.
+before-locales libfizmo/00-readonly-locale-generator.patch
+before-locales libmonospaceif/00-readonly-locale-generator.patch
+after-locales libfizmo/01-embedded-platform.patch
+after-locales libfizmo/02-memory-limits.patch
+after-locales libfizmo/03-history-fixes.patch
+after-locales libfizmo/04-unaligned-words.patch
+after-locales libfizmo/05-readonly-i18n.patch
+after-locales libfizmo/06-story-memory.patch

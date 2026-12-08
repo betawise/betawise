@@ -1,3 +1,8 @@
+Subject: Separate immutable story storage from writable state
+Base-Commit: e618b946626542f001ee45e1023a4d4879765d01
+Upstream-Status: Downstream; Neo memory or platform adaptation
+Tests: make -C applets/Fizmo check; Zork RAM/ROM acceptance
+
 --- a/interpreter/fizmo.c
 +++ b/interpreter/fizmo.c
 @@ -92,7 +92,7 @@

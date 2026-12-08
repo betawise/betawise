@@ -4,7 +4,7 @@ Only the writable dynamic prefix of a story is copied into the interpreter
 heap. Code, dictionaries and packed text remain in the immutable original
 source. VM addresses, including program counters and addresses retained across
 input yields, are integer offsets rather than pointers into a full working
-image. The adaptation is in `split-memory.patch`; both submodules stay pristine.
+image. The adaptation is in `patches/libfizmo/06-story-memory.patch`; both submodules stay pristine.
 
 `vm_memory.c` resolves these offsets:
 

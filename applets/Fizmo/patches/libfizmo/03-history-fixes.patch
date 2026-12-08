@@ -1,0 +1,62 @@
+Subject: Fix history ring metadata and wrapped source length
+Base-Commit: e618b946626542f001ee45e1023a4d4879765d01
+Upstream-Status: Not submitted; generally applicable correctness fix
+Tests: make -C applets/Fizmo check; Zork RAM/ROM acceptance
+
+--- a/interpreter/history.c
++++ b/interpreter/history.c
+@@ -196,7 +196,7 @@
+           : current_index + 1;
+         nof_zucs_chars--;
+ 
+-        h->history_buffer_back_index_font = (z_font)*current_index;
++        h->history_buffer_back_index_font = (z_font)(*current_index - HISTORY_METADATA_DATA_OFFSET);
+       }
+       else if (*current_index == HISTORY_METADATA_TYPE_STYLE)
+       {
+@@ -207,7 +207,7 @@
+           : current_index + 1;
+         nof_zucs_chars--;
+ 
+-        h->history_buffer_back_index_style = (z_style)*current_index;
++        h->history_buffer_back_index_style = (z_style)(*current_index - HISTORY_METADATA_DATA_OFFSET);
+       }
+       else if (*current_index == HISTORY_METADATA_TYPE_COLOUR)
+       {
+@@ -219,7 +219,7 @@
+         nof_zucs_chars--;
+ 
+         h->history_buffer_back_index_foreground
+-          = (z_colour)*current_index;
++          = (z_colour)(*current_index - HISTORY_METADATA_DATA_OFFSET);
+ 
+         // Advance to background data.
+         current_index
+@@ -229,7 +229,7 @@
+         nof_zucs_chars--;
+ 
+         h->history_buffer_back_index_background
+-          = (z_colour)*current_index;
++          = (z_colour)(*current_index - HISTORY_METADATA_DATA_OFFSET);
+       }
+       else if (*current_index == HISTORY_METADATA_TYPE_PARAGRAPHATTRIBUTE) {
+         // do nothing but catch the case so we're not running into the
+@@ -583,6 +583,7 @@
+         return;
+       }
+ 
++      len -= len_to_write;
+       TRACE_LOG("Entering wrap-around mode.\n");
+ 
+       // We couldn't write everything into the buffer. Since we're not
+@@ -795,8 +796,9 @@
+           i18n_libfizmo_INVALID_PARAMETER_TYPE_P0S,
+           -1,
+           "parameter");
++    }
++    if (metadata_type == HISTORY_METADATA_TYPE_COLOUR)
+       h->history_buffer_front_index_background = parameter;
+-    }
+     if (metadata_type == HISTORY_METADATA_TYPE_PARAGRAPHATTRIBUTE) {
+       //printf("STORING PARAGRAPH ATTRIBUTE \"%d\".\n", parameter);
+     }

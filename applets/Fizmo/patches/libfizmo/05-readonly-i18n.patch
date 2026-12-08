@@ -1,0 +1,44 @@
+Subject: Substitute locale parameters without modifying templates
+Base-Commit: e618b946626542f001ee45e1023a4d4879765d01
+Upstream-Status: Not submitted; generally applicable correctness fix
+Tests: make -C applets/Fizmo check; Zork RAM/ROM acceptance
+
+--- a/tools/i18n.c
++++ b/tools/i18n.c
+@@ -479,22 +479,21 @@
+         // replace the first byte that shouldn't be printed with the
+         // string-terminating 0 and restore it after that for the next
+         // use of this message.
+-        buf = start[i-1];
+-        start[i-1] = 0;
+-        if (i18n_send_output(
+-              start,
+-              output_mode,
+-              (string_target != NULL ? &string_target : NULL))
+-            != 0) {
+-          i18n_translate_and_exit(
+-              libfizmo_module_name,
+-              i18n_libfizmo_FUNCTION_CALL_P0S_ABORTED_DUE_TO_ERROR,
+-              -1,
+-              "i18n_send_output");
++        {
++          int offset = 0;
++          while (offset < i - 1) {
++            int chunk = i - 1 - offset;
++            if (chunk >= LATIN1_TO_Z_UCS_BUFFER_SIZE)
++              chunk = LATIN1_TO_Z_UCS_BUFFER_SIZE - 1;
++            memcpy(z_ucs_buffer, start + offset, chunk * sizeof(z_ucs));
++            z_ucs_buffer[chunk] = 0;
++            if (i18n_send_output(z_ucs_buffer, output_mode,
++                  (string_target != NULL ? &string_target : NULL)) != 0)
++              exit(-1);
++            offset += chunk;
++          }
++          length += i - 1;
+         }
+-
+-        length += z_ucs_len(start);
+-        start[i-1] = buf;
+ 
+         // After that, output parameter (subtract 0x30 == ASCII:'0')
+         k = (int)(start[i+1] - 0x30);

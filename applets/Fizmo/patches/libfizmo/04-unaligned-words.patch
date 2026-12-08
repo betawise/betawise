@@ -1,0 +1,28 @@
+Subject: Keep odd-address word accesses bytewise on 68000
+Base-Commit: e618b946626542f001ee45e1023a4d4879765d01
+Upstream-Status: Downstream; Neo memory or platform adaptation
+Tests: make -C applets/Fizmo check; Zork RAM/ROM acceptance
+
+--- a/interpreter/zpu.c
++++ b/interpreter/zpu.c
+@@ -624,14 +624,16 @@
+ }
+ 
+ 
+-uint16_t load_word(uint8_t *ptr)
+-{
++uint16_t load_word(uint8_t *address)
++{
++  volatile uint8_t *ptr = address;
+   return (*ptr << 8) | (*(ptr + 1));
+ }
+ 
+ 
+-void store_word(uint8_t *dest, uint16_t data)
+-{
++void store_word(uint8_t *address, uint16_t data)
++{
++  volatile uint8_t *dest = address;
+   *dest = data >> 8;
+   *(dest + 1) = data & 0xff;
+ }

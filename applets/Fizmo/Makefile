@@ -13,9 +13,12 @@ CFLAGS += -Ibuild/libfizmo -Ibuild/libmonospaceif -fno-builtin -I. -Werror=int-c
 CPPFLAGS += -DDISABLE_BABEL -DDISABLE_FILELIST -DDISABLE_CONFIGFILES -DDISABLE_HYPHENATION -DDISABLE_PREFIX_COMMANDS
 # Upstream uses normal C enum layout across its interface structures.
 CFLAGS += -fno-short-enums
-build/prepared: prepare.py split-memory.patch $(wildcard libfizmo/src/*/* libmonospaceif/src/*/*)
+.PHONY: FORCE_FIZMO_PREPARE
+# Check a content receipt on every invocation, preserving its mtime if valid.
+# A wildcard prerequisite cannot detect deleted upstream files or old mtimes.
+build/prepared: FORCE_FIZMO_PREPARE
 	@mkdir -p build
-	python3 prepare.py
+	HOSTCC="$(HOSTCC)" python3 prepare.py
 $(OBJ): build/prepared port.h story.h vm_memory.h
 build/libfizmo/%.o: build/libfizmo/%.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(OS3K_DEPFLAGS) -c $< -o $@
@@ -77,4 +80,8 @@ check-memory: build/prepared
 	build/memory-test
 
 .PHONY: check
-check: check-source check-locale check-history check-memory
+check: check-source check-locale check-history check-memory check-prepare
+
+.PHONY: check-prepare
+check-prepare:
+	python3 -m unittest discover -s tests -p 'test_prepare.py'
