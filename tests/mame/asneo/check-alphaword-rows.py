@@ -36,7 +36,7 @@ emu.register_frame_done(function()frame=frame+1;local ok,err=pcall(function()
  elseif phase=='restore'and returned()then assert(memory:read_u8(0x48be)==mode);for i=0,4095 do memory:write_u8(scratch+i,ram[i])end;for _,r in ipairs(regs)do cpu.state[r].value=saved[r]end;print('PASS AlphaWord row capture');machine:exit()end
  end);if not ok then print('FAIL '..tostring(err));machine:exit()end end)
 ''';(out/'run.lua').write_text(script)
-with(out/'mame.log').open('w')as log:subprocess.run([str(mame),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle','-autoboot_delay','0','-autoboot_script',str(out/'run.lua'),'-seconds_to_run','130'],stdout=log,stderr=subprocess.STDOUT,env=dict(os.environ,SDL_VIDEODRIVER='dummy'),timeout=150,check=True)
+with(out/'mame.log').open('w')as log:subprocess.run([str(mame),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle','-autoboot_delay','0','-autoboot_script',str(out/'run.lua'),'-seconds_to_run','130', '-noreadconfig'],stdout=log,stderr=subprocess.STDOUT,env=dict(os.environ,SDL_VIDEODRIVER='dummy'),timeout=150,check=True, cwd=out.resolve())
 log=(out/'mame.log').read_text();assert 'PASS AlphaWord row capture'in log,log[-1000:];profile=captured_font(out,1);actual=lcd_frames(out/'checkpoint-01.lcd.json')[0];matches=[]
 for pitch in [10,11]:
  for first in [0,1]:

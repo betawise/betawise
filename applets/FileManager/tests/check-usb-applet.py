@@ -93,7 +93,7 @@ async def Run(mame, roms, symbols, personality, access, owner_id, run):
                '-nvram_directory', str(run/'nvram'), '-cfg_directory', str(run/'cfg'),
                '-video', 'none', '-sound', 'none', '-nothrottle',
                '-usb', f'socket.127.0.0.1:{port}', '-seconds_to_run', '360',
-               '-autoboot_delay', '0', '-autoboot_script', str(script)]
+               '-autoboot_delay', '0', '-autoboot_script', str(script), '-noreadconfig']
     with (run/'mame.log').open('w') as log:
         proc = subprocess.Popen(command, cwd=run, stdout=log, stderr=subprocess.STDOUT,
                                 env={**os.environ, 'SDL_VIDEODRIVER': 'dummy'})

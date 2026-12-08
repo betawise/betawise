@@ -55,7 +55,7 @@ if args.case=='thesaurus':
     provided_words='local provided_pleasant_words={'+','.join(json.dumps(word)for word in words)+'}\n'
 (out/'run.lua').write_text(provided_words+'local case_name='+json.dumps(args.case)+'\n'+'local symbols={'+','.join(key+'='+str(value)for key,value in symbols.items()if key.startswith('g_')or key in ('word_tool_phase','BorrowForegroundStorage','ProcessMessage','word_scratch','cache_kind','choice','choice_count'))+'}\nlocal output='+json.dumps(str(out))+'\n'+(HERE/'WriterHarness.lua').read_text())
 with (out/'mame.log').open('w')as log:
-    subprocess.run([str(WORKSPACE/'mame/mame'),'asma3k','-rompath',str(out/'roms')+';'+str(WORKSPACE/'mame/roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-applet',str(image),'-video','none','-sound','none','-nothrottle','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(out/'run.lua')],stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=600,check=True)
+    subprocess.run([str(WORKSPACE/'mame/mame'),'asma3k','-rompath',str(out/'roms')+';'+str(WORKSPACE/'mame/roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-applet',str(image),'-video','none','-sound','none','-nothrottle','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(out/'run.lua'), '-noreadconfig'],stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=600,check=True, cwd=out.resolve())
 log=(out/'mame.log').read_text(encoding='latin1')
 assert 'PASS AS3000 native writer suite' in log and 'FAIL ' not in log,log[-4000:]
 sys.path.insert(0,str(REPO/'tests/mame/asneo'))

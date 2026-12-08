@@ -15,7 +15,7 @@ p.add_argument('--verify-only',action='store_true')
 args=p.parse_args()
 data=args.story.read_bytes()
 assert hashlib.sha256(data).hexdigest()=='158f1f63b1302591bbce30e1ec23b17909d2a66e39403ed14593a75280b1e7f9','Requires unmodified Zork I release 88, serial 840726'
-out=args.output or Path(tempfile.mkdtemp(prefix='neo-zork-'))
+out=(args.output or Path(tempfile.mkdtemp(prefix='neo-zork-'))).resolve()
 if args.output and not args.verify_only:
  out.mkdir(parents=True,exist_ok=False)
 else:
@@ -171,7 +171,7 @@ end
  (out/'checks.json').write_text(json.dumps(s.checks))
  print(out,flush=True)
  with (out/'mame.log').open('w') as log:
-  result=subprocess.run([str(mame),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-snapshot_directory',str(out/'snap'),'-video','none','-sound','none','-nothrottle','-autoboot_delay','0','-autoboot_script',str(out/'run.lua'),'-seconds_to_run','300'],env=dict(os.environ,SDL_VIDEODRIVER='dummy'),stdout=log,stderr=subprocess.STDOUT,timeout=900)
+  result=subprocess.run([str(mame),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-snapshot_directory',str(out/'snap'),'-video','none','-sound','none','-nothrottle','-autoboot_delay','0','-autoboot_script',str(out/'run.lua'),'-seconds_to_run','300', '-noreadconfig'],env=dict(os.environ,SDL_VIDEODRIVER='dummy'),stdout=log,stderr=subprocess.STDOUT,timeout=900, cwd=out.resolve())
  assert result.returncode==0 and 'PASS Neo scenario completed' in (out/'mame.log').read_text(),(out/'mame.log').read_text()[-4000:]
  verify()
  if not args.output:shutil.rmtree(out)

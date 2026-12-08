@@ -46,11 +46,11 @@ def main():
         '-cfg_directory', str(session / 'cfg'), '-nvram_directory', str(session / 'nvram'),
         '-window', '-resolution', f'{264*args.scale}x{65*args.scale}',
         '-intscalex', str(args.scale), '-intscaley', str(args.scale),
-        '-nounevenstretch', '-nofilter', '-skip_gameinfo']
+        '-nounevenstretch', '-nofilter', '-skip_gameinfo', '-noreadconfig']
     print(f'Disposable session: {session}', flush=True)
     print(shlex.join(command), flush=True)
     if not args.prepare_only:
-        subprocess.run(command, check=True)
+        subprocess.run(command, check=True, cwd=session.resolve())
 
 
 if __name__ == '__main__':

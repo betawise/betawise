@@ -1306,8 +1306,8 @@ if legacy_rom:
 with (out/'mame.log').open('w') as log:
     subprocess.run([str(mame),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),
                     '-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle',
-                    '-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(out/'run.lua')],
-                   stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=args.host_timeout,check=True)
+                    '-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(out/'run.lua'), '-noreadconfig'],
+                   stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=args.host_timeout,check=True, cwd=out.resolve())
 log=(out/'mame.log').read_text()
 assert 'PASS native writer suite' in log and 'FAIL ' not in log,log[-4000:]
 

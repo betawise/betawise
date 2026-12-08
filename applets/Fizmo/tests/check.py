@@ -13,7 +13,7 @@ parser.add_argument('--heap-kib',type=int,default=64)
 parser.add_argument('--verify-only',type=Path)
 parser.add_argument('--output',type=Path)
 args=parser.parse_args()
-out=args.verify_only or args.output or Path(tempfile.mkdtemp(prefix='neo-fizmo-'))
+out=(args.verify_only or args.output or Path(tempfile.mkdtemp(prefix='neo-fizmo-'))).resolve()
 if args.output and not args.verify_only:
  out.mkdir(parents=True,exist_ok=False)
 else:
@@ -72,7 +72,7 @@ try:
  (out/'run.lua').write_text(harness)
  print(out,flush=True)
  with (out/'mame.log').open('w') as log:
-  r=subprocess.run([str(mame),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-snapshot_directory',str(out/'snap'),'-video','none','-sound','none','-nothrottle','-autoboot_delay','0','-autoboot_script',str(out/'run.lua'),'-seconds_to_run','100'],env=dict(os.environ,SDL_VIDEODRIVER='dummy'),stdout=log,stderr=subprocess.STDOUT,timeout=600)
+  r=subprocess.run([str(mame),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-snapshot_directory',str(out/'snap'),'-video','none','-sound','none','-nothrottle','-autoboot_delay','0','-autoboot_script',str(out/'run.lua'),'-seconds_to_run','100', '-noreadconfig'],env=dict(os.environ,SDL_VIDEODRIVER='dummy'),stdout=log,stderr=subprocess.STDOUT,timeout=600, cwd=out.resolve())
  assert r.returncode==0 and 'PASS Neo scenario completed' in (out/'mame.log').read_text(),(out/'mame.log').read_text()[-3500:]
  verify()
  if not args.output:shutil.rmtree(out)

@@ -443,8 +443,8 @@ def main():
                     '-nvram_directory', str(session/'nvram'), '-cfg_directory', str(session/'cfg'),
                     '-snapshot_directory', str(session/'snap'), '-video', 'none', '-sound', 'none', '-nothrottle',
                     '-frameskip', '0', '-noautoframeskip', '-skip_gameinfo', '-autoboot_delay', '0', '-autoboot_script', str(session/'scenario.lua'),
-                    '-seconds_to_run', '1500'], env=dict(os.environ, SDL_VIDEODRIVER='dummy'),
-                    stdout=log, stderr=subprocess.STDOUT, timeout=900)
+                    '-seconds_to_run', '1500', '-noreadconfig'], env=dict(os.environ, SDL_VIDEODRIVER='dummy'),
+                    stdout=log, stderr=subprocess.STDOUT, timeout=900, cwd=session.resolve())
             if result.returncode:
                 raise ValueError(f'MAME exited with {result.returncode}')
             count = verify(session, s.checks)

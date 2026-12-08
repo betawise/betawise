@@ -74,13 +74,13 @@ def run(out,prepare=False,play=False,word_games=False,thesaurus=False):
     (romdir/'smallos3krom.os3kos').symlink_to(ROOT/'mame/roms/asma3k/smallos3krom.os3kos')
     if thesaurus:
         with (out/'seed.log').open('w') as log:
-            subprocess.run([str(ROOT/'mame/mame'),'asma3k','-rompath',str(out/'roms')+';'+str(ROOT/'mame/roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-applet',str(ROOT/'Ghidra/Alphasmart 3000/SmartApplets/Thesaurus Small USA.OS3KApp'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','1'],stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=60,check=True)
+            subprocess.run([str(ROOT/'mame/mame'),'asma3k','-rompath',str(out/'roms')+';'+str(ROOT/'mame/roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-applet',str(ROOT/'Ghidra/Alphasmart 3000/SmartApplets/Thesaurus Small USA.OS3KApp'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','1', '-noreadconfig'],stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=60,check=True, cwd=out.resolve())
     if prepare:
         import shlex
-        command=[str(ROOT/'mame/mame'),'asma3k','-rompath',str(out/'roms')+';'+str(ROOT/'mame/roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-applet',str(image),'-window','-resolution','1200x240','-nofilter','-skip_gameinfo']
+        command=[str(ROOT/'mame/mame'),'asma3k','-rompath',str(out/'roms')+';'+str(ROOT/'mame/roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-applet',str(image),'-window','-resolution','1200x240','-nofilter','-skip_gameinfo', '-noreadconfig']
         print('Disposable AS3000 manual session:',out)
         print(shlex.join(command))
-        if play:subprocess.run(command,check=True)
+        if play:subprocess.run(command,check=True, cwd=out.resolve())
         return
     checks=[
       dict(name='practice menu',expect=dict(mode=0,topic=0,activity=0)),
@@ -141,7 +141,7 @@ def run(out,prepare=False,play=False,word_games=False,thesaurus=False):
     (out/'checks.json').write_text(json.dumps(checks))
     (out/'run.lua').write_text('\n'.join(k+'='+lua(v) for k,v in dict(output=str(out),symbols=symbols,layout=layout,widths=widths,checks=checks).items())+'\n'+(APP/'tests/AS3000Harness.lua').read_text())
     with (out/'mame.log').open('w') as log:
-        subprocess.run([str(ROOT/'mame/mame'),'asma3k','-rompath',str(out/'roms')+';'+str(ROOT/'mame/roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-applet',str(image),'-video','none','-sound','none','-nothrottle','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(out/'run.lua')],stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=600,check=True)
+        subprocess.run([str(ROOT/'mame/mame'),'asma3k','-rompath',str(out/'roms')+';'+str(ROOT/'mame/roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-applet',str(image),'-video','none','-sound','none','-nothrottle','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(out/'run.lua'), '-noreadconfig'],stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=600,check=True, cwd=out.resolve())
     log=(out/'mame.log').read_text();assert 'PASS AS3000 BrainWise complete' in log and 'FAIL' not in log,log[-3000:]
     for index,c in enumerate(checks,1):
         raw=(out/f'state-{index:02}.bin').read_bytes()

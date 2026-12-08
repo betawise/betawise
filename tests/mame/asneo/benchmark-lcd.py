@@ -175,7 +175,7 @@ def main():
         subprocess.run(list(map(str,[mame,'asneo','-rompath',out/'roms',
             '-nvram_directory',out/'nvram','-cfg_directory',out/'cfg','-video','none',
             '-sound','none','-nothrottle','-seconds_to_run','600','-autoboot_delay','0',
-            '-autoboot_script',out/'run.lua'])),cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},
+            '-autoboot_script',out/'run.lua', '-noreadconfig'])),cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},
             stdout=log,stderr=subprocess.STDOUT,check=True,timeout=180)
     log = (out/'mame.log').read_text()
     assert 'PASS LCD benchmark' in log and 'FAIL' not in log, log[-2500:]

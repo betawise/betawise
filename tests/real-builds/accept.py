@@ -87,10 +87,10 @@ def hello(image, font_image, stage):
     (out/'test.lua').write_text(lua)
     cmd=[str(mame),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),
          '-cfg_directory',str(out/'cfg'),'-snapshot_directory',str(out/'snap'),'-video','none','-sound','none',
-         '-nothrottle','-frameskip','0','-noautoframeskip','-skip_gameinfo','-autoboot_delay','0','-autoboot_script',str(out/'test.lua'),'-seconds_to_run','65']
+         '-nothrottle','-frameskip','0','-noautoframeskip','-skip_gameinfo','-autoboot_delay','0','-autoboot_script',str(out/'test.lua'),'-seconds_to_run','65', '-noreadconfig']
     (out/'command.json').write_text(json.dumps(cmd,indent=2)+'\n')
     with (out/'mame.log').open('w')as log:
-        result=subprocess.run(cmd,env=dict(os.environ,SDL_VIDEODRIVER='dummy'),stdout=log,stderr=subprocess.STDOUT,timeout=120)
+        result=subprocess.run(cmd,env=dict(os.environ,SDL_VIDEODRIVER='dummy'),stdout=log,stderr=subprocess.STDOUT,timeout=120, cwd=out.resolve())
     log=(out/'mame.log').read_text()
     if result.returncode or 'PASS HelloWorld real image' not in log or 'FAIL ' in log:
         raise AssertionError('HelloWorld Neo acceptance failed: '+str(out/'mame.log'))

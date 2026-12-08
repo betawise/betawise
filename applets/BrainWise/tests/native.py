@@ -50,9 +50,9 @@ def run(out,prepare=False,screenshots=None,sprites='dialog',benchmark=False,repe
     prepare_session(out,firmware,'extra',mame,images)
     if prepare:
         import shlex
-        command=[str(mame),'asneo','-rompath',str(out/'roms'),'-cfg_directory',str(out/'cfg'),'-nvram_directory',str(out/'nvram'),'-window','-resolution','1056x260','-intscalex','4','-intscaley','4','-nounevenstretch','-nofilter','-skip_gameinfo']
+        command=[str(mame),'asneo','-rompath',str(out/'roms'),'-cfg_directory',str(out/'cfg'),'-nvram_directory',str(out/'nvram'),'-window','-resolution','1056x260','-intscalex','4','-intscaley','4','-nounevenstretch','-nofilter','-skip_gameinfo', '-noreadconfig']
         print('Disposable manual session:',out);print(shlex.join(command))
-        if play:subprocess.run(command,check=True)
+        if play:subprocess.run(command,check=True, cwd=out.resolve())
         return
     checks=[
       dict(name='practice menu',keys=[],expect=dict(mode=0,topic=0,difficulty=0,menu_row=1,activity=0)),
@@ -142,7 +142,7 @@ def run(out,prepare=False,screenshots=None,sprites='dialog',benchmark=False,repe
     widths={k:4 if k in FIELDS[:8] else 2 if k in ['beam_x','beam_ms','boss_ms','round'] else 1 for k in FIELDS}
     prelude='\n'.join(k+'='+lua(v) for k,v in dict(output=str(out),lcd_module=str(HERE/'NeoLCD.lua'),layout=layout,widths=widths,symbols=symbols,checks=checks,repeats=repeats,dialog_cache=sprites=='dialog').items())+'\n'
     (out/'run.lua').write_text(prelude+(APP/'tests/BrainHarness.lua').read_text())
-    command=[str(mame),'asneo','-rompath',str(out/'roms'),'-cfg_directory',str(out/'cfg'),'-nvram_directory',str(out/'nvram'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(out/'run.lua')]
+    command=[str(mame),'asneo','-rompath',str(out/'roms'),'-cfg_directory',str(out/'cfg'),'-nvram_directory',str(out/'nvram'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','600','-autoboot_delay','0','-autoboot_script',str(out/'run.lua'), '-noreadconfig']
     with (out/'mame.log').open('w') as f:subprocess.run(command,cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=f,stderr=subprocess.STDOUT,check=True,timeout=600)
     log=(out/'mame.log').read_text();assert 'PASS BrainWise native checkpoints=' in log and 'FAIL' not in log,log[-5000:]
     def decode(raw):

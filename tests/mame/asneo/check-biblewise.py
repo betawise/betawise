@@ -644,8 +644,8 @@ def main():
         result = subprocess.run([str(emulator), 'asneo', '-rompath', str(output / 'roms'),
             '-nvram_directory', str(output / 'nvram'), '-cfg_directory', str(output / 'cfg'),
             '-video', 'none', '-sound', 'none', '-nothrottle', '-autoboot_delay', '0',
-            '-autoboot_script', str(output / 'run.lua'), '-seconds_to_run', '1000'],
-            stdout=log, stderr=subprocess.STDOUT, env=dict(os.environ, SDL_VIDEODRIVER='dummy'), timeout=600)
+            '-autoboot_script', str(output / 'run.lua'), '-seconds_to_run', '1000', '-noreadconfig'],
+            stdout=log, stderr=subprocess.STDOUT, env=dict(os.environ, SDL_VIDEODRIVER='dummy'), timeout=600, cwd=output.resolve())
     log_text = (output / 'mame.log').read_text()
     assert result.returncode == 0 and 'PASS BibleWise suite' in log_text and 'FAIL BibleWise' not in log_text, log_text[-2000:]
     verify(output)

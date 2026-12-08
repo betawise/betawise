@@ -145,7 +145,7 @@ def main():
         subprocess.run(list(map(str, [mame, 'asneo', '-rompath', out / 'roms',
             '-nvram_directory', out / 'nvram', '-cfg_directory', out / 'cfg',
             '-video', 'none', '-sound', 'none', '-nothrottle', '-seconds_to_run', '300',
-            '-autoboot_delay', '0', '-autoboot_script', out / 'run.lua'])),
+            '-autoboot_delay', '0', '-autoboot_script', out / 'run.lua', '-noreadconfig'])),
             stdout=log, stderr=subprocess.STDOUT, cwd=out,
             env={**os.environ, 'SDL_VIDEODRIVER': 'dummy'}, timeout=180, check=True)
     log = (out / 'mame.log').read_text()

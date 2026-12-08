@@ -96,7 +96,7 @@ for test_case in "${cases[@]}"; do
     echo "RUN  $test_case"
     if (
         cd "$run"
-        SDL_VIDEODRIVER=dummy timeout 900 "$mame" asma3k -rompath "$roms;$mame_roms" -nvram_directory nvram \
+        SDL_VIDEODRIVER=dummy timeout 900 "$mame" asma3k -noreadconfig -rompath "$roms;$mame_roms" -nvram_directory nvram \
             -snapshot_directory snap -applet "$artifact.OS3KApp" \
             -video none -sound none -nothrottle -frameskip 0 -noautoframeskip -seconds_to_run "$seconds" \
             -autoboot_delay 0 -autoboot_script "$run/check.lua" > mame.log 2>&1

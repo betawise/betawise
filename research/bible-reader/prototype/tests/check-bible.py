@@ -137,9 +137,9 @@ def main():
     (out/'run.lua').write_text(script)
     manifest=[dict(path=str(p),sha256=hashlib.sha256(p.read_bytes()).hexdigest())for p in images+[args.source,APP/'Decoder.c',APP/'HuffmanDecoder.c',APP/'Benchmark.c',HERE/'BibleHarness.lua',args.mame]]
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
-    command=[str(args.mame),'asneo','-rompath',str(out/'roms'),'-cfg_directory',str(out/'cfg'),'-nvram_directory',str(out/'nvram'),'-snapshot_directory',str(out/'snap'),'-video','none','-sound','none','-nothrottle','-frameskip','0','-noautoframeskip','-skip_gameinfo','-autoboot_delay','0','-autoboot_script',str(out/'run.lua'),'-seconds_to_run','1500']
+    command=[str(args.mame),'asneo','-rompath',str(out/'roms'),'-cfg_directory',str(out/'cfg'),'-nvram_directory',str(out/'nvram'),'-snapshot_directory',str(out/'snap'),'-video','none','-sound','none','-nothrottle','-frameskip','0','-noautoframeskip','-skip_gameinfo','-autoboot_delay','0','-autoboot_script',str(out/'run.lua'),'-seconds_to_run','1500', '-noreadconfig']
     with(out/'mame.log').open('w')as log:
-        result=subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,timeout=900,env=dict(os.environ,SDL_VIDEODRIVER='dummy'))
+        result=subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,timeout=900,env=dict(os.environ,SDL_VIDEODRIVER='dummy'), cwd=out.resolve())
     log=(out/'mame.log').read_text()
     if result.returncode or 'PASS Bible benchmark completed'not in log or 'FAIL Bible' in log:
         raise RuntimeError('MAME benchmark failed; see '+str(out/'mame.log'))

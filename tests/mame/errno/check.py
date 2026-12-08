@@ -119,7 +119,7 @@ def main():
             lua+='\n'.join(f'local {k}={v}' for k,v in definitions.items())+'\n'
             lua+='local probes={'+','.join('{name='+json.dumps(p['name'])+',path='+json.dumps(p['path'])+',entry='+str(p['entry'])+',a5='+str(p['a5'])+'}' for p in probes)+'}\n'
             lua+=(HERE/'probe.lua').read_text();(work/'probe.lua').write_text(lua)
-            command=[exe,driver,'-rompath',str(work/'roms')+';'+str(WS/'mame/roms'),'-nvram_directory',work/'nvram','-cfg_directory',work/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','30','-autoboot_delay','0','-autoboot_script',work/'probe.lua']
+            command=[exe,driver,'-rompath',str(work/'roms')+';'+str(WS/'mame/roms'),'-nvram_directory',work/'nvram','-cfg_directory',work/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','30','-autoboot_delay','0','-autoboot_script',work/'probe.lua', '-noreadconfig']
             p=subprocess.run(list(map(str,command)),cwd=work,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},capture_output=True,text=True,timeout=120)
             text=p.stdout+p.stderr;(work/'mame.log').write_text(text)
             assert p.returncode==0 and 'PASS errno '+row['name']+' both compilers' in text and 'FAIL errno' not in text and 'LUA ERROR' not in text,text

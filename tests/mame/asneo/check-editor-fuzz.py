@@ -44,7 +44,7 @@ if not a.verify_only:
  config=dict(directory=str(out),lcd_module=str(HERE/'NeoLCD.lua'),count=len(cases),batch_offset=symbols['FuzzTestBatch'],probe_offset=symbols['g_probe'],fuzz_offset=symbols['g_fuzz'],got_size=symbols['__os3k_got_size'])
  script='\n'.join('local '+k+'='+json.dumps(v) for k,v in config.items())+'\nlocal sample_cases={'+','.join('['+str(i)+']=true' for i in samples)+'}\n'+(SUPPORT/'FuzzHarness.lua').read_text();(out/'fuzz.lua').write_text(script)
  with (out/'mame.log').open('w') as log:
-  subprocess.run([str(ROOT/'mame/mame'),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','15000','-autoboot_delay','0','-autoboot_script',str(out/'fuzz.lua')],stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=7200,check=True)
+  subprocess.run([str(ROOT/'mame/mame'),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','15000','-autoboot_delay','0','-autoboot_script',str(out/'fuzz.lua'), '-noreadconfig'],stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=7200,check=True, cwd=out.resolve())
 log=(out/'mame.log').read_text()
 if a.expect_error is not None:
  failed=struct.unpack('>IIII',(out/'failure-fuzz.bin').read_bytes())
