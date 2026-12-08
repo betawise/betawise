@@ -50,7 +50,7 @@ finally:
 (out/'cases.json').write_text(json.dumps(dict(seed=args.seed,reference='GtkSourceView 4',cases=cases)))
 font=REPO/'fonts/build/BetaWiseTerminal-Medium/BetaWiseTerminal-Medium.OS3KApp'
 image=args.build.resolve()/'BetaWriter.OS3KApp'
-prepare_session(out,WORKSPACE/'Ghidra/Alphasmart Neo/SmartApplets','extra',WORKSPACE/'mame/neodiag',images=[image,font])
+prepare_session(out,WORKSPACE/'Ghidra/Alphasmart Neo/SmartApplets','extra',WORKSPACE/'mame/mame',images=[image,font])
 elf=args.build.resolve()/'BetaWriter.elf';shutil.copyfile(elf,out/elf.name)
 symbols={line.split()[2]:int(line.split()[0],16)&0x7fffffff for line in subprocess.check_output(['m68k-linux-gnu-nm',str(elf)],text=True).splitlines()if len(line.split())==3}
 def selected(case):
@@ -80,7 +80,7 @@ config=dict(directory=str(out),lcd_module=str(HERE/'NeoLCD.lua'),count=len(cases
 script='\n'.join('local '+key+'='+json.dumps(value)for key,value in config.items())+'\nlocal sample_cases={'+','.join('['+str(i)+']=true'for i in sorted(samples))+'}\n'+(HERE/'WriterHistoryFuzz.lua').read_text()
 (out/'run.lua').write_text(script)
 with (out/'mame.log').open('w')as log:
-    subprocess.run([str(WORKSPACE/'mame/neodiag'),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','15000','-autoboot_delay','0','-autoboot_script',str(out/'run.lua')],stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=7200,check=True)
+    subprocess.run([str(WORKSPACE/'mame/mame'),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','15000','-autoboot_delay','0','-autoboot_script',str(out/'run.lua')],stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=7200,check=True)
 log=(out/'mame.log').read_text();assert f'PASS guest fuzz {len(cases)}'in log and 'FAIL 'not in log,log[-3000:]
 reports=[json.loads(line)for line in (out/'steps.jsonl').read_text().splitlines()]
 assert len(reports)==len(cases)

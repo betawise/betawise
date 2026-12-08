@@ -70,7 +70,7 @@ def main():
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     firmware = ROOT / 'Ghidra/Alphasmart Neo/SmartApplets'
-    emulator = ROOT / 'mame/neodiag'
+    emulator = ROOT / 'mame/mame'
     prepare_session(out, firmware, 'extra', emulator)
     flash = bytearray((out / 'nvram/asneo/flashnv').read_bytes())
     flash[0x70000:] = b'\xff' * (len(flash) - 0x70000)

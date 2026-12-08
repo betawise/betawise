@@ -64,7 +64,7 @@ def prepare(session, firmware, emulator):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mame', type=Path, default=ROOT/'mame/neodiag')
+    parser.set_defaults(mame=ROOT/'mame/mame')
     parser.add_argument('--firmware', type=Path, default=ROOT/'Ghidra/Alphasmart Neo/SmartApplets')
     parser.add_argument('--prepare-only', action='store_true', help='print the MAME command without opening a window')
     parser.add_argument('--session', type=Path, help='new directory; refuses an existing path')

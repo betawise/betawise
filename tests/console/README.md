@@ -115,8 +115,8 @@ Run from the workspace root:
 ```sh
 bash betawise/tests/console/check.sh
 make -C betawise/applets/MicroPython -j1
-bash betawise/tests/mame/asma3k/check.sh "$PWD/mame/mame" micropython-repl-core
-bash betawise/tests/mame/asma3k/check.sh "$PWD/mame/mame" micropython-repl-extra
+bash betawise/tests/mame/asma3k/check.sh micropython-repl-core
+bash betawise/tests/mame/asma3k/check.sh micropython-repl-extra
 (cd betawise && python3 tests/mame/asneo/check-repl.py --case wrapped-editing)
 ```
 

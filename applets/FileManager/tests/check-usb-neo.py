@@ -303,7 +303,7 @@ async def Run(mame, roms, symbols, personality, access, owner_id, run):
 
 async def Main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mame', type=Path, default=WORKSPACE/'mame/neodiag')
+    parser.set_defaults(mame=WORKSPACE/'mame/mame')
     parser.add_argument('--roms', type=Path, default=WORKSPACE/'Ghidra/Alphasmart Neo/SmartApplets')
     parser.add_argument('--output', type=Path, help='retain disposable test artifacts explicitly')
     parser.add_argument('--case', choices=['m-w', 'p-w', 'p-r'])

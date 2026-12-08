@@ -30,7 +30,7 @@ for r in json.loads((repo/'research/abi-audit/rom-inventory.json').read_text()):
  for key,value in symbols.items():script=script.replace('@'+key+'@',str(value))
  assert '@'not in script,'unexpanded placeholder'
  lua=folder/'probe.lua';lua.write_text(instrument(script, neo))
- args=[workspace/'mame'/('neodiag'if neo else'mame'),'asneo'if neo else'asma3k','-rompath',out/'roms'if neo else workspace/'mame/roms','-nvram_directory',folder/'nvram','-cfg_directory',folder/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','56','-autoboot_delay','0','-autoboot_script',lua]
+ args=[workspace/'mame'/('mame'),'asneo'if neo else'asma3k','-rompath',out/'roms'if neo else workspace/'mame/roms','-nvram_directory',folder/'nvram','-cfg_directory',folder/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','56','-autoboot_delay','0','-autoboot_script',lua]
  with(folder/'mame.log').open('w')as log:subprocess.run(list(map(str,args)),cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=log,stderr=subprocess.STDOUT,check=True)
  text=(folder/'mame.log').read_text();assert 'PASS service probe' in text and 'FAIL service'not in text and 'LUA ERROR'not in text,text[-1800:]
  print('PASS',r['name'])

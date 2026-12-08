@@ -61,7 +61,7 @@ Place the two supplied ZIPs at their existing `Ghidra` paths, the Manager 2.8
 ISO at `.research-work/neo-rom-versions/manager28.iso`, and the Finnish ZIP at
 `.research-work/neo-rom-versions/manager3_4_3FI.zip`. Download the latter two from
 the source items above. Dependencies: Python 3, 7z, msiextract, m68k binutils and
-the existing `mame/neodiag` plus baseline small/system ROM inputs.
+the existing `mame/mame` plus baseline small/system ROM inputs.
 
 From the workspace root:
 

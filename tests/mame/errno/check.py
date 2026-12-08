@@ -85,7 +85,7 @@ def fixture(work,row):
             shutil.copyfile(WS/'Ghidra/Alphasmart Neo/SmartApplets'/filename,romdir/filename)
         (cfg/'asneo.cfg').write_text('<mameconfig version="10"><system name="asneo"><input><port tag=":NOR_PROFILE" type="CONFIG" mask="1" defvalue="0" value="1" /></input></system></mameconfig>')
         image,stack,report,park=0x60000,0x74000,0x76000,0x75000
-        exe=WS/'mame/neodiag'
+        exe=WS/'mame/mame'
     else:
         small=(WS/'mame/roms/asma3k/smallos3krom.os3kos').read_bytes()
         flash=bytearray(b'\xff'*0x100000);flash[:len(small)]=small;flash[0xc0000:]=system[:0x40000];flash[0x4000:0x7bf0]=system[0x40000:]

@@ -26,7 +26,7 @@ def main():
             folder=out/str(ident);folder.mkdir()
             blob,ram,symbols=lifetime.build_applet(folder,ident,HERE/'timer-focus.c')
             images.append(folder/'applet/Lifetime.OS3KApp')
-        emulator=REPO.parent/'mame/neodiag'
+        emulator=REPO.parent/'mame/mame'
         prepare_session(out,firmware,'extra',emulator,images=[firmware/'alphawordplus.os3kapp',*images])
         names=('init_count','focus_count','lost_count','done','timer_record','trace','observed_flag','cancel_target','wait_base_before','wait_base_after','start_status','stopped_status','stopped_handle')
         source='local fields={'+','.join(f'{k}={symbols[k]}'for k in names)+'}\n'+(HERE/'timer-focus.lua').read_text()

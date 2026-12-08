@@ -213,7 +213,7 @@ under `build/`; only the final frozen cohort supplies the tables below.
 The previous prediction study's generated model archives and input plans must
 exist first; follow its reproduction commands if starting from a clean checkout.
 A host C++17 compiler, gcc, m68k-linux-gnu toolchain, local Neo firmware and the
-workspace's `mame/neodiag` binary are required. From the workspace root:
+workspace's `mame/mame` binary are required. From the workspace root:
 
 ```sh
 python3 betawise/research/bible-reader/multi-translation/prediction/ans/measure.py --compile

@@ -179,7 +179,7 @@ blob pointer. No tested service supplies pronunciation or rhyme matches.
 ## Reproduce and inspect evidence
 
 Run from the workspace root, with locally inventoried vendor images and built
-`mame/neodiag` available:
+`mame/mame` available:
 
 ```sh
 python3 betawise/research/dictionaries/check-group-streams.py

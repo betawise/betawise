@@ -67,7 +67,7 @@ for name in ([args.rom] if args.rom else ['as3000', 'neo_3_15']):
                         0x35f0 if neo else 0x3560, 0x3dfb if neo else 0x3d6b, result, base)
             script = script.replace('local index,frame,phase,failed=', hook + 'local index,frame,phase,failed=')
         (folder / 'probe.lua').write_text(instrument(script, neo))
-        command = [WORKSPACE / 'mame' / ('neodiag' if neo else 'mame'), 'asneo' if neo else 'asma3k',
+        command = [WORKSPACE / 'mame' / ('mame'), 'asneo' if neo else 'asma3k',
                    '-rompath', out / 'roms' if neo else WORKSPACE / 'mame/roms',
                    '-nvram_directory', folder / 'nvram', '-cfg_directory', folder / 'cfg',
                    '-video', 'none', '-sound', 'none', '-nothrottle', '-seconds_to_run', '120',

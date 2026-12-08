@@ -223,10 +223,18 @@ The CI bundle excludes experimental FileManager, BetaWriter and Fizmo.
 `make -C applets built-applets` lists default build outputs; `make -C applets published-applets` selects the
 normal bundle independently of the build list.
 
-Emulator checks require private ROMs and sibling MAME executables; missing inputs
-fail validation. See the [AS3000 guide](tests/mame/asma3k/README.md) and
-[Neo guide](tests/mame/asneo/README.md). Override the runner paths with
-`make check-emu EMU_ARGS="--neo-mame /path/to/neodiag --as3000-mame /path/to/mame"`.
+Emulator checks require private ROMs and the sibling `mame/mame` executable;
+missing inputs fail validation. MAME is a separate development dependency,
+not a submodule. Build both models from `betawise/mame` branch `feature/usb`:
+
+```sh
+make -C ../mame -j2 SUBTARGET=mame \
+  SOURCES=src/mame/skeleton/alphasneo.cpp,src/mame/skeleton/alphasma3k.cpp
+```
+
+Both model suites use that sibling binary directly; they do not search `PATH`.
+See the [AS3000 guide](tests/mame/asma3k/README.md) and
+[Neo guide](tests/mame/asneo/README.md).
 Tests use disposable sessions and exact local text/bitmap assertions. Additional
 applet-specific scenarios remain required when those features change.
 

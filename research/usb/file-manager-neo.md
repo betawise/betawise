@@ -58,7 +58,7 @@ other and still violate the hardware contract.
 
 ## Reproduction
 
-Build the local MAME `neodiag` target with that patch and the existing Neo USB
+Build the local MAME `mame` target with that patch and the existing Neo USB
 packet transport. Run from the Betawise root:
 
 ```sh
@@ -78,7 +78,7 @@ No installed terminal font participates; the UI uses the built-in small font.
 FileManager always runs under its own A1F1 identity, including the AlphaWord
 conversion case; the owner fixture supplies a native folder, not a writer
 UI. Flash, RAM and configuration are disposable. The localhost DUSB socket requires socket
-permission but no physical USB, root or VHCI. `--mame`, `--roms`, `--case` and
+permission but no physical USB, root or VHCI. `--roms`, `--case` and
 `--output` provide explicit overrides; output is deleted by default.
 
 UI assertions use `NeoLCD.lua` and the canonical offline `screen_bitmap.py`,

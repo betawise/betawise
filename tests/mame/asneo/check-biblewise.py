@@ -62,7 +62,7 @@ def main():
 
     stem = 'BibleWise' + ('' if args.version == 'KJV' else '-' + args.version)
     build = APP / 'build' / (args.version + '-test' + (f'-{font_id:#x}' if font_id else '') + ('-system-picker' if args.case=='default-font' and args.vendor_font else ''))
-    emulator = ROOT / 'mame/neodiag'
+    emulator = ROOT / 'mame/mame'
     prepare_session(output, firmware, 'extra', emulator)
     flash = bytearray((output / 'nvram/asneo/flashnv').read_bytes())
     flash[0x70000:] = b'\xff' * (len(flash) - 0x70000)

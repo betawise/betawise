@@ -24,7 +24,7 @@ python3 betawise/research/syscalls/dialog/demo/run.py
 
 The launcher builds the library and applet, stages original Neo 3.15 firmware,
 AlphaWord Plus and the demo in a **new disposable session**, and starts the
-existing `mame/neodiag` in a window. It does not inject keystrokes or load a saved
+existing `mame/mame` in a window. It does not inject keystrokes or load a saved
 user session. The session path and complete MAME command are printed.
 
 On first boot, answer **Y** to initialize, then **Enter** at the following
@@ -57,8 +57,8 @@ python3 betawise/research/syscalls/dialog/demo/run.py --prepare-only
 
 Copy the printed MAME command to start that prepared session. For a particular
 session directory, add `--session /tmp/my-neo-dialog-demo`; it must not already
-exist. `--mame` and `--firmware` override the local emulator and firmware paths.
-No emulator rebuild is required when `mame/neodiag` already exists. The build
+exist. `--firmware` overrides the firmware path; the emulator is sibling `mame/mame`.
+No emulator rebuild is required when `mame/mame` already exists. The build
 requires the workspace's `m68k-linux-gnu-*` toolchain and Python 3.
 
 Build just the applet:

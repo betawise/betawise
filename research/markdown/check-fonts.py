@@ -62,7 +62,7 @@ emu.register_frame_done(function()
 end)
 '''
 (out/'probe.lua').write_text(lua)
-args=[root/'mame/neodiag','asneo','-rompath',out/'roms','-nvram_directory',out/'nvram','-cfg_directory',out/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','40','-autoboot_delay','0','-autoboot_script',out/'probe.lua']
+args=[root/'mame/mame','asneo','-rompath',out/'roms','-nvram_directory',out/'nvram','-cfg_directory',out/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','40','-autoboot_delay','0','-autoboot_script',out/'probe.lua']
 with(out/'mame.log').open('w')as log:subprocess.run(list(map(str,args)),cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=log,stderr=subprocess.STDOUT,check=True,timeout=100)
 log=(out/'mame.log').read_text();assert 'PASS font census'in log and 'FAIL 'not in log,log[-1000:]
 faces=json.loads((out/'faces.json').read_text())

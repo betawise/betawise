@@ -55,7 +55,7 @@ with (out / 'build.log').open('w') as log:
         if a.font_image and str(ROOT/'betawise/fonts') in command: continue
         subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
 firmware = ROOT / 'Ghidra/Alphasmart Neo/SmartApplets'
-mame = ROOT / 'mame/neodiag'
+mame = ROOT / 'mame/mame'
 prepare_session(out, firmware, 'extra', mame)
 font = a.font_image.resolve() if a.font_image else ROOT / 'betawise/fonts/build/BetaWiseSans-Small/BetaWiseSans-Small.OS3KApp'
 images = [firmware / 'alphawordplus.os3kapp', font, built/'CoWriterBetaWise.OS3KApp']

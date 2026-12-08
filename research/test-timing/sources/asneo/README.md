@@ -1,47 +1,24 @@
 # AlphaSmart NEO tests in MAME
 
-Use the `asneo` driver from the asneo-emu overlay. The Betawise
-`tests/mame/asma3k/check.sh` runner targets the AS3000. The Neo procedures here
-use original Neo firmware and a disposable copy of virtual flash.
+Use the `asneo` driver in the sibling `betawise/mame` checkout on
+`feature/usb`. Both Neo and AS3000 use its `mame` executable; no separate
+overlay checkout or source-copy step is needed. The procedures use original
+firmware and disposable virtual flash.
 
-## Apply and build the overlay
+## Build the emulator
 
-The examples use Bash and assume `betawise`, `mame`, and `asneo-emu`
-are sibling checkouts. Set `workspace` to their parent directory.
+The examples use Bash with `betawise` and `mame` as sibling checkouts:
 
 ```bash
 workspace=/home/kirk/Projects/Alphasmart
 mame_dir="$workspace/mame"
-overlay="$workspace/asneo-emu"
 ```
 
-If your MAME checkout already has the local `neo-overlay` branch, select
-it with `git -C "$mame_dir" switch neo-overlay`. It contains the driver
-import (`ec9d9c8833b`) and the LCD scrolling fix (`55ac737039b`).
-
-To recreate that overlay from the AS3000 `alphasmart` branch, run the
-following with a clean working tree and the asneo-emu checkout at
-`d3595f6`. The two device configuration edits adapt the driver to this
-MAME checkout's API.
+Build both model drivers in the standard executable and confirm the driver is registered.
 
 ```bash
-git -C "$mame_dir" switch -c neo-overlay alphasmart
-cp "$overlay"/src/mame/skeleton/{alphasneo.cpp,neo_*.h} \
-    "$mame_dir/src/mame/skeleton/"
-bash "$overlay/scripts/register-neo-driver.sh" "$mame_dir"
-sed -i 's/PRINTER(cfg,m_usb_printer);/PRINTER(cfg,m_usb_printer,0);/' \
-    "$mame_dir/src/mame/skeleton/alphasneo.cpp"
-sed -i 's/BITBANGER(config,m_stream);/BITBANGER(config,m_stream,0);/' \
-    "$mame_dir/src/mame/skeleton/neo_vz_uart.h"
-sed -i 's/(y+c.start_line)%128/(y+c.start_line)%height/' \
-    "$mame_dir/src/mame/skeleton/neo_lcd.h"
-```
-
-Build the Neo-only executable and confirm the driver is registered.
-
-```bash
-make -C "$mame_dir" -j2 SUBTARGET=neodiag SOURCES=src/mame/skeleton/alphasneo.cpp
-"$mame_dir/neodiag" asneo -listmedia
+make -C "$mame_dir" -j2 SUBTARGET=mame SOURCES=src/mame/skeleton/alphasneo.cpp,src/mame/skeleton/alphasma3k.cpp
+"$mame_dir/mame" asneo -listmedia
 ```
 
 ## Run the existing MicroPython session
@@ -57,7 +34,7 @@ cp -a "$test_run/cfg" "$session/cfg"
 cp -a "$test_run/long-line" "$session/nvram"
 cd "$session"
 
-/home/kirk/Projects/Alphasmart/mame/neodiag asneo \
+/home/kirk/Projects/Alphasmart/mame/mame asneo \
     -rompath "$test_run/roms" \
     -cfg_directory cfg \
     -nvram_directory nvram \
@@ -91,8 +68,8 @@ cd "$session"
 mkdir -p roms/asneo cfg nvram/asneo
 ln -s "$neo_files/os3kneorom.os3kos" roms/asneo/
 ln -s "$neo_files/smallos3kneorom.os3kos" roms/asneo/
-"$mame_dir/neodiag" asneo -rompath roms -verifyroms
-SDL_VIDEODRIVER=dummy "$mame_dir/neodiag" asneo -rompath roms \
+"$mame_dir/mame" asneo -rompath roms -verifyroms
+SDL_VIDEODRIVER=dummy "$mame_dir/mame" asneo -rompath roms \
     -cfg_directory cfg -nvram_directory seed -video none -sound none \
     -nothrottle -seconds_to_run 2
 ```
@@ -137,7 +114,7 @@ cat > cfg/asneo.cfg <<'XML'
 </mameconfig>
 XML
 
-"$mame_dir/neodiag" asneo -rompath roms -cfg_directory cfg \
+"$mame_dir/mame" asneo -rompath roms -cfg_directory cfg \
     -nvram_directory nvram -window
 ```
 
@@ -188,7 +165,7 @@ Run the full headless Backspace/middle-edit/empty-input/Ctrl+U regression:
 ```bash
 python3 tests/mame/asneo/check.py
 # Override locations if necessary:
-python3 tests/mame/asneo/check.py --mame ../mame/neodiag \
+python3 tests/mame/asneo/check.py \
   --firmware '../Ghidra/Alphasmart Neo/SmartApplets' --output /tmp/neo-check-new
 ```
 

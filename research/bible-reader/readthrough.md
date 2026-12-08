@@ -96,7 +96,7 @@ python3 betawise/tests/mame/asneo/check-bible-stream.py --version NKJV --readthr
 ```
 
 Use the same MAME executable and firmware for all runs. This measurement used
-`mame/neodiag` SHA-256
+`mame/mame` SHA-256
 `94cd79f5df5a0ab8506386a467417abd7b71a12e82e46c40d4f047d3e4fb828b`.
 The current model derives CPU speed from the VZ PLL state; absolute timings should
 not be mixed with older fixed-clock benchmark reports.

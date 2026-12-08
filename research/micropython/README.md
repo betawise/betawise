@@ -87,10 +87,10 @@ From the BetaWise repository root, run the matching firmware tests after
 building the named profiles:
 
 ```sh
-./tests/mame/asma3k/check.sh ../mame/mame micropython-minimal
-./tests/mame/asma3k/check.sh ../mame/mame micropython-core
-./tests/mame/asma3k/check.sh ../mame/mame micropython-basic
-./tests/mame/asma3k/check.sh ../mame/mame micropython-extra
+./tests/mame/asma3k/check.sh micropython-minimal
+./tests/mame/asma3k/check.sh micropython-core
+./tests/mame/asma3k/check.sh micropython-basic
+./tests/mame/asma3k/check.sh micropython-extra
 ```
 
 These cases check arithmetic, profile-specific features, file-operation

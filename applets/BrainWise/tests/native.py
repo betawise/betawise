@@ -43,7 +43,7 @@ def run(out,prepare=False,screenshots=None,sprites='dialog',benchmark=False,repe
     subprocess.run([str(cross)+'objcopy','-O','binary','-j','.rodata',str(out/'layout.o'),str(out/'layout.bin')],check=True)
     layout=dict(zip(names,struct.unpack('>'+str(len(names))+'H',(out/'layout.bin').read_bytes())))
     symbols={p[2]:int(p[0],16)&0x7fffffff for line in subprocess.check_output([str(cross)+'nm',str(built/'BrainWise.elf')],text=True).splitlines() if len(p:=line.split())==3}
-    firmware=ROOT/'Ghidra/Alphasmart Neo/SmartApplets';mame=ROOT/'mame/neodiag'
+    firmware=ROOT/'Ghidra/Alphasmart Neo/SmartApplets';mame=ROOT/'mame/mame'
     images=[firmware/'alphawordplus.os3kapp',built/'BrainWise.OS3KApp']
     if vendors:images.append(firmware/'mathfactsoffline.os3kapp')
     if thesaurus:images.append(firmware/'thesaurus_small_usa.os3kapp')

@@ -28,7 +28,7 @@ def main():
     spec = importlib.util.spec_from_file_location('bible_check', HARNESS / 'check-biblewise.py')
     checks_module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(checks_module)
-    emulator = ROOT / 'mame/neodiag'
+    emulator = ROOT / 'mame/mame'
     checks_module.prepare_session(output, ROOT / 'Ghidra/Alphasmart Neo/SmartApplets', 'extra', emulator)
     shutil.copyfile(original / 'nvram/asneo/flashnv', output / 'nvram/asneo/flashnv')
     shutil.copytree(original / 'artifacts', output / 'artifacts')

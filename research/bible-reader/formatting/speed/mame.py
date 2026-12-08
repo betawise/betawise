@@ -36,7 +36,7 @@ BenchDataAsm.o: BenchData.S
     with(out/'build.log').open('w')as log:
         subprocess.run(['make','-C',str(prepared)],check=True,stdout=log,stderr=subprocess.STDOUT)
     firmware=ROOT/'Ghidra/Alphasmart Neo/SmartApplets'
-    emulator=ROOT/'mame/neodiag'
+    emulator=ROOT/'mame/mame'
     prepare_session(out,firmware,'extra',emulator)
     flash=bytearray((out/'nvram/asneo/flashnv').read_bytes())
     flash[0x70000:]=b'\xff'*(len(flash)-0x70000)

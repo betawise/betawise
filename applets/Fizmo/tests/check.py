@@ -18,7 +18,7 @@ if args.output and not args.verify_only:
  out.mkdir(parents=True,exist_ok=False)
 else:
  out.mkdir(parents=True,exist_ok=True)
-fw=ROOT/'Ghidra/Alphasmart Neo/SmartApplets';mame=ROOT/'mame/neodiag'
+fw=ROOT/'Ghidra/Alphasmart Neo/SmartApplets';mame=ROOT/'mame/mame'
 app=ROOT/'betawise/applets/Fizmo'
 s=repl.Scenario('fizmo')
 s.lua.append('probe(function() assert(memory:read_u16(0x5c72)==54 and memory:read_u16(0x5c74)==56,"prompt cursor geometry") end)')

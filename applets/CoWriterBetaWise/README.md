@@ -175,7 +175,7 @@ To prepare an interactive disposable MAME session from the workspace root:
 
 ```sh
 python3 betawise/tests/mame/asneo/check-cowriter.py --prepare-only --output /tmp/cowriter-betawise
-./mame/neodiag asneo -rompath /tmp/cowriter-betawise/roms \
+./mame/mame asneo -rompath /tmp/cowriter-betawise/roms \
   -nvram_directory /tmp/cowriter-betawise/nvram \
   -cfg_directory /tmp/cowriter-betawise/cfg -window -skip_gameinfo
 ```

@@ -20,7 +20,7 @@ async def packet_checks(host,out):
  before=await sector(0);cdb=bytes([0x2a])+bytes(6)+bytes([0,1,0]);await host.command(cdb,512,False,b'X'*512,want=1);assert await sector(0)==before
  return {'result':'PASS','files':len(actual['files']),'directories':actual['directories'],'sectors_read':actual['sectors_read']}
 async def vhci_checks(host,out,leave_mounted=False):
- spec=importlib.util.spec_from_file_location('usbip_bridge',ROOT/'mame-usb/scripts/alphasmart/usbip.py');bridge=importlib.util.module_from_spec(spec);spec.loader.exec_module(bridge)
+ spec=importlib.util.spec_from_file_location('usbip_bridge',ROOT/'mame/scripts/alphasmart/usbip.py');bridge=importlib.util.module_from_spec(spec);spec.loader.exec_module(bridge)
  class LoggedChip(bridge.Chip):
   async def request(self,op,ep=0,data=b''):
    # Retain bridge cancellation/stream-draining semantics.

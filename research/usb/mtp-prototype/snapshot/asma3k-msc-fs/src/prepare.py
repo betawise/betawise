@@ -36,6 +36,6 @@ lua=(HERE/'load.lua.in').read_text()
 values={'OUT':json.dumps(str(out)),'BINARY':json.dumps(str(binary)),'RAM':json.dumps(str(out/'native-before.ram')),'ENTRY':str(symbols['msc_main']),'BSS':str(0x30000+binary.stat().st_size),'END':str(end),'DEADLINE':str(60*(args.timeout+60))}
 for k,v in values.items():lua=lua.replace('@'+k+'@',v)
 assert '@'not in lua;(out/'load.lua').write_text(lua)
-cmd=[str(ROOT/'mame-usb/asma3k'),'asma3k','-rompath',str(rompath),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-autoboot_delay','0','-autoboot_script',str(out/'load.lua'),'-usb',f'socket.127.0.0.1:{args.port}','-seconds_to_run',str(args.timeout+60)]
+cmd=[str(ROOT/'mame/mame'),'asma3k','-rompath',str(rompath),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-autoboot_delay','0','-autoboot_script',str(out/'load.lua'),'-usb',f'socket.127.0.0.1:{args.port}','-seconds_to_run',str(args.timeout+60)]
 (out/'prepared.json').write_text(json.dumps({'command':cmd,'packet_port':args.port,'timeout':args.timeout,'sectors':4096,'files':len(expected['files']),'build_sha256':hashlib.sha256(binary.read_bytes()).hexdigest(),'ram_sha256':hashlib.sha256(ram).hexdigest()},indent=2)+'\n')
 print('Prepared only; no emulator started:',out)

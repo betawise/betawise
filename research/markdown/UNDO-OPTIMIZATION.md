@@ -159,7 +159,7 @@ interactive sessions have not been modified.
 From the workspace root:
 
 ```sh
-./mame/neodiag asneo \
+./mame/mame asneo \
   -rompath /tmp/cowriter-journal-fast-20261127/roms \
   -nvram_directory /tmp/cowriter-journal-fast-20261127/nvram \
   -cfg_directory /tmp/cowriter-journal-fast-20261127/cfg \

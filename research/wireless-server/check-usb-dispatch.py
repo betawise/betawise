@@ -89,7 +89,7 @@ emu.register_frame_done(function()
 end)
 '''
 (out/'probe.lua').write_text(script)
-args = [WORKSPACE/'mame/neodiag', 'asneo', '-rompath', out/'roms',
+args = [WORKSPACE/'mame/mame', 'asneo', '-rompath', out/'roms',
         '-nvram_directory', out/'nvram', '-cfg_directory', out/'cfg',
         '-video', 'none', '-sound', 'none', '-nothrottle', '-seconds_to_run', '15',
         '-autoboot_delay', '0', '-autoboot_script', out/'probe.lua']

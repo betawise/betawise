@@ -28,7 +28,7 @@ for filename in ['os3kneorom.os3kos','smallos3kneorom.os3kos']:
  if not link.exists():link.symlink_to(workspace/'Ghidra'/'Alphasmart Neo'/'SmartApplets'/filename)
 def mame(name,neo,script,marker,seconds=12):
  folder=out/name;folder.mkdir(exist_ok=True)
- exe=workspace/'mame'/('neodiag' if neo else 'mame')
+ exe=workspace/'mame'/('mame')
  observed = folder / 'observed.lua'
  coverage_first = (120 if neo else 530) if any(
   part in name for part in ['serial', 'localization', 'battery-dialog']) else 180

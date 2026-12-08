@@ -22,7 +22,7 @@ def main():
     font_directory = ROOT / 'betawise/fonts'
     subprocess.run(['make','-C',str(font_directory),'readers'],check=True,stdout=subprocess.DEVNULL)
     firmware = ROOT / 'Ghidra/Alphasmart Neo/SmartApplets'
-    emulator = ROOT / 'mame/neodiag'
+    emulator = ROOT / 'mame/mame'
     session = Path(tempfile.mkdtemp(prefix='neo-bible-'+args.version.lower()+'-'))
     prepare_session(session, firmware, 'extra', emulator)
     flash = bytearray((session / 'nvram/asneo/flashnv').read_bytes())

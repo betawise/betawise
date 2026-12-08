@@ -42,7 +42,7 @@ def native_focus():
             blob,ram,symbols=build_applet(folder,ident)
             images.append(folder/'applet/Lifetime.OS3KApp')
         firmware=REPO.parent/'Ghidra/Alphasmart Neo/SmartApplets'
-        emulator=REPO.parent/'mame/neodiag'
+        emulator=REPO.parent/'mame/mame'
         prepare_session(out,firmware,'extra',emulator,images=[firmware/'alphawordplus.os3kapp',*images])
         source='local fields={'+','.join(f'{k}={symbols[k]}'for k in ('marker','focus_count','init_count','owned'))+'}\n'
         source+=(HERE/'native-memory-focus.lua').read_text()

@@ -20,7 +20,7 @@ def main():
     out = args.output.resolve() if args.output else Path(tempfile.mkdtemp(prefix='neo-dialog-check-'))
     if args.output:
         out.mkdir(parents=True, exist_ok=False)
-    emulator = ROOT/'mame/neodiag'
+    emulator = ROOT/'mame/mame'
     command = prepare(out, ROOT/'Ghidra/Alphasmart Neo/SmartApplets', emulator)
     blob = (HERE/'FontDialogDemo.OS3KApp').read_bytes()
     entry = 0x60000 + struct.unpack_from('>I', blob, 132)[0]

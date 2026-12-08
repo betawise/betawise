@@ -20,7 +20,7 @@ if args.output and not args.verify_only:
  out.mkdir(parents=True,exist_ok=False)
 else:
  out.mkdir(parents=True,exist_ok=True)
-fw=ROOT/'Ghidra/Alphasmart Neo/SmartApplets';mame=ROOT/'mame/neodiag';app=ROOT/'betawise/applets/Fizmo'
+fw=ROOT/'Ghidra/Alphasmart Neo/SmartApplets';mame=ROOT/'mame/mame';app=ROOT/'betawise/applets/Fizmo'
 s=repl.Scenario('fizmo');samples=[]
 def check(name,*parts):s.check(name,contains=parts,region=[0,8,264,56])
 def sample(name):

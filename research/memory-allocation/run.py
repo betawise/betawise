@@ -62,7 +62,7 @@ for r in roms:
             shutil.copyfile(loader / filename, directory / filename)
         (cfg / 'asneo.cfg').write_text('<mameconfig version="10"><system name="asneo"><input><port tag=":NOR_PROFILE" type="CONFIG" mask="1" defvalue="0" value="1" /></input></system></mameconfig>')
         image, a5, stack, stub, data, ram_size = 0x60000, 0x70000, 0x74000, 0x75000, 0x76000, 0x80000
-        executable = WS / 'mame/neodiag'
+        executable = WS / 'mame/mame'
     else:
         small = (WS / 'mame/roms/asma3k/smallos3krom.os3kos').read_bytes()
         flash = bytearray(b'\xff' * 0x100000)

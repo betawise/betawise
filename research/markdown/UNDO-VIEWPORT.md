@@ -149,7 +149,7 @@ wall-clock waits and subsequent callbacks must not be attributed to a stage.
 From the workspace root:
 
 ```sh
-./mame/neodiag asneo \
+./mame/mame asneo \
   -rompath /tmp/cowriter-inline-viewport-final-20261127/roms \
   -nvram_directory /tmp/cowriter-inline-viewport-final-20261127/nvram \
   -cfg_directory /tmp/cowriter-inline-viewport-final-20261127/cfg \

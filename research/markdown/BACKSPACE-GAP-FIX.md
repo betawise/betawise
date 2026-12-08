@@ -83,7 +83,7 @@ Machine-readable acceptance and source hashes are in `acceptance.json` and
 Start the **new** inline session from the workspace root:
 
 ```sh
-./mame/neodiag asneo \
+./mame/mame asneo \
   -rompath /tmp/cowriter-inline-gapfix-20261127/roms \
   -nvram_directory /tmp/cowriter-inline-gapfix-20261127/nvram \
   -cfg_directory /tmp/cowriter-inline-gapfix-20261127/cfg \

@@ -31,7 +31,7 @@ def main():
   if r['phase']==30 and r['time']>first['time']and r['check']==2:
    end=next(x for x in events[i+1:]if x['phase']==31);bg.append(end['time']-r['time'])
  ready=max(r['time']for r in events if r['phase']==31 and r['check']==2)-first['time']
- result=dict(version='NKJV',font='original system 6x16',source_bytes=12873,wrapped_lines=314,rows=rows,features=features,rapid_background=rapid,background_elapsed_to_ready_seconds=ready,background_largest_slice_seconds=max(bg),mame_sha256=hashlib.sha256((ROOT/'mame/neodiag').read_bytes()).hexdigest(),prototype_checkpoints=sum(r['measurements'][k]['checks']for r in rows if r['name']in ['native-window','native-demand','native-background']for k in ['line','page'])+sum(f['checks']for f in features)+rapid['checks'])
+ result=dict(version='NKJV',font='original system 6x16',source_bytes=12873,wrapped_lines=314,rows=rows,features=features,rapid_background=rapid,background_elapsed_to_ready_seconds=ready,background_largest_slice_seconds=max(bg),mame_sha256=hashlib.sha256((ROOT/'mame/mame').read_bytes()).hexdigest(),prototype_checkpoints=sum(r['measurements'][k]['checks']for r in rows if r['name']in ['native-window','native-demand','native-background']for k in ['line','page'])+sum(f['checks']for f in features)+rapid['checks'])
  a.output.write_text(json.dumps(result,indent=2)+'\n')
  for r in rows:print(r['name'],r['rom_bytes'],r['a5_bytes'],r['file_peak_bytes'],r['measurements']['page']['initial']['seconds'],r['measurements']['line']['total_seconds'],r['measurements']['page']['total_seconds'])
  print('background ready',ready,'largest slice',max(bg),'rapid total',rapid['total_seconds'],'prototype checks',result['prototype_checkpoints'])

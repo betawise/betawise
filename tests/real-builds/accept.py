@@ -35,7 +35,7 @@ def font(image, stage):
 def hello(image, font_image, stage):
     out=Path(tempfile.mkdtemp(prefix='neo-',dir=stage))
     fw=WORKSPACE/'Ghidra/Alphasmart Neo/SmartApplets'
-    mame=WORKSPACE/'mame/neodiag'
+    mame=WORKSPACE/'mame/mame'
     for sub in ['roms/asneo','nvram/asneo','cfg','snap']:(out/sub).mkdir(parents=True,exist_ok=True)
     system=(fw/'os3kneorom.os3kos').read_bytes()
     assert hashlib.sha256(system).hexdigest()=='32fe55bb50c1b58326bd303f14973b8402ddf8bf6662b210e4d5e9f931c7e6c0'

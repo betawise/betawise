@@ -151,7 +151,7 @@ class Export:
 
     def description(self):
         d = self.device
-        return struct.pack('!256s32sIIIHHH6B', b'/mame/asma3k/usb', BUSID,
+        return struct.pack('!256s32sIIIHHH6B', b'/mame/mame/usb', BUSID,
                            1, 1, 2, *struct.unpack('<HHH', d[8:14]),
                            *d[4:7], self.config[5], d[17], len(self.interfaces()))
 

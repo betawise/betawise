@@ -37,7 +37,7 @@ In a separate fresh sibling MAME checkout, apply that overlay and build:
 
 ```sh
 make -C mame -j2 SUBTARGET=asma3k SOURCES=src/mame/skeleton/alphasma3k.cpp
-make -C mame -j2 SUBTARGET=neodiag SOURCES=src/mame/skeleton/alphasneo.cpp
+make -C mame -j2 SUBTARGET=mame SOURCES=src/mame/skeleton/alphasneo.cpp,src/mame/skeleton/alphasma3k.cpp
 # Only in the fresh checkout where this executable name does not exist:
 ln -s asma3k mame/mame
 python3 betawise/research/syscalls/coverage/run.py /tmp/os3k-validation-new

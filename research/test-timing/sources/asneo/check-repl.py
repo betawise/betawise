@@ -221,7 +221,7 @@ def main():
     p.add_argument('--no-build', action='store_true', help='explicitly use existing applet binaries')
     p.add_argument('--case', choices=['all', 'editing', 'terminal', 'history', 'completion', 'interrupts', 'modes', 'logo', 'logo-graphics'], nargs='+', default=['all'])
     p.add_argument('--variant', choices=['minimal', 'core', 'basic', 'extra'], default='extra')
-    p.add_argument('--mame', type=Path, default=ROOT/'mame/neodiag')
+    p.set_defaults(mame=ROOT/'mame/mame')
     p.add_argument('--firmware', type=Path, default=ROOT/'Ghidra/Alphasmart Neo/SmartApplets')
     p.add_argument('--output', type=Path)
     p.add_argument('--verify-only', type=Path)
@@ -243,7 +243,7 @@ def main():
         for name in cases:
             session = (out/name).resolve()
             subprocess.run([sys.executable, str(HERE/'check.py'), '--prepare-only', '--no-build', '--variant', args.variant,
-                            '--mame', str(args.mame), '--firmware', str(args.firmware), '--output', str(session)], check=True)
+                            '--firmware', str(args.firmware), '--output', str(session)], check=True)
             s = scenario(name, args.variant)
             script = (HERE/'NeoHarness.lua').read_text()+'\n'+'\n'.join(s.lua)+'\n'
             (session/'scenario.lua').write_text(script)

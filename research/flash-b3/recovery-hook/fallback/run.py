@@ -29,7 +29,7 @@ for name,broken,force in [('stock-forced',False,True),('broken-forced',True,True
     script=out/'probe.lua'
     script.write_text('local force='+str(force).lower()+'\n'+(HERE/'probe.lua').read_text())
     with (out/'mame.log').open('w') as log:
-        result=subprocess.run([str(ROOT.parent/'mame/neodiag'),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-autoboot_delay','0','-autoboot_script',str(script),'-seconds_to_run','45'],cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=log,stderr=subprocess.STDOUT,timeout=120)
+        result=subprocess.run([str(ROOT.parent/'mame/mame'),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-autoboot_delay','0','-autoboot_script',str(script),'-seconds_to_run','45'],cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=log,stderr=subprocess.STDOUT,timeout=120)
     text=(out/'mame.log').read_text()
     print(name,flush=True)
     print('\n'.join(line for line in text.splitlines() if line.startswith(('REACHED','FINAL','SEEN','FALLBACK_COMPLETE'))),flush=True)

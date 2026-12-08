@@ -46,7 +46,7 @@ def run(stem, marker, prepare=None, template=None):
             if prepare is not None:
                 source = prepare(rom, folder, source)
             script.write_text(source)
-            command = [WORKSPACE / 'mame' / ('neodiag' if neo else 'mame'),
+            command = [WORKSPACE / 'mame' / ('mame'),
                        'asneo' if neo else 'asma3k', '-rompath', folder / 'roms' if neo else WORKSPACE / 'mame/roms',
                        '-nvram_directory', folder / 'nvram', '-cfg_directory', folder / 'cfg',
                        '-video', 'none', '-sound', 'none', '-nothrottle', '-seconds_to_run', '30',

@@ -53,7 +53,7 @@ for model in ('neo13', 'neo13small', 'neo05', 'as3000'):
                 stub, original, patch = 0x46FF18, 0x46FF98, 0x401443
                 assert flash[patch-0x400000] == 0x98
                 sites = [('candidate',0x40143E),('original',0x410082),('scan',0x4130FC)]
-            executable = WS/'mame/neodiag'
+            executable = WS/'mame/mame'
             flash_name = 'flashnv'
         elif model == 'neo05':
             firmware = WS/'Ghidra/Alphasmart 3000/SmartApplets'
@@ -77,7 +77,7 @@ for model in ('neo13', 'neo13small', 'neo05', 'as3000'):
             for filename in ('smallos3kneorom.os3kos','os3kneorom.os3kos'):
                 shutil.copyfile(loader/filename,roms/filename)
             sites = [('candidate',0x5C0086),('original',original)]
-            executable = WS/'mame/neodiag'
+            executable = WS/'mame/mame'
             flash_name = 'flashnv'
         else:
             firmware = WS/'Ghidra/Alphasmart 3000/SmartApplets'

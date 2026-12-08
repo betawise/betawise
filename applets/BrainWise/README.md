@@ -356,7 +356,7 @@ the fixed glyph assets, plus controller flags and cursor hide/restore. Graphics
 never use terminal decoding or model vision. Test records are temporary by
 default; `--output DIR` retains an explicitly requested diagnostic run.
 
-Native prerequisites: Pillow, `mame/neodiag`, the workspace's Neo 3.15 ROM inputs
+Native prerequisites: Pillow, `mame/mame`, the workspace's Neo 3.15 ROM inputs
 under `Ghidra/Alphasmart Neo/SmartApplets`, and the configured OS3K toolchain.
 No user's saved emulator state or device session is used. For manual play:
 

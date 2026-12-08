@@ -48,7 +48,7 @@ python3 applets/BrainWise/tests/native.py --sprites expression
 python3 applets/BrainWise/tests/native.py --sprites screen
 ```
 
-Inputs are the configured OS3K toolchain, Pillow, `mame/neodiag`, and the original
+Inputs are the configured OS3K toolchain, Pillow, `mame/mame`, and the original
 Neo 3.15 firmware/AlphaWord files described in the applet README. Tests use fresh
 disposable flash/RAM. Benchmark-only hooks and state are excluded from normal
 builds; footprint numbers come from the normal images. Each of 18 final screens

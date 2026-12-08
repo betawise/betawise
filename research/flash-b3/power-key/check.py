@@ -18,7 +18,7 @@ def Check():
     assert blob.hex() == '40e7007c07003038fb0a08000000660e203c01000000538066fc46df4e7570ff60f8'
     with tempfile.TemporaryDirectory(prefix='power-key-') as temp:
         out = Path(temp)
-        for model, binary in [('asma3k', 'mame'), ('asneo', 'neodiag')]:
+        for model, binary in [('asma3k', 'mame'), ('asneo', 'mame')]:
             run = out / model
             run.mkdir()
             rompath = WS / 'mame/roms'

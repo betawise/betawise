@@ -215,14 +215,14 @@ manifest = dict(scope='Neo 3.15 original Manager packet transaction; no USB cont
     ram_loader_only=args.ram_loader_only,
     smallrom_sha256=sha(small), initial_flash_sha256=sha(flash),
     applet_sha256=[sha(blob) for blob in applets], inputs=[])
-for path in [HERE / 'run.py', HERE / 'probe.lua', ROOT / 'mame/neodiag',
+for path in [HERE / 'run.py', HERE / 'probe.lua', ROOT / 'mame/mame',
              ROOT / 'neotools/neotools/applet/manager.py',
              ROOT / 'neotools/neotools/applet/applet.py',
              ROOT / 'neotools/neotools/message.py', ROOT / 'neotools/neotools/device.py']:
     manifest['inputs'].append(dict(path=str(path.relative_to(ROOT)), sha256=sha(path.read_bytes())))
 (out / 'manifest.json').write_text(json.dumps(manifest, indent=2)+'\n')
 log = (out / 'mame.log').open('w')
-proc = subprocess.Popen([str(ROOT / 'mame/neodiag'), 'asneo', '-rompath', str(out / 'roms'),
+proc = subprocess.Popen([str(ROOT / 'mame/mame'), 'asneo', '-rompath', str(out / 'roms'),
     '-nvram_directory', str(out / 'nvram'), '-cfg_directory', str(out / 'cfg'),
     '-video', 'none', '-sound', 'none', '-nothrottle', '-autoboot_delay', '0',
     '-autoboot_script', str(out / 'probe.lua'), '-seconds_to_run', '240'],

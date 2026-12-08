@@ -18,7 +18,7 @@ From `/home/kirk/Projects/Alphasmart`, choose a fresh output directory:
 ```sh
 python3 betawise/research/markdown/check-editor.py --live --prepare-only \
   --output /tmp/neo-markdown-source-demo-v6
-./mame/neodiag asneo \
+./mame/mame asneo \
   -rompath /tmp/neo-markdown-source-demo-v6/roms \
   -cfg_directory /tmp/neo-markdown-source-demo-v6/cfg \
   -nvram_directory /tmp/neo-markdown-source-demo-v6/nvram \

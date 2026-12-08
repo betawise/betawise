@@ -15,7 +15,7 @@ that case.
 git submodule update --init applets/MicroPython/upstream
 make -j4
 ./tests/mame/asma3k/check.sh
-./tests/mame/asma3k/check.sh ../mame/mame memory
+./tests/mame/asma3k/check.sh memory
 ```
 
 Each case starts with fresh temporary NVRAM, mounts one applet, answers the
@@ -58,7 +58,7 @@ buffers and views, JSON, hex/Base64, regex, and in-memory JSON streams.
 ## Standard MicroPython profiles
 
 Build the isolated images with `make -C applets/MicroPython -j4 minimal core basic extra`.
-Run `check.sh ../mame/mame micropython-minimal` (or `micropython-core` /
+Run `check.sh micropython-minimal` (or `micropython-core` /
 `micropython-basic` / `micropython-extra`) to test the image in `build-<variant>/` directly. The cases
 check common arithmetic and allocation stress, absence of optional features in
 minimal, core collection/math support and file-operation failures, and basic's
@@ -76,7 +76,7 @@ select, asyncio, threading, process and network modules are absent.
 
 ## Readline REPL checks
 
-Run `check.sh ../mame/mame micropython-repl-minimal` (also `-core`, `-basic`,
+Run `check.sh micropython-repl-minimal` (also `-core`, `-basic`,
 or `-extra`) for focused checks of history, name/attribute completion, cursor
 editing, Tab indentation, allocation stress, Ctrl+C and Ctrl+D, plus raw/paste
 mode entry, execution, cancellation and return to the friendly REPL. These use the
@@ -88,7 +88,7 @@ become `DA/D5`. The shared test LCD reader decodes these bytes before comparing
 text. Raw DDRAM is not ASCII; the REPL test checks the full `KeyboardInterrupt`
 message after an uncaught interrupt.
 
-`check.sh ../mame/mame micropython-facilities-extra` is a focused check for
+`check.sh micropython-facilities-extra` is a focused check for
 disabled select/asyncio/thread/process/network modules, retained stdout/stderr
 text and binary streams, memory streams, and the existing `input()`/stdin/open
 unsupported-operation stubs.

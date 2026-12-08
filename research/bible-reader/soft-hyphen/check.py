@@ -20,7 +20,7 @@ out.mkdir(parents=True,exist_ok=False)
 firmware=ROOT/'Ghidra/Alphasmart Neo/SmartApplets'
 app=Path(__file__).resolve().parent
 subprocess.run(['make','-C',str(app)],check=True,stdout=(out/'build.log').open('w'))
-emulator=ROOT/'mame/neodiag'
+emulator=ROOT/'mame/mame'
 prepare_session(out,firmware,'extra',emulator)
 flash=bytearray((out/'nvram/asneo/flashnv').read_bytes());flash[0x70000:]=b'\xff'*(len(flash)-0x70000)
 images=[firmware/'alphawordplus.os3kapp',app/'SoftHyphen.OS3KApp']

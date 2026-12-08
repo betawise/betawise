@@ -72,7 +72,7 @@ def prepare_session(out, firmware, variant, mame, images=None):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--mame', type=Path, default=ROOT/'mame/neodiag')
+    p.set_defaults(mame=ROOT/'mame/mame')
     p.add_argument('--firmware', type=Path, default=ROOT/'Ghidra/Alphasmart Neo/SmartApplets')
     p.add_argument('--output', type=Path)
     p.add_argument('--no-build', action='store_true')
@@ -97,7 +97,7 @@ def main():
             print(f'Prepared Neo session: {out}')
             return 0
         command = [sys.executable, str(HERE/'check-repl.py'), '--variant', args.variant,
-                   '--mame', str(args.mame), '--firmware', str(args.firmware), '--output', str(out)]
+                   '--firmware', str(args.firmware), '--output', str(out)]
         if args.no_build:
             command.append('--no-build')
         if args.images:

@@ -1,7 +1,7 @@
 # Neo LCD rendering and keyboard benchmark
 
 Measured 2026-11-30 using original Neo 3.15 firmware executing native 68000
-instructions in the local `mame/neodiag` model. These are **modeled guest times**,
+instructions in the local `mame/mame` model. These are **modeled guest times**,
 not host wall time, physical-device FPS, LCD scan frequency, or panel response.
 The driver is a hardware-boot scaffold; its VZ carrier, memory/LCD bus timing,
 and optical behavior do not constitute a cycle-accurate physical qualification.
@@ -116,7 +116,7 @@ or emulator code was changed.
 ## Reproduce and evidence
 
 From the AlphaSmart workspace, with the locally inventoried firmware,
-`m68k-linux-gnu-gcc`/binutils, Pillow, and `mame/neodiag` available:
+`m68k-linux-gnu-gcc`/binutils, Pillow, and `mame/mame` available:
 
 ```sh
 python3 betawise/tests/mame/asneo/benchmark-lcd.py \

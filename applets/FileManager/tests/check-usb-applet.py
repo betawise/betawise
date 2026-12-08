@@ -227,7 +227,7 @@ async def Run(mame, roms, symbols, personality, access, owner_id, run):
 
 async def Main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--mame', type=Path, default=WORKSPACE/'mame-usb/asma3k')
+    parser.set_defaults(mame=WORKSPACE/'mame/mame')
     parser.add_argument('--roms', type=Path, default=WORKSPACE/'mame/roms')
     args = parser.parse_args()
     full = ROOT/'tests/mame/asma3k/OS3KROM.OS3KOS'

@@ -16,7 +16,7 @@ assert manifest==json.loads((here/'images.json').read_text()),'Original image ha
 assert (source/'alphawordplus.os3kapp').read_bytes()[0x94:0x94+len((source/'alphawordplus.os3kapp.bin').read_bytes())]==(source/'alphawordplus.os3kapp.bin').read_bytes()
 (out/'hashes.json').write_text(json.dumps(manifest,indent=2)+'\n')
 lua=out/'probe.lua';lua.write_text((here/'probe.lua.in').read_text().replace('@COWRITER@',str(cow)))
-args=[workspace/'mame/neodiag','asneo','-rompath',out/'roms','-nvram_directory',out/'nvram','-cfg_directory',out/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','40','-autoboot_delay','0','-autoboot_script',lua]
+args=[workspace/'mame/mame','asneo','-rompath',out/'roms','-nvram_directory',out/'nvram','-cfg_directory',out/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','40','-autoboot_delay','0','-autoboot_script',lua]
 with (out/'mame.log').open('w') as log:
     subprocess.run(list(map(str,args)),cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=log,stderr=subprocess.STDOUT,check=True)
 text=(out/'mame.log').read_text()

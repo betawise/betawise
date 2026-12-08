@@ -3,7 +3,7 @@
 import asyncio, contextlib, importlib.util, json, logging
 from pathlib import Path
 import run as runner
-spec=importlib.util.spec_from_file_location('asma3k_usbip',runner.ROOT/'mame-usb/scripts/alphasmart/usbip.py')
+spec=importlib.util.spec_from_file_location('asma3k_usbip',runner.ROOT/'mame/scripts/alphasmart/usbip.py')
 bridge=importlib.util.module_from_spec(spec);spec.loader.exec_module(bridge)
 async def execute(out,port):
  await runner.waitfile(out/'ready')

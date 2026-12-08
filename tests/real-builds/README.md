@@ -51,7 +51,7 @@ Pillow, and the initialized applet submodules. The build runner requires local
 `m68k-linux-gnu-{as,ld,ar,objcopy,nm,readelf,objdump}` on PATH. Font acceptance
 also requires `qemu-m68k` and the compiler selected by `CROSS_COMPILE` (default
 `toolchain/build/install/bin/m68k-elf-`). Neo acceptance currently expects the
-sibling `mame/neodiag` executable and privately supplied Neo 3.15 System,
+sibling `mame/mame` executable and privately supplied Neo 3.15 System,
 SmallROM and AlphaWord images under
 `../Ghidra/Alphasmart Neo/SmartApplets/`. The firmware hash is checked; these
 private inputs are not distributed with the harness.

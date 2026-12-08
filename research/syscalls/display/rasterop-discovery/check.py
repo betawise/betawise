@@ -154,7 +154,7 @@ end)
         if probe_script is not None:
             script=probe_script(blob,expected_vector,r['name'])
         (folder/'probe.lua').write_text(script)
-        command=[WORKSPACE/'mame'/('neodiag' if neo else 'mame'),driver,
+        command=[WORKSPACE/'mame'/('mame'),driver,
                  '-rompath',str(folder/'roms')+';'+str(WORKSPACE/'mame/roms'),
                  '-nvram_directory',folder/'nvram','-cfg_directory',folder/'cfg',
                  '-video','none','-sound','none','-nothrottle','-seconds_to_run','45',

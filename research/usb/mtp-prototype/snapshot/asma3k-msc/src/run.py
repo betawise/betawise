@@ -110,7 +110,7 @@ def main():
  script=(HERE/'load.lua.in').read_text()
  for k,v in {'OUT':json.dumps(str(out)),'BINARY':json.dumps(str(binary)),'DISK':json.dumps(str(disk)),'ENTRY':str(symbols['msc_main']),'BSS':str(0x30000+binary.stat().st_size),'DEADLINE':str(60*(args.timeout+30))}.items():script=script.replace('@'+k+'@',v)
  assert '@'not in script;(out/'load.lua').write_text(script)
- cmd=[ROOT/'mame-usb/asma3k','asma3k','-rompath',ROOT/'mame/roms','-nvram_directory',out/'nvram','-cfg_directory',out/'cfg','-video','none','-sound','none','-autoboot_delay','0','-autoboot_script',out/'load.lua','-usb',f'socket.127.0.0.1:{args.port}','-seconds_to_run',str(args.timeout+60)]
+ cmd=[ROOT/'mame/mame','asma3k','-rompath',ROOT/'mame/roms','-nvram_directory',out/'nvram','-cfg_directory',out/'cfg','-video','none','-sound','none','-autoboot_delay','0','-autoboot_script',out/'load.lua','-usb',f'socket.127.0.0.1:{args.port}','-seconds_to_run',str(args.timeout+60)]
  with(out/'mame.log').open('w')as log:
   proc=subprocess.Popen(list(map(str,cmd)),stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},cwd=out)
   try:asyncio.run(asyncio.wait_for(execute(out,args.port),args.timeout));proc.wait(timeout=15)

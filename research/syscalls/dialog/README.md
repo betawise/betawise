@@ -157,7 +157,7 @@ its legacy boundary behavior was not made safe by the syscall wrapper.
 Current dialog, region and focused-region byte live at F412/F416/F41A.
 The original emulator incorrectly mapped these low addresses to VZ MMIO,
 which caused a real address fault during activation. The corrective emulator
-work is recorded in asneo-emu/docs/R17_LOW_RAM_MMIO_20261118.md; it changes
+work is recorded in mame-alphasmart-tests/devices/neo-memory/R17_LOW_RAM_MMIO_20261118.md; it changes
 address decoding, not firmware behavior.
 
 ### Flag masks and text formatting

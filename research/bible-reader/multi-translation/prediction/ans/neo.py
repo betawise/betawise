@@ -110,7 +110,7 @@ def run(pair,variants,repeats,samples,out,cached=False):
  script=LUA
  for key,value in dict(CONTROL=syms['control'],OUTPUT=syms['output'],ENTRY=syms['benchmark'],END=syms['_end'],CASES=','.join(rows),BIN=out/'bench.bin',OUT=out,FIRST=resources[0]).items():script=script.replace('@'+key+'@',str(value))
  (out/'probe.lua').write_text(script)
- args=[WS/'mame/neodiag','asneo','-rompath',out/'roms','-nvram_directory',out/'nvram','-cfg_directory',out/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','1200','-autoboot_delay','0','-autoboot_script',out/'probe.lua']
+ args=[WS/'mame/mame','asneo','-rompath',out/'roms','-nvram_directory',out/'nvram','-cfg_directory',out/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','1200','-autoboot_delay','0','-autoboot_script',out/'probe.lua']
  with (out/'mame.log').open('w') as log:
   subprocess.run(list(map(str,args)),cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=log,stderr=subprocess.STDOUT,check=True,timeout=900)
  log=(out/'mame.log').read_text();assert 'PASS predictive Neo benchmark' in log and 'FAIL' not in log,log[-3000:]

@@ -252,7 +252,7 @@ From the workspace root, with the original intermediate fixtures and canonical
 python3 betawise/research/syscalls/display/rasterop-discovery/characterize-text.py
 ```
 
-Dependencies are Python 3, m68k binutils and existing `mame/neodiag`. The runner
+Dependencies are Python 3, m68k binutils and existing `mame/mame`. The runner
 hash-checks every ROM, verifies native file-checker buffer/record bases and the
 reviewed font bitmap, then uses disposable flash/RAM. It seeds two separate
 64-KiB main/clipboard records at each ROM's own native buffer base and invokes

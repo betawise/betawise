@@ -194,7 +194,7 @@ def run(job):
   for name in ['cfg','nvram','roms']:shutil.copytree(BASE/'neo-seed'/name,out/name,symlinks=True)
   script,checks=neo_script(job)
   (out/'checks.json').write_text(json.dumps(checks,indent=2)+'\n')
-  exe=ROOT/'mame/neodiag';driver='asneo';rompath=str(out/'roms');extra=[]
+  exe=ROOT/'mame/mame';driver='asneo';rompath=str(out/'roms');extra=[]
  else:
   script,checks=as_script(job)
   (out/'cfg').mkdir();(out/'nvram').mkdir()

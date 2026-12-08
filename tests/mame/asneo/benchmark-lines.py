@@ -140,7 +140,7 @@ def main():
     script = script.replace('@REPEATS@', str(args.repeats)).replace('@BINARY@', json.dumps(str(out / 'bench.bin')))
     script = script.replace('@RESULTS@', json.dumps(str(out / 'timings.json')))
     (out / 'run.lua').write_text(script)
-    mame = WORKSPACE / 'mame/neodiag'
+    mame = WORKSPACE / 'mame/mame'
     with (out / 'mame.log').open('w') as log:
         subprocess.run(list(map(str, [mame, 'asneo', '-rompath', out / 'roms',
             '-nvram_directory', out / 'nvram', '-cfg_directory', out / 'cfg',

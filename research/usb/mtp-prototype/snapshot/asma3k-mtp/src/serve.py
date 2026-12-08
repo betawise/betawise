@@ -5,7 +5,7 @@ import argparse,asyncio,contextlib,importlib.util,json,os,subprocess,time
 import run
 import resources
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[2]
-spec=importlib.util.spec_from_file_location('usbip_bridge',ROOT/'mame-usb/scripts/alphasmart/usbip.py');bridge=importlib.util.module_from_spec(spec);spec.loader.exec_module(bridge)
+spec=importlib.util.spec_from_file_location('usbip_bridge',ROOT/'mame/scripts/alphasmart/usbip.py');bridge=importlib.util.module_from_spec(spec);spec.loader.exec_module(bridge)
 async def serve_one(out):
  cfg=json.loads((out/'prepared.json').read_text());log=(out/'mame.log').open('w');proc=subprocess.Popen(cfg['command'],stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},cwd=out,preexec_fn=resources.limits);watch=asyncio.create_task(resources.monitor(proc,out));writer=None;start=time.monotonic();request_log=(out/'timings.jsonl').open('w')
  class MeasuredLock:

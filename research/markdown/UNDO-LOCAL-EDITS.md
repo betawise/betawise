@@ -134,7 +134,7 @@ entry points, so their ROM hashes/sizes differ from the normal footprint images.
 Prepared separately from acceptance captures, with fresh flash/RAM:
 
 ```sh
-./mame/neodiag asneo \
+./mame/mame asneo \
   -rompath /tmp/cowriter-journal-local-20261127/roms \
   -nvram_directory /tmp/cowriter-journal-local-20261127/nvram \
   -cfg_directory /tmp/cowriter-journal-local-20261127/cfg \

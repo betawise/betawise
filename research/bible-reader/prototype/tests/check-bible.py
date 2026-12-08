@@ -69,7 +69,7 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--output',type=Path)
     ap.add_argument('--verify-only',type=Path,help='replay exact text and controller assertions from saved RAM records')
-    ap.add_argument('--mame',type=Path,default=ROOT/'mame/neodiag')
+    ap.set_defaults(mame=ROOT/'mame/mame')
     ap.add_argument('--firmware',type=Path,default=ROOT/'Ghidra/Alphasmart Neo/SmartApplets')
     ap.add_argument('--source',type=Path,default=ROOT/'.research-work/bible-compression/ascii-huffman/kjv-ascii.json')
     ap.add_argument('--seek',action='store_true',help='use eight-verse decoder-state checkpoints')

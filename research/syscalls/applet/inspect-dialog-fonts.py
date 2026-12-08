@@ -102,7 +102,7 @@ def main():
    if not link.exists():link.symlink_to(path.parent/name)
   (OUT/'run.lua').write_text('local RESULT_PATH='+json.dumps(str(OUT/'registers.json'))+'\n'+(HERE/'probe-dialog-fonts.lua').read_text())
   with (OUT/'mame.log').open('w')as log:
-   subprocess.run([str(WORKSPACE/'mame/neodiag'),'asneo','-rompath',str(OUT/'roms'),'-nvram_directory',str(OUT/'nvram'),'-cfg_directory',str(OUT/'cfg'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','12','-autoboot_delay','0','-autoboot_script',str(OUT/'run.lua')],stdout=log,stderr=subprocess.STDOUT,timeout=60,check=True,env=dict(os.environ,SDL_VIDEODRIVER='dummy'))
+   subprocess.run([str(WORKSPACE/'mame/mame'),'asneo','-rompath',str(OUT/'roms'),'-nvram_directory',str(OUT/'nvram'),'-cfg_directory',str(OUT/'cfg'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','12','-autoboot_delay','0','-autoboot_script',str(OUT/'run.lua')],stdout=log,stderr=subprocess.STDOUT,timeout=60,check=True,env=dict(os.environ,SDL_VIDEODRIVER='dummy'))
   assert 'PASS dialog font register probe 31 cases' in (OUT/'mame.log').read_text()
  print(json.dumps(report,indent=2));print(OUT/'readability.png')
 if __name__=='__main__':main()

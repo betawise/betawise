@@ -11,9 +11,9 @@ python3 .research-work/asma3k-msc/src/build.py .research-work/asma3k-msc/build
 python3 .research-work/asma3k-msc/src/run.py .research-work/asma3k-msc/runs/my-run --port 13260
 ```
 
-Use a fresh run directory and an unused TCP port. Requires the existing `mame-usb/asma3k` binary (tested at commit `6a7b11dffbd`), AS3000 ROMs in `mame/roms`, Python 3.11+, and the `m68k-linux-gnu` GCC/binutils tools. Local socket permission is needed for the runner; its command prefix has been approved in this chat. No root, kernel module, external network connection, or host mount is needed.
+Use a fresh run directory and an unused TCP port. Requires the existing `mame/mame` binary (tested at commit `6a7b11dffbd`), AS3000 ROMs in `mame/roms`, Python 3.11+, and the `m68k-linux-gnu` GCC/binutils tools. Local socket permission is needed for the runner; its command prefix has been approved in this chat. No root, kernel module, external network connection, or host mount is needed.
 
-Everything lives here. The runner loads a RAM binary and a generated disk through MAME Lua, starts the existing D11P socket, and uses disposable NVRAM/config directories. It does not edit or commit anything in `mame-usb` (the asma3k checkout). Remove or replace this experiment directory to discard the prototype. Rebuild after editing C; the runner uses the existing build.
+Everything lives here. The runner loads a RAM binary and a generated disk through MAME Lua, starts the existing D11P socket, and uses disposable NVRAM/config directories. It does not edit or commit anything in `mame` (the combined checkout). Remove or replace this experiment directory to discard the prototype. Rebuild after editing C; the runner uses the existing build.
 
 ## What runs where
 
@@ -60,7 +60,7 @@ Once it prints READY, run this **one administrator command** in another terminal
 sudo python3 /home/kirk/Projects/Alphasmart/.research-work/asma3k-msc/src/vhci_check.py /home/kirk/Projects/Alphasmart/.research-work/asma3k-msc/runs/linux-next
 ```
 
-`vhci_hcd` must already be loaded and `/usr/sbin/usbip`, `mount`, `umount`, `dd` and `findmnt` installed. The runner exports only on localhost TCP 3241 and waits up to 12 minutes for the helper. The helper attaches only bus ID `1-1` on that port, identifies the prototype by VID/PID/serial under VHCI, verifies the block device, compares every sector and reads the filesystem, then unmounts/detaches in cleanup. MAME stays under the ordinary user; no permissions, udev rules, groups or services are changed. The existing `mame-usb/scripts/alphasmart/usbip.py` is imported without modification. The two runner files are entirely replaceable experiment scaffolding.
+`vhci_hcd` must already be loaded and `/usr/sbin/usbip`, `mount`, `umount`, `dd` and `findmnt` installed. The runner exports only on localhost TCP 3241 and waits up to 12 minutes for the helper. The helper attaches only bus ID `1-1` on that port, identifies the prototype by VID/PID/serial under VHCI, verifies the block device, compares every sector and reads the filesystem, then unmounts/detaches in cleanup. MAME stays under the ordinary user; no permissions, udev rules, groups or services are changed. The existing `mame/scripts/alphasmart/usbip.py` is imported without modification. The two runner files are entirely replaceable experiment scaffolding.
 
 ## Native filesystem successor
 

@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if (( $# > 2 )); then
-    echo "usage: $0 [MAME [hello|memory|invoke|syscall|string|handler|micropython|micropython-minimal|micropython-core|micropython-basic|micropython-extra]]" >&2
+if (( $# > 1 )); then
+    echo "usage: $0 [hello|memory|invoke|syscall|string|handler|micropython|micropython-minimal|micropython-core|micropython-basic|micropython-extra]" >&2
     exit 2
 fi
 test_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 root=$(cd -- "$test_dir/../../.." && pwd)
-mame=$(realpath "${1:-$root/../mame/mame}")
+mame=$(realpath "$root/../mame/mame")
 nm=${CROSS_COMPILE:-m68k-linux-gnu-}nm
-if (( $# == 2 )); then
-    cases=("$2")
+if (( $# == 1 )); then
+    cases=("$1")
 else
     cases=(hello memory invoke syscall string handler micropython-core)
 fi

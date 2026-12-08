@@ -61,7 +61,7 @@ end
     for name in ('os3kneorom.os3kos','smallos3kneorom.os3kos'):
         path=roms/name
         if not path.exists():path.symlink_to(WORKSPACE/'Ghidra/Alphasmart Neo/SmartApplets'/name)
-    command=[str(WORKSPACE/'mame/neodiag'),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','60','-autoboot_delay','0','-autoboot_script',str(out/'probe.lua')]
+    command=[str(WORKSPACE/'mame/mame'),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','60','-autoboot_delay','0','-autoboot_script',str(out/'probe.lua')]
     with(out/'mame.log').open('w')as log:
         subprocess.run(command,cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=log,stderr=subprocess.STDOUT,timeout=120,check=True)
     log=(out/'mame.log').read_text()

@@ -30,7 +30,7 @@ def build_images(variant, log_path):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--mame', type=Path, default=ROOT / 'mame/neodiag')
+    p.set_defaults(mame=ROOT / 'mame/mame')
     p.add_argument('--firmware', type=Path, default=ROOT / 'Ghidra/Alphasmart Neo/SmartApplets')
     p.add_argument('--output', type=Path, help='new directory for logs, decoded text and disposable NVRAM')
     p.add_argument('--no-build', action='store_true', help='use existing built applets explicitly')
@@ -122,7 +122,7 @@ def main():
         print(f'PASS: 12 Neo screen assertions and cursor regression; artifacts: {out}')
         if not args.verify_only and not args.baseline_only:
             subprocess.run([sys.executable, str(HERE/'check-repl.py'), '--no-build', '--variant', args.variant,
-                            '--mame', str(args.mame), '--firmware', str(args.firmware),
+                            '--firmware', str(args.firmware),
                             '--output', str(out/'extended')], check=True)
         return 0
     except (OSError, ValueError, AssertionError, subprocess.SubprocessError) as error:

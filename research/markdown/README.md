@@ -306,7 +306,7 @@ From the workspace root, choose a fresh output path:
 ```sh
 python3 betawise/research/markdown/check-editor.py \
   --prepare-only --output /tmp/neo-markdown-demo
-./mame/neodiag asneo \
+./mame/mame asneo \
   -rompath /tmp/neo-markdown-demo/roms \
   -cfg_directory /tmp/neo-markdown-demo/cfg \
   -nvram_directory /tmp/neo-markdown-demo/nvram \

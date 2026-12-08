@@ -157,7 +157,7 @@ def main():
         case.mkdir()
         script = case / 'probe.lua'
         script.write_text(make_script(neo, case))
-        command = [WORKSPACE / 'mame' / ('neodiag' if neo else 'mame'),
+        command = [WORKSPACE / 'mame' / ('mame'),
                    'asneo' if neo else 'asma3k', '-rompath',
                    output / 'roms' if neo else WORKSPACE / 'mame/roms',
                    '-nvram_directory', case / 'nvram', '-cfg_directory', case / 'cfg',

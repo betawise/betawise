@@ -30,9 +30,9 @@ struct.pack_into('>IHBB',blob,16,0xff000000,0xFF44,1,0);blob[24:32]=b'RAMProbe'
 struct.pack_into('>IIII',blob,132,148,0,1,2);code=(out/'ram-entry.bin').read_bytes();blob[148:148+len(code)]=code
 struct.pack_into('>I',blob,1020,0xcafefeed);(out/'ram-probe.bin').write_bytes(blob)
 shutil.copyfile(HERE/'vector-probe.lua',out/'probe.lua')
-(out/'manifest.json').write_text(json.dumps({'system_sha256':hashlib.sha256(system).hexdigest(),'small_sha256':hashlib.sha256(small).hexdigest(),'seed_sha256':hashlib.sha256(flash).hexdigest(),'emulator_sha256':hashlib.sha256((WS/'mame/neodiag').read_bytes()).hexdigest()},indent=2))
+(out/'manifest.json').write_text(json.dumps({'system_sha256':hashlib.sha256(system).hexdigest(),'small_sha256':hashlib.sha256(small).hexdigest(),'seed_sha256':hashlib.sha256(flash).hexdigest(),'emulator_sha256':hashlib.sha256((WS/'mame/mame').read_bytes()).hexdigest()},indent=2))
 with (out/'mame.log').open('w') as log:
- r=subprocess.run([str(WS/'mame/neodiag'),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-autoboot_delay','0','-autoboot_script',str(out/'probe.lua'),'-seconds_to_run','100'],cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=log,stderr=subprocess.STDOUT,timeout=120)
+ r=subprocess.run([str(WS/'mame/mame'),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle','-skip_gameinfo','-autoboot_delay','0','-autoboot_script',str(out/'probe.lua'),'-seconds_to_run','100'],cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=log,stderr=subprocess.STDOUT,timeout=120)
 assert r.returncode==0
 s=(out/'mame.log').read_text();print('\n'.join(l for l in s.splitlines() if l.startswith(('VECTOR','STATE','PASS','FAIL'))))
 assert 'PASS vector lifecycle' in s and 'FAIL ' not in s

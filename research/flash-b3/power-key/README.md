@@ -71,7 +71,7 @@ script, permanent RAM worker, firmware patch or SDK change is used.
 python3 research/flash-b3/power-key/check.py
 ```
 
-Requires the workspace AS3000 `mame/mame`, Neo `mame/neodiag` and original local
+Requires the workspace AS3000 `mame/mame`, Neo `mame/mame` and original local
 ROM packages. Uses disposable temporary RAM/NVRAM and deletes generated output.
 Checks the exact blob, execution at a RAM address, IPL=7 inside the loop,
 normal and watchdog-refusal results, SR/SP restoration and unchanged watchdog

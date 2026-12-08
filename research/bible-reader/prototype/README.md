@@ -146,7 +146,7 @@ storage, preserving the test evidence:
 ```sh
 bible_session=$(mktemp -d /tmp/neo-bible.XXXXXX)
 cp -a .research-work/bible-compression/reader7-release/{roms,cfg,nvram} "$bible_session/"
-./mame/neodiag asneo -rompath "$bible_session/roms" \
+./mame/mame asneo -rompath "$bible_session/roms" \
   -cfg_directory "$bible_session/cfg" -nvram_directory "$bible_session/nvram" \
   -window -skip_gameinfo
 ```

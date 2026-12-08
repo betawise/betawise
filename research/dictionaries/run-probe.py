@@ -106,7 +106,7 @@ romdir=out/'roms/asneo';romdir.mkdir(parents=True,exist_ok=True)
 for name in ['os3kneorom.os3kos','smallos3kneorom.os3kos']:
  target=romdir/name
  if not target.exists():target.symlink_to(ROOT/'Ghidra/Alphasmart Neo/SmartApplets'/name)
-cmd=[ROOT/'mame/neodiag','asneo','-rompath',out/'roms','-nvram_directory',out/'nvram','-cfg_directory',out/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','40','-autoboot_delay','0','-autoboot_script',out/'probe.lua']
+cmd=[ROOT/'mame/mame','asneo','-rompath',out/'roms','-nvram_directory',out/'nvram','-cfg_directory',out/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','40','-autoboot_delay','0','-autoboot_script',out/'probe.lua']
 with (out/'mame.log').open('w')as log:
  result=subprocess.run(list(map(str,cmd)),cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=log,stderr=subprocess.STDOUT,timeout=120)
 text=(out/'mame.log').read_text(errors='replace')

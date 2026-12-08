@@ -71,7 +71,7 @@ end)
 '''
     for key,value in [('PRINTF',printf),('ENGINE',engine),('ENTRY',entry),('GOT',got),('COUNTER',counter)]:script=script.replace('@'+key+'@',str(value))
     lua=folder/'probe.lua';lua.write_text(script)
-    args=[workspace/'mame'/('neodiag' if neo else 'mame'),'asneo' if neo else 'asma3k','-rompath',out/'roms' if neo else workspace/'mame/roms','-nvram_directory',folder/'nvram','-cfg_directory',folder/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','12','-autoboot_delay','0','-autoboot_script',lua]
+    args=[workspace/'mame'/('mame'),'asneo' if neo else 'asma3k','-rompath',out/'roms' if neo else workspace/'mame/roms','-nvram_directory',folder/'nvram','-cfg_directory',folder/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','12','-autoboot_delay','0','-autoboot_script',lua]
     log=folder/'mame.log'
     with log.open('w') as f:run(args,cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=f,stderr=subprocess.STDOUT)
     text=log.read_text()

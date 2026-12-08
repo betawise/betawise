@@ -9,7 +9,7 @@ from screen_bitmap import compare
 ap=argparse.ArgumentParser();ap.add_argument('--output',type=Path,required=True);ap.add_argument('--live',action='store_true');ap.add_argument('--prepare-only',action='store_true');ap.add_argument('--case',choices=['style','padding','keyboard','preview','paste','live','wrap','backspace','repeat','hidden','profile','lists','blocks','selection','underscore','code','shortcuts','demo'],default='style');a=ap.parse_args()
 out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
 with(out/'build.log').open('w')as log:subprocess.run(['make','-C',str(here)]+(['hook'if a.case=='shortcuts'else'live']if a.live else []),stdout=log,stderr=subprocess.STDOUT,check=True)
-fw=root/'Ghidra/Alphasmart Neo/SmartApplets';mame=root/'mame/neodiag';prepare_session(out,fw,'extra',mame)
+fw=root/'Ghidra/Alphasmart Neo/SmartApplets';mame=root/'mame/mame';prepare_session(out,fw,'extra',mame)
 flash=bytearray((out/'nvram/asneo/flashnv').read_bytes());flash[0x70000:]=b'\xff'*(len(flash)-0x70000);offset=0x70000
 (out/'artifacts').mkdir()
 for p in [fw/'alphawordplus.os3kapp',here/('MarkdownFont.OS3KApp'if a.live else'FontProbe.OS3KApp'),here/('BeamerHookProbe.OS3KApp'if a.case=='shortcuts'else'LiveMarkdown.OS3KApp'if a.live else'EditorProbe.OS3KApp')]:

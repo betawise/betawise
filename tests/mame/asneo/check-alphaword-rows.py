@@ -8,7 +8,7 @@ from bible_layout import captured_font
 from neo_reader import lcd_frames
 from screen_bitmap import compare
 spec=importlib.util.spec_from_file_location('repl',HERE/'check-repl.py');repl=importlib.util.module_from_spec(spec);spec.loader.exec_module(repl)
-ap=argparse.ArgumentParser();ap.add_argument('--output',type=Path,required=True);a=ap.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);fw=ROOT/'Ghidra/Alphasmart Neo/SmartApplets';mame=ROOT/'mame/neodiag';prepare_session(out,fw,'extra',mame);flash=bytearray((out/'nvram/asneo/flashnv').read_bytes());flash[0x70000:]=b'\xff'*(len(flash)-0x70000);offset=0x70000;(out/'artifacts').mkdir()
+ap=argparse.ArgumentParser();ap.add_argument('--output',type=Path,required=True);a=ap.parse_args();out=a.output.resolve();out.mkdir(parents=True,exist_ok=False);fw=ROOT/'Ghidra/Alphasmart Neo/SmartApplets';mame=ROOT/'mame/mame';prepare_session(out,fw,'extra',mame);flash=bytearray((out/'nvram/asneo/flashnv').read_bytes());flash[0x70000:]=b'\xff'*(len(flash)-0x70000);offset=0x70000;(out/'artifacts').mkdir()
 for p in [fw/'alphawordplus.os3kapp',fw/'neofontsmall.os3kapp']:
  b=p.read_bytes();flash[offset:offset+len(b)]=b;offset+=len(b);shutil.copyfile(p,out/'artifacts'/p.name)
 (out/'nvram/asneo/flashnv').write_bytes(flash);lines=[f'agypq0{i}'for i in range(1,7)];keys=[]

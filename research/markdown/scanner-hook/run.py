@@ -127,7 +127,7 @@ end
    script=script.replace(str(observer)+'+0x400',str(observer)+'+0x5000')
    prefix=prefix.replace('observer_address+0x400','observer_address+0x5000')
   lua=folder/'probe.lua';lua.write_text(prefix+script)
-  with (folder/'mame.log').open('w')as log:run([root/'mame'/('neodiag'if neo else'mame'),'asneo'if neo else'asma3k','-rompath',out/'roms'if neo else root/'mame/roms','-nvram_directory',folder/'nvram','-cfg_directory',folder/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','40','-autoboot_delay','0','-autoboot_script',lua],cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=log,stderr=subprocess.STDOUT,timeout=120)
+  with (folder/'mame.log').open('w')as log:run([root/'mame'/('mame'),'asneo'if neo else'asma3k','-rompath',out/'roms'if neo else root/'mame/roms','-nvram_directory',folder/'nvram','-cfg_directory',folder/'cfg','-video','none','-sound','none','-nothrottle','-seconds_to_run','40','-autoboot_delay','0','-autoboot_script',lua],cwd=out,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},stdout=log,stderr=subprocess.STDOUT,timeout=120)
   log=(folder/'mame.log').read_text();assert 'PASS text probe' in log and 'FAIL text'not in log and 'LUA ERROR'not in log and 'PASS observer restored vector'in log,log[-2200:]
  baseline=[json.loads(x)for x in(parent/'baseline/states.jsonl').read_text().splitlines()];hooked=[json.loads(x)for x in(parent/'hooked/states.jsonl').read_text().splitlines()];assert baseline==hooked,r['name']+' hooked state differs'
  summary.append(dict(rom=r['name'],cases=len(baseline),persistent=a.persistent,equal_registers_and_raw_buffers=True));print('PASS transparent scanner observer',summary[-1],flush=True)

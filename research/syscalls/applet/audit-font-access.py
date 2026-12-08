@@ -83,7 +83,7 @@ def main():
         preamble+='local SDK_BLOB={'+','.join(map(str,blob))+'}\n'
         preamble+='local SDK_GOT='+str(names['_GLOBAL_OFFSET_TABLE_'])+'\nlocal SDK_ENTRY='+str(names['sdk_flags_probe'])+'\n'
         (probe/'run.lua').write_text(preamble+(HERE/'probe-header-results.lua').read_text())
-        command=[str(WORKSPACE/'mame/neodiag'),'asneo','-rompath',str(probe/'roms'),
+        command=[str(WORKSPACE/'mame/mame'),'asneo','-rompath',str(probe/'roms'),
             '-nvram_directory',str(probe/'nvram'),'-cfg_directory',str(probe/'cfg'),
             '-video','none','-sound','none','-nothrottle','-seconds_to_run','12',
             '-autoboot_delay','0','-autoboot_script',str(probe/'run.lua')]

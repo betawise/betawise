@@ -164,7 +164,7 @@ def main():
         script = script.replace('@'+key+'@',value)
     assert '@' not in script
     (out/'run.lua').write_text(script)
-    mame = WORKSPACE/'mame/neodiag'
+    mame = WORKSPACE/'mame/mame'
     manifest = dict(scope='Modeled Neo 3.15 guest time; real 68k instructions and ROM; not physical-device FPS or panel response',
                     firmware_sha256=ROM_HASHES,mame_sha256=sha(mame),flags=flags,
                     compiler=subprocess.check_output(['m68k-linux-gnu-gcc','--version'],text=True).splitlines()[0],

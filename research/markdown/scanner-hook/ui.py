@@ -36,7 +36,7 @@ def lua(x):
  if isinstance(x,str):return json.dumps(x)
  return '{'+','.join(lua(v)for v in x)+'}'
 script='\n'.join('local '+k+'='+lua(v)for k,v in config.items())+'\n'+(here/'ui.lua').read_text();(out/'run.lua').write_text(script)
-with (out/'mame.log').open('w')as log:subprocess.run([str(root/'mame/neodiag'),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','180','-autoboot_delay','0','-autoboot_script',str(out/'run.lua')],stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=240,check=True)
+with (out/'mame.log').open('w')as log:subprocess.run([str(root/'mame/mame'),'asneo','-rompath',str(out/'roms'),'-nvram_directory',str(out/'nvram'),'-cfg_directory',str(out/'cfg'),'-video','none','-sound','none','-nothrottle','-seconds_to_run','180','-autoboot_delay','0','-autoboot_script',str(out/'run.lua')],stdout=log,stderr=subprocess.STDOUT,env={**os.environ,'SDL_VIDEODRIVER':'dummy'},timeout=240,check=True)
 log=(out/'mame.log').read_text();assert 'PASS persistent UI coverage'in log and 'FAIL'not in log and 'LUA ERROR'not in log,log[-4000:]
 rows=[json.loads(s)for s in(out/'coverage.jsonl').read_text().splitlines()]
 stack=[]

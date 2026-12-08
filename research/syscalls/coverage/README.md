@@ -1,7 +1,7 @@
 # Complete syscall execution checks
 
 Run from the workspace root with the private original ROM images and existing
-`mame/mame` (AS3000) and `mame/neodiag` (Neo) builds available:
+`mame/mame` (AS3000) and `mame/mame` (Neo) builds available:
 
 ```sh
 python3 betawise/research/syscalls/coverage/run.py /path/on/disk/os3k-validation

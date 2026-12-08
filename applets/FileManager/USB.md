@@ -170,8 +170,15 @@ formatting/hidden/history removal; zero-length uploads; raw visibility,
 protection and alias invalidation; invalid text/framing; duplicate names; and
 cancel/delete/renumber behavior. It uses no firmware, network or USB device.
 
-The native test requires workspace mame-usb/asma3k and reviewed AS3000 ROMs in
-mame/roms (override --mame/--roms). Disposable flash contains FileManager plus
+Build both emulator drivers from the workspace `mame` checkout:
+
+```sh
+make -C ../mame -j2 SUBTARGET=mame \
+  SOURCES=src/mame/skeleton/alphasneo.cpp,src/mame/skeleton/alphasma3k.cpp
+```
+
+The native test requires workspace `mame/mame` and reviewed AS3000 ROMs in
+mame/roms (override ROM location with `--roms`). Disposable flash contains FileManager plus
 a separate text-owner fixture with A000 or FF60 identity. It exercises actual
 ROM file allocation, scanner/inserter, UTF-8 text round trips, named-file tags,
 empty/invalid/cancelled uploads, raw aliases and deletion rejection. An explicit

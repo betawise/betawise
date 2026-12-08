@@ -3,7 +3,7 @@ import sys,json,subprocess,os
 root=Path(__file__).resolve().parents[4];sys.path.insert(0,str(root/'betawise/tests/mame/asneo'))
 from check import prepare_session
 out=Path(sys.argv[1]).resolve();out.mkdir(parents=True,exist_ok=False)
-fw=root/'Ghidra/Alphasmart Neo/SmartApplets';mame=root/'mame/neodiag'
+fw=root/'Ghidra/Alphasmart Neo/SmartApplets';mame=root/'mame/mame'
 prepare_session(out,fw,'extra',mame)
 flash=bytearray((out/'nvram/asneo/flashnv').read_bytes());flash[0x70000:]=b'\xff'*(len(flash)-0x70000);aw=(fw/'alphawordplus.os3kapp').read_bytes();flash[0x70000:0x70000+len(aw)]=aw;(out/'nvram/asneo/flashnv').write_bytes(flash)
 script=r'''

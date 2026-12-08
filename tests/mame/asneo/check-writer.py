@@ -58,7 +58,7 @@ with (out/'build.log').open('w') as log:
                     'build/BetaWiseSans-Small/BetaWiseSans-Small.OS3KApp' if args.font=='sans' else 'build/BetaWiseTerminal-Medium/BetaWiseTerminal-Medium.OS3KApp'],
                    stdout=log, stderr=subprocess.STDOUT, check=True)
 fw = ROOT/'Ghidra/Alphasmart Neo/SmartApplets'
-mame = ROOT/'mame/neodiag'
+mame = ROOT/'mame/mame'
 prepare_session(out, fw, 'extra', mame, images=[])
 if legacy_rom:
     entry=next(e for e in json.loads((REPO/'research/abi-audit/rom-inventory.json').read_text())if e['name']=='neo_3_01')
