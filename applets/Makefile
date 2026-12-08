@@ -32,10 +32,12 @@ built-applets published-applets:
 
 
 .PHONY: fonts
+ifneq ($(BETAWISE_FONTS_READY),1)
 all: fonts
+UCBLogo: fonts
+endif
 fonts:
 	+$(MAKE) -C ../fonts all
-UCBLogo: fonts
 clean: clean-fonts
 .PHONY: clean-fonts
 clean-fonts:

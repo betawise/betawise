@@ -41,7 +41,7 @@ ifneq ($(TEST_FONT_ID),)
 CPPFLAGS += -DBIBLEWISE_TEST_FONT_ID=$(TEST_FONT_ID)
 endif
 endif
-CFLAGS += -Wall -Wextra -Wno-override-init -MMD -MP -fstack-usage
+CFLAGS += -Wall -Wextra -Wno-override-init -fstack-usage
 ifneq ($(LINK_MAP),)
 LDFLAGS += -Map="$(LINK_MAP)"
 endif
@@ -56,12 +56,10 @@ $(DATA_FILES) &: $(BUILDER_FILES) $(SOURCE_FILES)
 build/generated/Superscript.h: generate_superscript.py ../../research/fonts/superscript-3x5.json
 	python3 $< --output $@
 
-$(BUILD_DIR)/%.o: %.c $(OS3K_HEADERS) $(DATA_FILES) build/generated/Superscript.h
+$(BUILD_DIR)/%.o: %.c $(OS3K_GENERATED_HEADERS) $(DATA_FILES) build/generated/Superscript.h
 	@mkdir -p $(BUILD_DIR)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OS3K_DEPFLAGS) -c $< -o $@
 
 $(BUILD_DIR)/Resources.o: Resources.S $(DATA_FILES)
 	@mkdir -p $(BUILD_DIR)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
-
--include $(OBJ:.o=.d)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OS3K_DEPFLAGS) -c $< -o $@

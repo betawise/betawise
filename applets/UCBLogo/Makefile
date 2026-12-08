@@ -4,7 +4,7 @@ PORT_OBJ = build/applet.o build/runtime.o build/softmath.o $(addprefix build/,$(
 
 OBJ = $(PORT_OBJ)
 TARGET = build/UCBLogo.OS3KApp
-INT = build/prepared
+INT = build/prepared build/runtime-options
 include ../../Makefile.common
 
 CFLAGS += -Ibuild -include build/config.h -DHAVE_CONFIG_H
@@ -14,18 +14,24 @@ build/prepared: prepare.py port_config.h port_stdio.h $(TOP)/Makefile.common
 	python3 prepare.py "$(UPSTREAM)" build
 	touch $@
 
-build/%.o: build/prepared $(OS3K_HEADERS)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -include port_stdio.h -c build/$*.c -o $@
+build/%.o: build/prepared $(OS3K_GENERATED_HEADERS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OS3K_DEPFLAGS) -include port_stdio.h -c build/$*.c -o $@
 
 build/applet.o build/runtime.o build/softmath.o: build/%.o: %.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OS3K_DEPFLAGS) -c $< -o $@
 
 build/applet.o build/runtime.o build/softmath.o: build/prepared
 build/applet.o: ../../os3k/os3k_display_internal.h
 
-$(TARGET): Makefile
+$(APPLET_ELFS): Makefile
 
 HEAP_KIB ?= 64
 PROFILE_GC ?= 0
-build/runtime.o: Makefile
-build/runtime.o: CPPFLAGS += -DLOGO_HEAP_KIB=$(HEAP_KIB) $(if $(filter 1,$(PROFILE_GC)),-DLOGO_PROFILE_GC)
+LOGO_RUNTIME_FLAGS = -DLOGO_HEAP_KIB=$(HEAP_KIB) $(if $(filter 1,$(PROFILE_GC)),-DLOGO_PROFILE_GC)
+build/runtime.o: Makefile build/runtime-options
+build/runtime.o: private CPPFLAGS += $(LOGO_RUNTIME_FLAGS)
+
+build/runtime-options: FORCE_OS3K_MODES
+	@mkdir -p $(@D)
+	@set -e; printf '%s\n' '$(LOGO_RUNTIME_FLAGS)' > "$@.tmp"; \
+	if ! cmp -s "$@.tmp" "$@"; then mv "$@.tmp" "$@"; else rm -f "$@.tmp"; fi

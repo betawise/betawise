@@ -18,9 +18,9 @@ build/prepared: prepare.py split-memory.patch $(wildcard libfizmo/src/*/* libmon
 	python3 prepare.py
 $(OBJ): build/prepared port.h story.h vm_memory.h
 build/libfizmo/%.o: build/libfizmo/%.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OS3K_DEPFLAGS) -c $< -o $@
 build/libmonospaceif/%.o: build/libmonospaceif/%.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OS3K_DEPFLAGS) -c $< -o $@
 # Prepared sources are shared by applet compilation and later host checks.
 # Preserve them when make infers an intermediate C -> object chain.
 .PRECIOUS: build/libfizmo/%.c build/libmonospaceif/%.c

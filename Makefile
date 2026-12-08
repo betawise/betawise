@@ -6,6 +6,7 @@ include Makefile.common
 
 fonts applets: os3k
 applets: fonts
+applets: private export BETAWISE_FONTS_READY := 1
 
 .PHONY: clean-research
 clean-research:

@@ -31,6 +31,6 @@ LDFLAGS += --defsym '__betawriter_settings_offset=ABSOLUTE(g_writer_resources)'
 
 $(BUILD_DIR)/%.o: %.c $(HEADERS) FORCE_WRITER_OPTIONS
 	@mkdir -p $(@D)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -Wall -Wextra -Wno-override-init -Werror=implicit-function-declaration -Wmissing-prototypes -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OS3K_DEPFLAGS) -Wall -Wextra -Wno-override-init -Werror=implicit-function-declaration -Wmissing-prototypes -c $< -o $@
 
 .PHONY: FORCE_WRITER_OPTIONS

@@ -54,6 +54,7 @@ def generated_paths(root, tracked, submodules):
             path = directory/name
             rel = path.relative_to(root)
             if not contains_source(rel) and (path.suffix.lower() in OBJECT_SUFFIXES
+                                             or name.endswith('.o.d')
                                              or name in OUTPUT_FILES):
                 yield path
 

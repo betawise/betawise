@@ -65,10 +65,10 @@ CFLAGS := $(CFLAGS) -mno-sep-data -mno-os3k-relax -fno-pic -fno-pie -mpcrel -ffi
 
 # The C entry supplies Os3kEntry; the archive does not pull in crt0.
 LDFLAGS += --defsym __os3k_direct_entry=1
-$(TARGET): $(OBJ) $(OS3K_LDS) Makefile
+$(APPLET_ELFS): $(OBJ) $(OS3K_LDS) Makefile
 
-$(OBJ): FontApplet.c $(INT) $(OS3K_HEADERS) Makefile
-	$(CC) $(CPPFLAGS) $(CFLAGS) -I. -DFONT_NAME='"$(FONT_NAME)"' \
+$(OBJ): FontApplet.c $(INT) $(OS3K_GENERATED_HEADERS) Makefile
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OS3K_DEPFLAGS) -I. -DFONT_NAME='"$(FONT_NAME)"' \
 	  -DFONT_MENU_NAME='"$(FONT_MENU_NAME)"' \
 	  $(if $(FONT_COLUMNS),-DFONT_COLUMNS=$(FONT_COLUMNS)) \
 	  -DFONT_ID='$(FONT_ID)' -DFONT_LINES=$(FONT_LINES) -DFONT_INFO='"$(FONT_INFO)"' \

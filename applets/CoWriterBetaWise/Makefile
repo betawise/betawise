@@ -24,7 +24,7 @@ endif
 
 $(OBJ): FORCE_HISTORY_OPTIONS FuzzTest.inc Markdown.inc Editing.inc History.inc
 	@mkdir -p $(@D)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c CoWriterBetaWise.c -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OS3K_DEPFLAGS) -c CoWriterBetaWise.c -o $@
 
 .PHONY: FORCE_HISTORY_OPTIONS
 

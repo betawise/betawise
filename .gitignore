@@ -1,4 +1,5 @@
 *.o
+*.o.d
 *.a
 *.OS3KApp
 *.OS3KOS

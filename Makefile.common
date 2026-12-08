@@ -31,19 +31,23 @@ $(error OS3K_CRT must be full or minimal)
 endif
 ARFLAGS = rcs
 
+# Legacy recipes can still use the explicit header list. Depfile-enabled
+# recipes only need to bootstrap generated headers.
+OS3K_GENERATED_HEADERS ?= $(TOP)/os3k/build/version.h
+OS3K_DEPFLAGS = -MMD -MP -MF $@.d -MT $@
 OS3K_HEADERS ?= $(addprefix $(TOP)/os3k/,os3k.h os3k_applet.h os3k_dialog.h \
                 os3k_display.h os3k_file.h os3k_small_list.h os3k_irda.h os3k_keyboard.h os3k_localization.h os3k_markup.h os3k_power.h os3k_serial.h os3k_speech.h os3k_wireless.h os3k_stdlib.h os3k_text.h os3k_time.h setjmp.h build/version.h)
 
-build/%.o : %.c $(OS3K_HEADERS) $(OS3K_COMPILER_STAMP)
+build/%.o : %.c $(OS3K_GENERATED_HEADERS) $(OS3K_COMPILER_STAMP)
 	@mkdir -p $(@D)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OS3K_DEPFLAGS) -c $< -o $@
 
 build/%.o : %.asm
 	@mkdir -p $(@D)
 	$(AS) $(ASFLAGS) $< -o $@
 
-%.o : %.c $(OS3K_HEADERS) $(OS3K_COMPILER_STAMP)
-	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+%.o : %.c $(OS3K_GENERATED_HEADERS) $(OS3K_COMPILER_STAMP)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(OS3K_DEPFLAGS) -c $< -o $@
 
 %.o : %.asm
 	$(AS) $(ASFLAGS) $< -o $@
@@ -53,15 +57,21 @@ ifneq ($(strip $(OBJ)),)
 $(OBJ): $(TOP)/Makefile.common $(OS3K_COMPILER_STAMP)
 endif
 
-%.OS3KApp : $(OBJ) $(OS3K_LINK_STAMP) $(OS3K_LDS) $(OS3K_LIB) $(OS3K_CRT_OBJ)
-	@mkdir -p $(@D)
-	$(LD) $(OBJ) $(LDFLAGS) --start-group $(APPLET_LIBS) $(OS3K_LIB) $(OS3K_RUNTIME_LIBS) --end-group -o $(basename $@).elf
-	$(OBJCOPY) -O binary $(basename $@).elf $@
-
 CLEAN_SUBDIRS ?= $(SUBDIRS)
 CLEAN_TARGETS = $(addprefix clean-,$(CLEAN_SUBDIRS))
 APPLET_IMAGES = $(filter %.OS3KApp,$(TARGET))
-APPLET_INTERMEDIATES = $(APPLET_IMAGES:.OS3KApp=.elf) $(APPLET_IMAGES:.OS3KApp=.reloc)
+APPLET_ELFS = $(APPLET_IMAGES:.OS3KApp=.elf)
+APPLET_INTERMEDIATES = $(APPLET_ELFS) $(APPLET_IMAGES:.OS3KApp=.reloc)
+OS3K_DEPFILES = $(addsuffix .d,$(OBJ))
+
+ifneq ($(strip $(APPLET_IMAGES)),)
+$(APPLET_ELFS): $(OBJ) $(OS3K_LINK_STAMP) $(OS3K_LDS) $(OS3K_LIB) $(OS3K_CRT_OBJ)
+	@mkdir -p $(@D)
+	$(LD) $(OBJ) $(LDFLAGS) --start-group $(APPLET_LIBS) $(OS3K_LIB) $(OS3K_RUNTIME_LIBS) --end-group -o $@
+
+$(APPLET_IMAGES): %.OS3KApp: %.elf
+	$(OBJCOPY) -O binary $< $@
+endif
 
 .PHONY: all clean $(SUBDIRS) $(CLEAN_TARGETS)
 
@@ -85,5 +95,11 @@ endif
 all: $(TARGET) $(SUBDIRS)
 
 clean: $(CLEAN_TARGETS)
-	$(RM) $(INT) $(OBJ) $(TARGET) $(APPLET_INTERMEDIATES)
+	$(RM) $(INT) $(OBJ) $(OS3K_DEPFILES) $(TARGET) $(APPLET_INTERMEDIATES)
 	$(RM) -r build
+
+ifneq ($(strip $(OS3K_DEPFILES)),)
+# Compilation writes these files. Suppress implicit rules when make reads them.
+$(OS3K_DEPFILES): ;
+-include $(OS3K_DEPFILES)
+endif
