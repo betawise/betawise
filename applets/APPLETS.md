@@ -13,6 +13,7 @@
 | `0xA1DE` | DebugTool |
 | `0xA1F0` | BetaWise Terminal |
 | `0xA1F1` | File Manager |
+| `0xA1F2` | SD Manager (AlphaSmart Dana) |
 
 BetaWise Terminal Medium, Small and Tiny share `0xA1F0`; install only one at a time.
 
