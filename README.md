@@ -260,3 +260,9 @@ applet-specific scenarios remain required when those features change.
 See [TODO.md](TODO.md) for current work and the [research index](research/README.md)
 for firmware and SDK findings. Contributions and bug reports are welcome through
 [GitHub issues](https://github.com/betawise/betawise/issues).
+
+## Licensing
+
+BetaWise’s own applets and tools are GPLv3-or-later. The OS3K SDK is
+LGPLv3-or-later, and the HelloWorld template is CC0. See the
+[licensing overview](LICENSING.md) for fonts and third-party notices.

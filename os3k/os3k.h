@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LGPL-3.0-or-later */
 #ifndef _OS3K_H_
 #define _OS3K_H_
 

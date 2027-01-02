@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: LGPL-3.0-or-later
 .DEFAULT_GOAL := all
 .DELETE_ON_ERROR:
 

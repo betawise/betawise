@@ -66,6 +66,17 @@ jobs:
           cp -- "$image" "$destination/"
         done
         cp -- fonts/LICENSE.md "$artifact_dir/fonts/LICENSE.md"
+        cp -- LICENSE LICENSING.md "$artifact_dir/"
+        mkdir -p -- "$artifact_dir/applets/HelloWorld" "$artifact_dir/os3k" \
+          "$artifact_dir/applets/MicroPython" "$artifact_dir/applets/UCBLogo"
+        cp -- applets/HelloWorld/{LICENSE,README.md} "$artifact_dir/applets/HelloWorld/"
+        cp -- os3k/LICENSE "$artifact_dir/os3k/"
+        cp -- applets/MicroPython/upstream/LICENSE "$artifact_dir/applets/MicroPython/LICENSE"
+        cp -- applets/UCBLogo/upstream/LICENSE "$artifact_dir/applets/UCBLogo/LICENSE"
+        cp -- applets/UCBLogo/softfloat/COPYING.txt "$artifact_dir/applets/UCBLogo/LICENSE-SoftFloat"
+        printf 'Corresponding source and build instructions:\n%s/%s/tree/%s\n' \
+          "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$(git rev-parse HEAD)" \
+          > "$artifact_dir/SOURCE.txt"
         echo "path=$artifact_dir" >> "$GITHUB_OUTPUT"
     - name: Upload applets and fonts artifact.
       uses: actions/upload-artifact@v6

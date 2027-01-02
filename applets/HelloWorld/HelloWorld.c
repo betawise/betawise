@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 #include "os3k.h"
 
 APPLET_HEADER_BEGIN

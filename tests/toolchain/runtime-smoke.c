@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 #include <stdint.h>
 #ifdef OS3K_TEST_LIBM
 #include <math.h>

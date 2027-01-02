@@ -3,6 +3,11 @@
 This is a skeleton, meant to demonstrate the minimum code required to create a
 functional applet.
 
+The original files in this directory are dedicated to the public domain under
+[CC0 1.0 Universal](LICENSE).
+Copy or adapt them without attribution. This dedication covers the template;
+the SDK and shared build files it uses have their own license terms.
+
 The native firmware draws the greeting. This Makefile selects
 `OS3K_CRT = minimal`: the entry only dispatches messages, and a normal
 linker-script assertion rejects any applet RAM. No SDK terminal renderer,
